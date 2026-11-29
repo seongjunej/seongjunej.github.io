@@ -180,7 +180,7 @@ button { font-family: inherit; font-size: inherit; color: inherit; }
 .cframe { width: 70px; }
 .cframe canvas { width: 64px; height: 64px; }
 .title .logo { font-size: 64px; letter-spacing: 4px; }
-.title .tag { color: #e8e0c8; font-size: 13px; margin: -26px 0 30px; text-shadow: 1px 1px 0 #000; }
+.title .tagline { color: #e8e0c8; font-size: 13px; margin: -26px 0 30px; text-shadow: 1px 1px 0 #000; }
 .card-full .cs { margin-top: 14px; color: #c8cce8; font-size: 14px; }
 .pix, .pzc { image-rendering: pixelated; }
 .pzc { width: 100%; display: block; border: 2px solid #8a94d8; background: #000; touch-action: manipulation; }
@@ -237,15 +237,104 @@ button { font-family: inherit; font-size: inherit; color: inherit; }
 .wh button { background: #1a2470; color: #fff; border: 2px solid #8a94d8; border-radius: 3px; width: 34px; padding: 2px 0; font-size: 12px; cursor: pointer; }
 .wh button:active { background: #2a3490; }
 
+/* ================= v0.4 느와르 테마 ================= */
+:root {
+  --win-top: #1c1a18; --win-bot: #0f0e0d; --win-edge: #a8875a; --win-inner: #2e2820;
+  --gold: #d9b26e; --text: #ece6da; --dim: #8f877a; --think: #9fb6c6; --red: #d06a5a; --green: #8fbf8a; --bgc: #050505;
+}
+body { background: #050505; }
+.win { background: linear-gradient(var(--win-top), var(--win-bot)); border: 2px solid var(--win-edge); box-shadow: inset 0 0 0 1px #000, inset 0 0 0 3px var(--win-inner), 0 0 0 2px #000; border-radius: 0; }
+#hud { background: #0b0a09; border-bottom: 1px solid #3a3226; }
+#chap { color: var(--gold); letter-spacing: 1px; }
+.hbtn { background: transparent; border: 1px solid #6a5a44; color: #cfc4b0; border-radius: 0; padding: 2px 9px; }
+.hbtn:active { background: #2a241c; }
+#loc { background: rgba(10, 9, 8, 0.82); border: 1px solid #a8875a; color: #e8dcc4; letter-spacing: .5px; }
+#cast { background: #0a0908; }
+.cframe canvas { border: 1px solid #5a4c3a; }
+.cframe.on canvas { border-color: var(--gold); }
+#portrait { border: 1px solid var(--win-edge); box-shadow: 0 0 0 2px #000; }
+#dname { color: var(--gold); letter-spacing: 1px; }
+#dtext.narr { color: #d8d2c6; }
+#hint { color: #4a4238; }
+.opt { background: rgba(0,0,0,.35); border: 1px solid #5a4c3a; border-radius: 0; }
+.opt:hover, .opt:focus-visible { border-color: var(--gold); }
+.opt:active { background: #2a241c; }
+.opt::before { content: '› '; }
+.btn { background: #1a1714; border: 1px solid #6a5a44; color: #e0d6c4; border-radius: 0; }
+.btn.primary { background: #3a2c16; border-color: var(--gold); color: #f4e6c8; }
+.msg { border: 1px dashed #4a4034; color: #d8d0c0; }
+.msg.ok { border: 1px solid #6a8a60; color: #b8d8a8; }
+.msg.bad { border: 1px solid #8a4a40; color: #e8c0b0; }
+.rule { background: rgba(0,0,0,.35); border-left: 2px solid var(--gold); color: #d8d0c0; }
+.panel h2 { color: var(--gold); font-size: 16px; letter-spacing: 1px; }
+.panel .sub { color: var(--dim); }
+.claim, .suspect, .slot { border: 1px solid #4a4034; border-radius: 0; background: rgba(0,0,0,.3); }
+.claim.sel, .suspect.sel { border-color: var(--gold); background: rgba(217,178,110,.1); }
+.claim b { color: var(--gold); }
+.card { background: #1e1a14; border: 1px solid #8a7458; color: #ecdcc0; border-radius: 0; }
+.clue { border-bottom: 1px solid #2a241c; }
+.tag { display: inline-block; font-size: 10px; padding: 0 5px; border: 1px solid #8a7458; color: var(--gold); margin-right: 6px; vertical-align: 2px; letter-spacing: 1px; }
+.clue .ic { display: none; }
+#toast .ic { display: none; }
+#toast .k { letter-spacing: 3px; }
+.card-full .tt { color: var(--gold); text-shadow: 3px 3px 0 #2a1a08; }
+.card-full .line { background: linear-gradient(90deg, transparent, #a8875a, transparent); }
+.title .logo { color: var(--gold); text-shadow: 4px 4px 0 #2a1a08; }
+.title .btn { max-width: 240px; }
+.hearts { color: #c86a5a; }
+
+/* 전화 통화 화면 */
+#phonebar { display: none; position: absolute; left: 10px; right: 10px; top: -14px; height: 24px; background: #0e1a14; border: 1px solid #4a8a6a; color: #9fe0bf; font-size: 12px; align-items: center; gap: 8px; padding: 0 8px; letter-spacing: .5px; }
+#phonebar .dot { width: 7px; height: 7px; background: #5ae09a; border-radius: 50%; animation: blink 1.2s steps(2) infinite; }
+#phonebar .tm { margin-left: auto; font-variant-numeric: tabular-nums; }
+#dialog.phone { background: linear-gradient(#0f1714, #080c0a); border-color: #4a8a6a; box-shadow: inset 0 0 0 1px #000, inset 0 0 0 3px #1a2a22, 0 0 0 2px #000; margin-top: 14px; }
+#dialog.phone #phonebar { display: flex; }
+#dialog.phone #pframe.round #portrait { border-radius: 50%; border-color: #5ae09a; }
+#dialog.phone #dtext:not(.think):not(.narr) { color: #d8f0e2; }
+#dialog.phone #dname { color: #9fe0bf; }
+#stage.dimmed::before { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.45); z-index: 1; pointer-events: none; }
+
+/* 문자 메시지 화면 */
+.sms { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); width: min(340px, 90%); height: 86%; background: #101012; border: 2px solid #3a3a40; border-radius: 22px; box-shadow: 0 0 0 4px #000, 0 10px 30px rgba(0,0,0,.6); display: flex; flex-direction: column; overflow: hidden; }
+.sms .sh { display: flex; align-items: center; gap: 8px; padding: 14px 14px 10px; background: #18181c; border-bottom: 1px solid #2a2a30; }
+.sms .sh canvas { width: 32px; height: 32px; border-radius: 50%; image-rendering: pixelated; }
+.sms .sh b { color: #f0f0f0; font-size: 14px; }
+.sms .sh span { margin-left: auto; color: #7a7a84; font-size: 11px; }
+.sms .sb { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sms .bb { max-width: 78%; padding: 7px 11px; font-size: 14px; line-height: 1.5; word-break: keep-all; border-radius: 14px; animation: pop .2s; }
+.sms .bb.them { align-self: flex-start; background: #2c2c32; color: #eaeaf0; border-bottom-left-radius: 4px; }
+.sms .bb.me { align-self: flex-end; background: #c9a25e; color: #1a1408; border-bottom-right-radius: 4px; }
+.sms .bb.file { background: #24242a; border: 1px dashed #6a6a78; color: #c8c8d4; }
+.sms .bb small { display: block; color: #8a8a94; font-size: 10px; margin-top: 2px; }
+.sms .tap { text-align: center; color: #5a5a64; font-size: 11px; padding: 8px; animation: blink 1.2s steps(2) infinite; }
+
+/* 퍼즐: 서류·도면 스타일 */
+.paper { background: #e9e1cc; color: #2a2418; padding: 10px; border: 1px solid #b8a888; box-shadow: 2px 3px 0 #000; position: relative; }
+.paper::after { content: ''; position: absolute; right: 18px; top: 46px; width: 90px; height: 70px; background: radial-gradient(ellipse at center, rgba(120,70,20,.32) 0 40%, rgba(120,70,20,.12) 55%, transparent 70%); pointer-events: none; border-radius: 50%; }
+.paper .ph { font-size: 12px; color: #5a4a30; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.sdk .sc { background: #f4efe2; color: #1a3a8a; border-color: #b8a888; font-family: inherit; }
+.sdk .sc.fx { background: #e4dcc8; color: #2a2418; }
+.sdk .sc.br { border-right: 3px solid #4a3a28; }
+.sdk .sc.bb { border-bottom: 3px solid #4a3a28; }
+.sdk .sc.sel { background: #f4dc98; }
+.sdk .sc.bad { color: #b02020; background: #f8d4c8; }
+.sdk .sc.forged { background: #f0c8b8; text-decoration: line-through; color: #a02020; }
+.sdk .sc.pick { outline: 2px dashed #a02020; outline-offset: -3px; }
+.sdk .sh { color: #6a5a40; }
+.pzc.bp { border: 1px solid #3a5a8a; }
+.mem { background: #0c0b10; border: 1px solid #3a3448; }
+.pad .btn.on { background: #5a2018; border-color: #c86a5a; }
+
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="hud"><span id="chap"></span><button class="hbtn" id="btnSnd">♪ 켬</button><button class="hbtn" id="btnLog">📜 기록</button><button class="hbtn" id="btnNote">📒 수첩</button></div>
+  <div id="hud"><span id="chap"></span><button class="hbtn" id="btnSnd">소리</button><button class="hbtn" id="btnLog">기록</button><button class="hbtn" id="btnNote">수첩</button></div>
   <div id="stage"><canvas id="bg" width="320" height="200"></canvas><div id="loc"></div><div id="fade"></div><div id="flash"></div></div>
   <div id="cast"></div>
   <div id="dwrap">
     <div id="dialog" class="win">
+      <div id="phonebar"><span class="dot"></span><span id="pbname"></span><span class="tm" id="pbtime">00:00</span></div>
       <div id="pframe"><canvas id="portrait" width="64" height="64"></canvas></div>
       <div id="dbody"><div id="dname"></div><div id="dtext"></div></div>
       <div id="dnext">▼</div>
@@ -449,6 +538,18 @@ const Art = (() => {
     p.poly([[210, 152], [250, 152], [246, 146], [214, 146]], '#c8a050'); p.rect(214, 146, 32, 1, '#f0d080'); p.rect(220, 148, 20, 2, '#5a4010');
   }
 
+  /* ---------- 색보정 (느와르 톤: 채도↓, 명도 약간↓) ---------- */
+  const gcache = {};
+  function gradeHex(h, sat, mul) {
+    const k = h + sat + mul; if (gcache[k]) return gcache[k];
+    const [r, g, b] = hex(h); const l = 0.3 * r + 0.59 * g + 0.11 * b;
+    const f = v => Math.max(0, Math.min(255, Math.round((v + (l - v) * sat) * mul)));
+    return (gcache[k] = '#' + [f(r), f(g), f(b)].map(v => v.toString(16).padStart(2, '0')).join(''));
+  }
+  function gradeData(d, sat, mul) {
+    for (let i = 0; i < d.length; i += 4) { const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; for (let k = 0; k < 3; k++) d[i + k] = (d[i + k] + (l - d[i + k]) * sat) * mul; }
+  }
+
   /* ---------- 초상화 64x64 ---------- */
   const OUT = '#120c18';
   const SK = {
@@ -594,7 +695,8 @@ const Art = (() => {
     // 3) 얼굴
     each(14, 10, 50, 47, (x, y) => {
       const [dx, dy, ok] = head(x, y); if (!ok) return;
-      let v = 0.28 + dx * 0.32 + Math.max(0, dy - 0.55) * 0.6 + (c.shadow ? 0.35 - dy * 0.25 : 0);
+      let v = 0.24 + dx * 0.42 + (dx > 0.3 ? 0.22 : 0) + Math.max(0, dy - 0.5) * 0.7 + (c.shadow ? 0.35 - dy * 0.25 : 0);
+      if (dx < -0.86 && dy < 0.6) v = 0.02; // 왼쪽 림라이트
       put(x, y, tone(sk, v, x, y), 1);
     });
     [[19, -1], [45, 1]].forEach(([ex, s]) => each(ex - 2, 28, ex + 2, 37, (x, y) => {
@@ -621,36 +723,38 @@ const Art = (() => {
     eyes.forEach((ex, idx) => {
       const ey = eyeY;
       if (c.shadow) { put(ex + (idx ? -1 : 1), ey, '#d8d0c0'); return; }
-      if (mood === 'smile') {
+      if (mood === 'smile' && c.young) {
         for (let i = -3; i <= 3; i++) put(ex + i, ey - (Math.abs(i) < 2 ? 1 : 0), E);
         put(ex - 3, ey + 1, sk[2]); put(ex + 3, ey + 1, sk[2]);
         if (c.female) put(idx ? ex + 4 : ex - 4, ey - 1, E);
         return;
       }
-      const tall = (mood === 'shock' ? 2 : 1) + (c.female ? 1 : 0);
-      const narrow = c.smug || (c.old && mood !== 'shock');
-      for (let j = -tall + (narrow ? 1 : 0); j <= 1; j++) for (let i = -2; i <= 2; i++) put(ex + i, ey + j, '#f6f2ee');
+      let top = -(1 + (mood === 'shock' ? 1 : 0) + (c.young ? 1 : 0));
+      const bot = c.female ? 1 : 0;
+      if (c.smug || mood === 'smile' || (c.old && mood !== 'shock')) top = Math.min(top + 1, bot - 1);
+      for (let j = top; j <= bot; j++) for (let i = -2; i <= 2; i++) put(ex + i, ey + j, '#ece6de');
       const ix = ex + (idx ? -1 : 0);
-      for (let j = -tall + (narrow ? 1 : 0); j <= 1; j++) for (let i = (c.female ? -1 : 0); i <= 1; i++) put(ix + i, ey + j, E);
-      if (mood !== 'shock') put(ix + (idx ? 2 : -1), ey, '#5a4a52');
-      put(ix, ey - tall + (narrow ? 1 : 0), '#ffffff');
-      for (let i = -3; i <= 3; i++) put(ex + i, ey - tall - 1 + (narrow ? 1 : 0), (mood === 'sad' && Math.abs(i) === 3) ? sk[2] : E);
-      if (c.female) { put(idx ? ex + 4 : ex - 4, ey - tall - 2, E); put(idx ? ex + 4 : ex - 4, ey - tall - 1, E); }
-      for (let i = -2; i <= 2; i++) put(ex + i, ey + 2, sk[c.young ? 1 : 2]);
+      for (let j = top; j <= bot; j++) for (let i = (c.female ? -1 : 0); i <= 1; i++) put(ix + i, ey + j, E);
+      if (mood !== 'shock' && bot - top >= 2) put(ix + (idx ? 2 : -1), ey, '#4a3e44');
+      put(ix, top + ey, '#d8d4d0');
+      for (let i = -3; i <= 3; i++) put(ex + i, ey + top - 1, (mood === 'sad' && Math.abs(i) === 3) ? sk[2] : E);
+      if (c.female) put(idx ? ex + 4 : ex - 4, ey + top - 1, E);
+      for (let i = -2; i <= 2; i++) put(ex + i, ey + bot + 1, sk[2]);
+      if (mood === 'smile') for (let i = -2; i <= 2; i++) put(ex + i, ey + bot + 2, sk[1]);
       if (c.old) { put(ex - 3, ey + 3, sk[2]); put(ex + 3, ey + 3, sk[2]); put(idx ? ex + 4 : ex - 4, ey, sk[2]); }
     });
     put(33, 33, sk[2]); put(33, 34, sk[2]); put(34, 35, sk[2]); put(34, 36, sk[2]); put(34, 37, sk[3]);
     put(31, 38, sk[2]); put(32, 38, sk[3]); put(33, 38, sk[2]); put(30, 37, sk[1]); put(31, 35, sk[0]);
     const Ld = sk[3];
     if (c.shadow) { for (let x = 30; x <= 34; x++) put(x, 42, Ld); }
-    else if (mood === 'smile') { for (let x = 28; x <= 36; x++) put(x, 42 - (x === 28 || x === 36 ? 1 : 0), Ld); for (let x = 29; x <= 35; x++) put(x, 43, c.female ? L : sk[2]); for (let x = 30; x <= 34; x++) put(x, 42, '#ffffff'); }
+    else if (mood === 'smile' && c.young) { for (let x = 28; x <= 36; x++) put(x, 42 - (x === 28 || x === 36 ? 1 : 0), Ld); for (let x = 29; x <= 35; x++) put(x, 43, c.female ? L : sk[2]); for (let x = 30; x <= 34; x++) put(x, 42, '#ffffff'); }
+    else if (mood === 'smile') { for (let x = 29; x <= 35; x++) put(x, 42 - (x === 29 || x === 35 ? 1 : 0), Ld); if (c.female) for (let x = 30; x <= 34; x++) put(x, 43, L); put(32, 44, sk[2]); }
     else if (mood === 'shock') { for (let y = 41; y <= 44; y++) for (let x = 30; x <= 34; x++) put(x, y, (y === 41 || y === 44 || x === 30 || x === 34) ? Ld : '#4a1a20'); }
     else if (mood === 'sad') { for (let x = 29; x <= 35; x++) put(x, 42 + (x === 29 || x === 35 ? 1 : 0), Ld); put(32, 44, sk[2]); }
     else if (mood === 'angry') { for (let x = 28; x <= 36; x++) put(x, 42, Ld); put(28, 43, Ld); put(36, 43, Ld); put(32, 44, sk[2]); }
     else if (c.smug) { for (let x = 29; x <= 35; x++) put(x, 42 - (x >= 34 ? 1 : 0), Ld); put(32, 44, sk[2]); }
     else { for (let x = 29; x <= 35; x++) put(x, 42, Ld); if (c.female) { for (let x = 30; x <= 34; x++) put(x, 43, L); put(31, 41, L); put(33, 41, L); } else put(32, 44, sk[2]); }
-    if (c.female && !c.old) [[23, 37], [41, 37]].forEach(([bx, by]) => each(bx - 2, by - 1, bx + 2, by + 1, (x, y) => { if ((x + y) % 2 === 0) put(x, y, '#f09a9a', 1); }));
-    if (mood === 'sad' && c.female) { put(eyes[0] - 1, eyeY + 3, '#a8d8ff'); put(eyes[0] - 1, eyeY + 4, '#a8d8ff'); }
+    if (mood === 'sad' && c.female) { put(eyes[0] - 1, eyeY + 3, '#8aa8c8'); put(eyes[0] - 1, eyeY + 4, '#8aa8c8'); }
     if (c.mustache) for (let x = 28; x <= 36; x++) { put(x, 40, H[1]); if (x > 28 && x < 36) put(x, 39 + (x === 32 ? 0 : 0), H[2]); }
     if (c.stubble) each(23, 39, 41, 47, (x, y) => { const [, , ok] = head(x, y); if (ok && mat[y * S + x] === 1 && (x * 3 + y * 5) % 6 === 0) put(x, y, sk[3], 1); });
     if (c.old) { put(23, 39, sk[2]); put(24, 40, sk[2]); put(41, 39, sk[3]); put(40, 40, sk[3]); for (let x = 28; x <= 36; x += 2) put(x, 22, sk[2]); }
@@ -777,7 +881,7 @@ const Art = (() => {
       if (mat[i]) { out[i] = col[i]; continue; }
       const nb = (x > 0 && mat[i - 1]) || (x < S - 1 && mat[i + 1]) || (y > 0 && mat[i - S]) || (y < S - 1 && mat[i + S]);
       if (nb) { out[i] = OUT; continue; }
-      out[i] = c.bg ? tone(c.bg, 0.15 + Math.hypot((x - 26) / 40, (y - 22) / 40) * 0.9 + y * 0.004, x, y) : null;
+      out[i] = c.bg ? tone(c.bg, 0.45 + Math.hypot((x - 22) / 34, (y - 18) / 34) * 0.8 + y * 0.004, x, y) : null;
     }
     for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
       const i = y * S + x;
@@ -786,7 +890,7 @@ const Art = (() => {
     }
     const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
     const p = Pix(S, S);
-    for (let i = 0; i < S * S; i++) if (out[i]) p.px(i % S, (i / S) | 0, out[i]);
+    for (let i = 0; i < S * S; i++) if (out[i]) p.px(i % S, (i / S) | 0, gradeHex(out[i], 0.25, 0.94));
     p.toCanvas(cv);
     pcache[ck] = cv;
     return cv;
@@ -1224,7 +1328,7 @@ const Art = (() => {
     const sc = scenes[name] || scenes.black;
     const key = name + JSON.stringify(o);
     let b = baseCache[key];
-    if (!b) { const p = Pix(W, H); sc.base(p, o); b = baseCache[key] = p.d.slice(); }
+    if (!b) { const p = Pix(W, H); sc.base(p, o); gradeData(p.d, name === 'title' ? 0.1 : 0.22, 0.93); b = baseCache[key] = p.d.slice(); }
     if (!frame) frame = Pix(W, H);
     frame.d.set(b);
     if (sc.anim) sc.anim(frame, t, o);
@@ -1255,23 +1359,62 @@ const Store = {
 };
 
 const Sound = {
-  ctx: null, muted: false,
-  init() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; } } },
-  tone(freq, dur, type = 'square', vol = 0.03) {
-    if (this.muted || !this.ctx) return;
-    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + dur);
+  ctx: null, muted: false, noiseBuf: null, amb: null, ambName: null, wantAmb: null,
+  init() {
+    if (this.ctx) return;
+    try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; return; }
+    const n = this.ctx.sampleRate * 2, buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    this.noiseBuf = buf;
+    if (this.wantAmb) this.ambient(this.wantAmb);
   },
-  blip() { this.tone(520 + Math.random() * 60, 0.03, 'square', 0.015); },
-  tap() { this.tone(760, 0.04, 'square', 0.02); },
-  ok() { [660, 880, 1100].forEach((f, i) => setTimeout(() => this.tone(f, 0.12, 'square', 0.03), i * 90)); },
-  bad() { this.tone(160, 0.25, 'sawtooth', 0.04); },
-  clue() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.1, 'triangle', 0.05), i * 70)); },
-  bell() { [988, 784].forEach((f, i) => setTimeout(() => this.tone(f, 0.35, 'sine', 0.06), i * 380)); },
-  ring() { for (let i = 0; i < 6; i++) setTimeout(() => this.tone(i % 2 ? 1320 : 1180, 0.08, 'square', 0.025), i * 90); },
-  buzz() { [0, 180].forEach(d => setTimeout(() => this.tone(110, 0.14, 'square', 0.04), d)); },
+  tone(freq, dur, type = 'sine', vol = 0.03, when = 0) {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime + when, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise(dur, freq, q, vol, when = 0, type = 'bandpass') {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime + when, s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+    s.buffer = this.noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(this.ctx.destination); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+  },
+  blip() { this.noise(0.025, 2600 + Math.random() * 900, 3, 0.05); },            // 타자기
+  tap() { this.noise(0.04, 1400, 2, 0.06); },
+  ok() { this.tone(523, 0.5, 'sine', 0.035); this.tone(784, 0.7, 'sine', 0.025, 0.12); },
+  bad() { this.tone(110, 0.3, 'triangle', 0.05); this.noise(0.15, 300, 1, 0.04); },
+  clue() { this.tone(392, 0.6, 'sine', 0.035); this.tone(587, 0.9, 'sine', 0.03, 0.15); },
+  bell() { this.tone(988, 0.5, 'sine', 0.06); this.tone(784, 0.8, 'sine', 0.06, 0.4); },
+  ring() { for (let k = 0; k < 2; k++) { this.tone(440, 0.9, 'sine', 0.03, k * 1.4); this.tone(480, 0.9, 'sine', 0.03, k * 1.4); } }, // 연결음
+  hang() { this.tone(620, 0.12, 'square', 0.02); this.tone(620, 0.12, 'square', 0.02, 0.2); },
+  buzz() { [0, 0.2].forEach(d => this.tone(140, 0.14, 'square', 0.025, d)); },
+  thud() { this.tone(70, 0.4, 'sine', 0.09); this.noise(0.2, 200, 1, 0.05); },
+  // 장면 배경음
+  ambient(name) {
+    this.wantAmb = name;
+    if (!this.ctx || this.ambName === name) return;
+    if (this.amb) { const old = this.amb; old.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.3); setTimeout(() => old.nodes.forEach(n => { try { n.stop(); } catch (e) { /* */ } }), 1500); }
+    this.amb = null; this.ambName = name;
+    if (!name || this.muted) return;
+    const c = this.ctx, g = c.createGain(); g.gain.value = 0; g.connect(c.destination);
+    const nodes = [];
+    const noise = (type, f, q, v) => { const s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gg = c.createGain(); gg.gain.value = v; s.connect(fl).connect(gg).connect(g); s.start(); nodes.push(s); };
+    const osc = (f, v, type = 'sine') => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; const gg = c.createGain(); gg.gain.value = v; o.connect(gg).connect(g); o.start(); nodes.push(o); };
+    if (name === 'rain') { noise('bandpass', 1800, 0.6, 0.9); noise('lowpass', 400, 0.5, 0.5); }
+    if (name === 'hum') { osc(120, 0.05); osc(240, 0.015); noise('lowpass', 180, 0.7, 0.25); }
+    if (name === 'subway') { noise('lowpass', 160, 0.8, 1.2); noise('bandpass', 900, 2, 0.12); }
+    if (name === 'street') { noise('lowpass', 500, 0.5, 0.35); }
+    if (name === 'wind') { noise('bandpass', 600, 0.4, 0.3); }
+    if (name === 'car') { noise('lowpass', 120, 0.8, 1.0); noise('bandpass', 2400, 1, 0.08); }
+    if (name === 'room') { noise('lowpass', 300, 0.5, 0.1); }
+    g.gain.setTargetAtTime(0.06, c.currentTime, 0.8);
+    this.amb = { g, nodes };
+  },
+  setMuted(m) { this.muted = m; const w = this.wantAmb; this.ambName = null; if (m) { const keep = this.wantAmb; this.ambient(null); this.wantAmb = keep; } else this.ambient(w); },
 };
+const AMB = { office: 'hum', interrogation: 'hum', hallway: 'hum', pocha: 'rain', subway: 'subway', site: 'wind', policecar: 'car', bedroom: 'room', news: 'room', title: 'rain', street: 'street', black: null };
 
 const Engine = {
   st: null,
@@ -1295,7 +1438,7 @@ const Engine = {
     });
     $('#btnNote').addEventListener('click', () => this.openNotebook());
     $('#btnLog').addEventListener('click', () => this.openLog());
-    $('#btnSnd').addEventListener('click', () => { Sound.muted = !Sound.muted; $('#btnSnd').textContent = Sound.muted ? '♪ 끔' : '♪ 켬'; });
+    $('#btnSnd').addEventListener('click', () => { Sound.init(); Sound.setMuted(!Sound.muted); $('#btnSnd').textContent = Sound.muted ? '소리 끔' : '소리'; });
   },
   advance() { if (this.waiter) this.waiter(); },
 
@@ -1308,6 +1451,7 @@ const Engine = {
     if (!instant) { f.style.opacity = 1; await sleep(380); }
     this.bgName = name; this.bgOpts = opts || {};
     this.st.bg = name; this.st.bgOpts = this.bgOpts;
+    Sound.ambient(name === 'street' && this.bgOpts.rain ? 'rain' : AMB[name] || null);
     if (loc !== undefined) this.setLoc(loc);
     if (!instant) { f.style.opacity = 0; await sleep(300); }
   },
@@ -1341,8 +1485,48 @@ const Engine = {
     if (kind === 'shake') { const s = $('#app'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); Sound.bad(); await sleep(400); }
     if (kind === 'flash') { const f = $('#flash'); f.style.opacity = 1; await sleep(140); f.style.opacity = 0; await sleep(260); }
     if (kind === 'bell') { Sound.bell(); await sleep(300); }
-    if (kind === 'ring') { Sound.ring(); await sleep(500); }
+    if (kind === 'ring') { for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) Sound.tone(i % 2 ? 1320 : 1180, 0.05, 'square', 0.015, k * 0.9 + i * 0.05); await sleep(900); }
+    if (kind === 'thud') { Sound.thud(); await sleep(300); }
     if (kind === 'buzz') { Sound.buzz(); await sleep(350); }
+  },
+
+  /* ---------- 전화 · 문자 ---------- */
+  async callStart(who) {
+    this.call = { who, t0: Date.now() };
+    if (this.st) this.st.call = who;
+    $('#pbname').textContent = '통화 중 · ' + CHARS[who].name;
+    $('#pbtime').textContent = '00:00';
+    $('#dialog').classList.add('phone'); $('#stage').classList.add('dimmed');
+    clearInterval(this.callTimer);
+    this.callTimer = setInterval(() => { const s = Math.floor((Date.now() - this.call.t0) / 1000); $('#pbtime').textContent = String(s / 60 | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 500);
+    this.clearLine(); Sound.ring(); await sleep(1500);
+  },
+  async callEnd() {
+    if (!this.call) return;
+    Sound.hang(); clearInterval(this.callTimer);
+    $('#pbname').textContent = '통화 종료 · ' + CHARS[this.call.who].name; await sleep(700);
+    this.call = null; if (this.st) this.st.call = null;
+    $('#dialog').classList.remove('phone'); $('#stage').classList.remove('dimmed'); $('#pframe').classList.remove('round');
+  },
+  sms(cmd) {
+    const ch = CHARS[cmd.from];
+    const o = this.overlay(`<div class="sms"><div class="sh"><canvas width="64" height="64"></canvas><b>${esc(ch.short || ch.name)}</b><span>${esc(cmd.time || '')}</span></div><div class="sb"></div><div class="tap">터치해서 계속</div></div>`);
+    Art.drawPortrait(o.querySelector('.sh canvas'), ch.p, 'normal');
+    const sb = o.querySelector('.sb');
+    return new Promise(res => {
+      let i = 0;
+      const next = () => {
+        if (i >= cmd.lines.length) { this.waiter = null; this.closeOverlay(); res(); return; }
+        const L = typeof cmd.lines[i] === 'string' ? { t: cmd.lines[i] } : cmd.lines[i];
+        const d = document.createElement('div'); d.className = 'bb ' + (L.me ? 'me' : 'them') + (L.file ? ' file' : '');
+        d.innerHTML = markup(L.t) + (L.at ? `<small>${esc(L.at)}</small>` : '');
+        sb.append(d); sb.scrollTop = sb.scrollHeight;
+        this.pushLog(L.me ? CHARS.doyun.name + ' (문자)' : (ch.short || ch.name) + ' (문자)', L.t, '');
+        Sound.buzz(); i++; this.readyAt = performance.now() + 350;
+      };
+      this.waiter = () => { if (performance.now() < this.readyAt) return; next(); };
+      next();
+    });
   },
 
   /* ---------- 대사 ---------- */
@@ -1354,6 +1538,7 @@ const Engine = {
   line({ name, portrait, mood, text, style }) {
     const pf = $('#pframe'), dn = $('#dname'), dt = $('#dtext'), nx = $('#dnext');
     if (portrait) { pf.classList.add('on'); Art.drawPortrait($('#portrait'), portrait, mood); } else pf.classList.remove('on');
+    pf.classList.toggle('round', !!(this.call && portrait && portrait === CHARS[this.call.who].p));
     dn.textContent = name || '';
     dt.className = style || '';
     nx.classList.remove('on');
@@ -1419,7 +1604,7 @@ const Engine = {
     Sound.clue();
     const t = $('#toast');
     t.className = 'win on';
-    t.innerHTML = `<div class="k">― 단서 획득 ―</div><div class="ic">${c.icon}</div><div class="nm">${esc(c.name)}</div><div class="ds">${markup(c.desc)}</div><div class="tap">터치해서 계속</div>`;
+    t.innerHTML = `<div class="k">단서 기록</div><div class="nm"><span class="tag">${esc(c.tag)}</span>${esc(c.name)}</div><div class="ds">${markup(c.desc)}</div><div class="tap">터치해서 계속</div>`;
     this.readyAt = performance.now() + 400;
     return new Promise(res => { this.waiter = () => { if (performance.now() < this.readyAt) return; this.waiter = null; t.className = ''; res(); }; });
   },
@@ -1436,9 +1621,9 @@ const Engine = {
   openNotebook(pick, hint) {
     return new Promise(res => {
       const list = this.st ? this.st.clues : [];
-      const items = list.length ? list.map(id => { const c = CLUES[id]; return `<div class="clue ${pick ? 'pick' : ''}" data-id="${id}"><div class="ic">${c.icon}</div><div><div class="nm">${esc(c.name)}</div><div class="ds">${markup(c.desc)}</div></div></div>`; }).join('')
+      const items = list.length ? list.map(id => { const c = CLUES[id]; return `<div class="clue ${pick ? 'pick' : ''}" data-id="${id}"><div><div class="nm"><span class="tag">${esc(c.tag)}</span>${esc(c.name)}</div><div class="ds">${markup(c.desc)}</div></div></div>`; }).join('')
         : `<div class="empty">아직 모은 단서가 없다.</div>`;
-      const host = this.sheet(`<div class="panel win"><h2>${pick ? '제시할 증거를 고른다' : '📒 단서 수첩'}</h2><div class="sub">${pick ? esc(hint || '') : `모은 단서 ${list.length} / ${Object.keys(CLUES).length}`}</div><div class="body">${items}</div><div class="foot"><button class="btn" data-x>닫기</button></div></div>`);
+      const host = this.sheet(`<div class="panel win"><h2>${pick ? '제시할 증거' : '수첩'}</h2><div class="sub">${pick ? esc(hint || '') : `모은 단서 ${list.length} / ${Object.keys(CLUES).length}`}</div><div class="body">${items}</div><div class="foot"><button class="btn" data-x>닫기</button></div></div>`);
       const close = (v) => { host.remove(); res(v); };
       host.querySelector('[data-x]').addEventListener('click', () => close(null));
       if (pick) host.querySelectorAll('.clue').forEach(el => el.addEventListener('click', () => { Sound.tap(); close(el.dataset.id); }));
@@ -1448,7 +1633,7 @@ const Engine = {
   openLog() {
     const log = this.st ? this.st.log : [];
     const items = log.length ? log.map(([n, t, s]) => `<div class="lg ${s}">${n ? `<div class="ln">${esc(n)}</div>` : ''}<div class="lt">${markup(t)}</div></div>`).join('') : '<div class="empty">아직 기록이 없다.</div>';
-    const host = this.sheet(`<div class="panel win"><h2>📜 대사 기록</h2><div class="sub">최근 대사 ${log.length}개</div><div class="body" id="logbody">${items}</div><div class="foot"><button class="btn" data-x>닫기</button></div></div>`);
+    const host = this.sheet(`<div class="panel win"><h2>대사 기록</h2><div class="sub">최근 대사 ${log.length}개</div><div class="body" id="logbody">${items}</div><div class="foot"><button class="btn" data-x>닫기</button></div></div>`);
     const b = host.querySelector('#logbody'); b.scrollTop = b.scrollHeight;
     host.querySelector('[data-x]').addEventListener('click', () => host.remove());
   },
@@ -1477,7 +1662,10 @@ const Engine = {
       case 'fx': await this.fx(cmd.kind); break;
       case 'wait': await sleep(cmd.ms); break;
       case 'clear': this.clearLine(); break;
-      case 'puzzle': this.clearLine(); await Puzzles[cmd.id](this, cmd); Sound.ok(); break;
+      case 'puzzle': this.clearLine(); { const r = await Puzzles[cmd.id](this, cmd); if (r !== 'skip') this.st.flags.solved = (this.st.flags.solved || 0) + 1; } break;
+      case 'call': await this.callStart(cmd.who); break;
+      case 'hang': await this.callEnd(); break;
+      case 'sms': await this.sms(cmd); break;
       case 'end': await this.ending(); break;
     }
   },
@@ -1508,6 +1696,8 @@ const Engine = {
       this.bgName = saved.bg; this.bgOpts = saved.bgOpts || {};
       this.setLoc(saved.loc); this.setCast(saved.cast); this.setChap(saved.chap || '');
     } else { this.setLoc(''); this.setCast([]); this.setChap(''); }
+    this.call = null; $('#dialog').classList.remove('phone'); $('#stage').classList.remove('dimmed');
+    if (saved && saved.call) await this.callStart(saved.call);
     this.clearLine();
     await this.play();
   },
@@ -1517,14 +1707,14 @@ const Engine = {
     if (this.typing) { clearInterval(this.typing); this.typing = null; }
     this.waiter = null;
     $('#app').classList.add('titlemode');
-    this.bgName = 'title'; this.bgOpts = {};
+    this.bgName = 'title'; this.bgOpts = {}; Sound.ambient('rain');
     this.st = null;
     this.setLoc(''); this.setCast([]); this.clearLine(); $('#chap').textContent = '';
     const has = !!Store.load();
-    const o = this.overlay(`<div class="title"><div class="logo">55분</div><div class="en">FIFTY-FIVE MINUTES</div><div class="tag">기억에 없는 밤, 나는 살인자가 되었다</div>
+    const o = this.overlay(`<div class="title"><div class="logo">55분</div><div class="en">FIFTY-FIVE MINUTES</div><div class="tagline">기억에 없는 밤, 나는 살인자가 되었다</div>
       ${has ? '<button class="btn primary" data-c>이어하기</button>' : ''}
       <button class="btn ${has ? '' : 'primary'}" data-n>처음부터</button>
-      <div class="ver">제1장 시연판 · v0.2</div></div>`, false);
+      <div class="ver">제1장 · v0.4</div></div>`, false);
     o.querySelector('[data-n]').addEventListener('click', () => { Sound.init(); Store.clear(); this.start(false); });
     const cb = o.querySelector('[data-c]'); if (cb) cb.addEventListener('click', () => { Sound.init(); this.start(true); });
   },
@@ -1533,9 +1723,9 @@ const Engine = {
     const n = this.st.clues.length, total = Object.keys(CLUES).length;
     Store.clear();
     return new Promise(() => {
-      const o = this.overlay(`<div class="panel win end"><h2>제1장 「그날 밤」 완료</h2><div class="sub">시연판을 플레이해 주셔서 감사합니다.</div>
-        <div class="body"><div class="stat">📒 모은 단서: <em style="color:var(--gold);font-style:normal">${n} / ${total}</em></div>
-        <div class="stat">🧩 푼 퍼즐: <em style="color:var(--gold);font-style:normal">10 / 10</em></div>
+      const o = this.overlay(`<div class="panel win end"><h2>제1장 「그날 밤」 완료</h2><div class="sub">플레이해 주셔서 감사합니다.</div>
+        <div class="body"><div class="stat">모은 단서: <em style="color:var(--gold);font-style:normal">${n} / ${total}</em></div>
+        <div class="stat">스스로 푼 퍼즐: <em style="color:var(--gold);font-style:normal">${this.st.flags.solved || 0} / ${STORY.puzzleCount}</em></div>
         <div class="rule">모은 단서는 앞으로의 재판과 탈옥, 그리고 <em>무죄 증명</em>에 다시 쓰입니다.</div>
         <div class="next">다음 이야기 ― 제2장 「재판」<br>검사의 논리에 맞서 보지만, 판결은 이미 정해져 있는 듯하다…<br><br>(준비 중)</div></div>
         <div class="foot"><button class="btn" data-note>단서 수첩</button><button class="btn primary" data-t>타이틀로</button></div></div>`);
@@ -1548,24 +1738,30 @@ const Engine = {
 </script>
 <script>
 'use strict';
-/* 퍼즐 10종. 각 함수는 클리어하면 resolve 되는 Promise를 돌려준다.
-   window.__solve() : 자동 테스트용으로 현재 퍼즐을 정답 상태로 만든다. */
+/* 퍼즐. 각 함수는 클리어하면 resolve('ok'), 건너뛰면 resolve('skip').
+   window.__solve() : 현재 퍼즐을 정답 상태로 만든다 (건너뛰기·자동 테스트용). */
 
-function pzPanel(E, { icon, title, sub, body, foot = '' }) {
-  return E.overlay(`<div class="panel win"><h2>${icon} ${title}</h2><div class="sub">${sub}</div><div class="body">${body}<div class="msg" id="pm"></div></div><div class="foot">${foot}<button class="btn" id="ph">힌트</button></div></div>`);
+function pzPanel(E, { title, sub, body, foot = '', cls = '' }) {
+  const o = E.overlay(`<div class="panel win ${cls}"><h2>${title}</h2><div class="sub">${sub}</div><div class="body">${body}<div class="msg" id="pm"></div></div><div class="foot">${foot}<button class="btn" id="ph">힌트</button><button class="btn" id="psk" hidden>건너뛰기</button></div></div>`);
+  o._wrong = 0;
+  o.querySelector('#psk').addEventListener('click', () => { o._skipped = true; if (window.__solve) window.__solve(); });
+  return o;
 }
 function pzHints(o, hints) {
   let i = 0;
-  o.querySelector('#ph').addEventListener('click', () => { const m = o.querySelector('#pm'); m.className = 'msg'; m.innerHTML = '💡 ' + hints[i]; i = Math.min(i + 1, hints.length - 1); });
+  o.querySelector('#ph').addEventListener('click', () => { pzMsg(o, '힌트 · ' + hints[i]); if (i === hints.length - 1) pzShowSkip(o); i = Math.min(i + 1, hints.length - 1); });
 }
-function pzMsg(o, html, cls = '') { const m = o.querySelector('#pm'); m.className = 'msg ' + cls; m.innerHTML = html; }
+function pzShowSkip(o) { const b = o.querySelector('#psk'); if (b) b.hidden = false; }
+function pzMsg(o, html, cls = '') { const m = o.querySelector('#pm'); if (!m) return; m.className = 'msg ' + cls; m.innerHTML = html; }
+function pzWrong(o, html) { Sound.bad(); pzMsg(o, html, 'bad'); o._wrong = (o._wrong || 0) + 1; if (o._wrong >= 4) pzShowSkip(o); }
 function pzDone(E, o, html, res) {
   window.__solve = null;
-  pzMsg(o, '✔ ' + html, 'ok');
+  Sound.ok();
+  pzMsg(o, html, 'ok');
   const f = o.querySelector('.foot');
   f.innerHTML = '<button class="btn primary" id="pc">계속</button>';
-  f.querySelector('#pc').addEventListener('click', () => { E.closeOverlay(); res(); });
-  setTimeout(() => o.querySelector('#pm').scrollIntoView({ block: 'nearest' }), 50);
+  f.querySelector('#pc').addEventListener('click', () => { E.closeOverlay(); res(o._skipped ? 'skip' : 'ok'); });
+  setTimeout(() => { const m = o.querySelector('#pm'); if (m) m.scrollIntoView({ block: 'nearest' }); }, 50);
 }
 function canvasTap(cv, fn) {
   cv.addEventListener('click', (e) => { const r = cv.getBoundingClientRect(); fn((e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); });
@@ -1574,7 +1770,457 @@ function portraitCanvas(key, size = 64, mood) { const cv = document.createElemen
 
 const Puzzles = {
 
-  /* ① 울타리 퍼즐 (슬리더링크 5x5) */
+  /* 하중 경로: 타일을 돌려 하중을 기초까지 잇는다 (Net 퍼즐) */
+  loadpath(E) {
+    const N = 5, D = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+    let seed = 1128; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const sol = Array.from({ length: N }, () => Array.from({ length: N }, () => [0, 0, 0, 0]));
+    const seen = Array.from({ length: N }, () => Array(N).fill(0));
+    const st = [[2, 2]]; seen[2][2] = 1;
+    while (st.length) {
+      const [r, c] = st[st.length - 1];
+      const nb = [0, 1, 2, 3].filter(d => { const rr = r + D[d][0], cc = c + D[d][1]; return rr >= 0 && cc >= 0 && rr < N && cc < N && !seen[rr][cc]; });
+      if (!nb.length || (st.length > 3 && rnd() < 0.18)) { st.pop(); continue; }
+      const d = nb[(rnd() * nb.length) | 0], rr = r + D[d][0], cc = c + D[d][1];
+      sol[r][c][d] = 1; sol[rr][cc][(d + 2) % 4] = 1; seen[rr][cc] = 1; st.push([rr, cc]);
+    }
+    let changed = true;
+    while (changed) { // DFS가 남긴 칸을 이웃에 연결
+      changed = false;
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!seen[r][c]) {
+        const d = [0, 1, 2, 3].find(d => { const rr = r + D[d][0], cc = c + D[d][1]; return rr >= 0 && cc >= 0 && rr < N && cc < N && seen[rr][cc]; });
+        if (d === undefined) continue;
+        const rr = r + D[d][0], cc = c + D[d][1]; sol[r][c][d] = 1; sol[rr][cc][(d + 2) % 4] = 1; seen[r][c] = 1; changed = true;
+      }
+    }
+    const deg = (r, c) => sol[r][c].reduce((a, b) => a + b, 0);
+    const tops = [1, 3].filter(c => deg(0, c) < 4), bots = [0, 2, 4].filter(c => deg(N - 1, c) < 4);
+    tops.forEach(c => sol[0][c][0] = 1); bots.forEach(c => sol[N - 1][c][2] = 1);
+    const isPort = (r, c, d) => (d === 0 && r === 0 && tops.includes(c)) || (d === 2 && r === N - 1 && bots.includes(c));
+    const rot = Array.from({ length: N }, () => Array.from({ length: N }, () => (1 + rnd() * 3) | 0));
+    const side = (r, c, d) => sol[r][c][(d - rot[r][c] + 4) % 4];
+    const CS = 60, M = 30, W = M * 2 + CS * N;
+    let done = false;
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '구조 검토 · 하중 경로',
+        sub: '고덕 현장 구조도. 위층 하중이 보와 기둥을 타고 기초까지 빠짐없이 내려가야 한다.',
+        body: `<div class="rule">· 칸을 누르면 부재가 90° 돌아간다.<br>· 모든 부재가 서로 맞물리고, <em>위의 하중 두 곳</em>과 <em>아래 기초 세 곳</em>이 하나로 이어지면 끝.<br>· 하중이 전달되는 부재는 호박색으로 바뀐다.</div><canvas id="lc" width="${W}" height="${W}" class="pzc bp"></canvas>`,
+        cls: 'bpanel',
+      });
+      pzHints(o, ['가장자리 칸에서 바깥쪽으로 열린 부재는 하중 입력·기초 자리 말고는 있을 수 없다. 모서리부터 방향을 정하자.', '한쪽만 열린 부재(끝단)는 갈 수 있는 방향이 적다. 끝단부터 맞추면 빠르다.', '호박색 경로가 끊기는 지점을 찾아 그 주변 칸을 돌려 보자.']);
+      const cv = o.querySelector('#lc'), x = cv.getContext('2d');
+      const flow = () => {
+        const f = Array.from({ length: N }, () => Array(N).fill(0)); const q = [];
+        tops.forEach(c => { if (side(0, c, 0)) { f[0][c] = 1; q.push([0, c]); } });
+        while (q.length) { const [r, c] = q.shift(); for (let d = 0; d < 4; d++) { if (!side(r, c, d)) continue; const rr = r + D[d][0], cc = c + D[d][1]; if (rr < 0 || cc < 0 || rr >= N || cc >= N || f[rr][cc] || !side(rr, cc, (d + 2) % 4)) continue; f[rr][cc] = 1; q.push([rr, cc]); } }
+        return f;
+      };
+      const solved = () => {
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (let d = 0; d < 4; d++) {
+          const s = side(r, c, d), rr = r + D[d][0], cc = c + D[d][1], inside = rr >= 0 && cc >= 0 && rr < N && cc < N;
+          if (!inside) { if (s !== (isPort(r, c, d) ? 1 : 0)) return false; continue; }
+          if (s !== side(rr, cc, (d + 2) % 4)) return false;
+        }
+        return flow().every(row => row.every(Boolean));
+      };
+      const draw = () => {
+        x.fillStyle = '#15294e'; x.fillRect(0, 0, W, W);
+        x.strokeStyle = 'rgba(150,180,230,.15)'; x.lineWidth = 1;
+        for (let i = 0; i <= W; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, W); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
+        const f = flow();
+        x.font = '11px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        tops.forEach(c => { const cx = M + c * CS + CS / 2; x.fillStyle = '#d9b26e'; x.fillText('하중', cx, 9); x.fillRect(cx - 3, 16, 6, M - 16); });
+        bots.forEach(c => { const cx = M + c * CS + CS / 2; x.fillStyle = '#8a8478'; x.fillRect(cx - 14, W - M + 4, 28, 8); x.fillText('기초', cx, W - 9); });
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+          const px = M + c * CS, py = M + r * CS, cx = px + CS / 2, cy = py + CS / 2;
+          const broken = done && r === 2 && c === 2;
+          x.strokeStyle = 'rgba(200,220,255,.25)'; x.strokeRect(px + 0.5, py + 0.5, CS - 1, CS - 1);
+          const col = broken ? '#d0503a' : f[r][c] ? '#e8b860' : '#c8d6ec';
+          x.fillStyle = col;
+          for (let d = 0; d < 4; d++) if (side(r, c, d)) {
+            if (d === 0) x.fillRect(cx - 5, py, 10, CS / 2); if (d === 2) x.fillRect(cx - 5, cy, 10, CS / 2);
+            if (d === 1) x.fillRect(cx, cy - 5, CS / 2, 10); if (d === 3) x.fillRect(px, cy - 5, CS / 2, 10);
+          }
+          x.fillRect(cx - 8, cy - 8, 16, 16); x.fillStyle = '#15294e'; x.fillRect(cx - 3, cy - 3, 6, 6);
+          if (r === 2 && c === 2) { x.fillStyle = broken ? '#ffb0a0' : '#9ab0d0'; x.font = '10px Galmuri11'; x.textAlign = 'left'; x.fillText('3층 C', px + 3, py + 8); x.textAlign = 'center'; }
+          if (broken) { x.strokeStyle = '#ffd0c0'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - 12, cy - 14); x.lineTo(cx - 2, cy - 4); x.lineTo(cx - 8, cy + 4); x.lineTo(cx + 6, cy + 14); x.stroke(); x.lineWidth = 1; }
+        }
+      };
+      const check = () => {
+        draw();
+        if (!done && solved()) {
+          done = true; draw(); cv.style.pointerEvents = 'none';
+          pzDone(E, o, '경로는 맞다. 도면대로라면. 그런데 3층 C구역 보는 어제 검측 사진에 철근이 보이지 않았다. <em>이 경로는 실제로는 끊겨 있다.</em>', res);
+        }
+      };
+      canvasTap(cv, (px, py) => { const c = Math.floor((px - M) / CS), r = Math.floor((py - M) / CS); if (r < 0 || c < 0 || r >= N || c >= N) return; rot[r][c] = (rot[r][c] + 1) % 4; Sound.tap(); check(); });
+      window.__solve = () => { rot.forEach(row => row.fill(0)); check(); };
+      if (solved()) rot[0][0] = (rot[0][0] + 1) % 4;
+      draw();
+    });
+  },
+
+  /* 위조 찾기 스도쿠 */
+  sudoku(E) {
+    const PZ = ['100002', '600410', '430201', '050306', '306020', '520060'];   // (2,1) 위조: 원래 6
+    const SOL = ['145632', '632415', '463251', '251346', '316524', '524163'];
+    const FR = 2, FC = 1;
+    const g = PZ.map(r => r.split('').map(Number)), fixed = g.map(r => r.map(v => v > 0));
+    let sel = null, accuse = false, found = false;
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '검측표 · 고덕 현장 3층',
+        sub: '박 반장이 놓고 간 검측표. 커피 자국 사이로 칸 몇 개가 지워졌다.',
+        body: `<div class="rule">이 양식은 내가 만들었다. 가로줄, 세로줄, 굵은 선 묶음(2×3)마다 <em>규격 번호 1~6이 한 번씩</em>만 들어간다. 누가 숫자를 고치면, 반드시 어딘가가 어긋난다.</div>
+          <div class="paper"><div class="ph"><span>철근 검측표 (배근 규격)</span><span>확인 _____</span></div><div class="sdk" id="sg"></div></div>
+          <div class="pad" id="pd"></div><div style="display:flex;margin-top:6px"><button class="btn" id="acc">고친 칸 지목</button></div>`,
+      });
+      pzHints(o, ['풀다가 막힌다면, 처음부터 적혀 있던 숫자 중 하나가 틀린 것이다.', '3층 줄(위에서 세 번째)에 무엇이 올 수 있는지 따져 보자. 세로줄 C와 E도 함께.', '3층 B구역의 3. 다른 칸과 필체가 다르다.']);
+      const sg = o.querySelector('#sg'), pd = o.querySelector('#pd'), acc = o.querySelector('#acc');
+      const conflict = (r, c) => {
+        const v = g[r][c]; if (!v) return false;
+        for (let i = 0; i < 6; i++) { if (i !== c && g[r][i] === v) return true; if (i !== r && g[i][c] === v) return true; }
+        const r0 = r - r % 2, c0 = c - c % 3; for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const rr = r0 + i, cc = c0 + j; if ((rr !== r || cc !== c) && g[rr][cc] === v) return true; }
+        return false;
+      };
+      const draw = () => {
+        sg.innerHTML = '<div class="sh"></div>' + 'ABCDEF'.split('').map(ch => `<div class="sh">${ch}</div>`).join('');
+        for (let r = 0; r < 6; r++) {
+          sg.insertAdjacentHTML('beforeend', `<div class="sh">${r + 1}층</div>`);
+          for (let c = 0; c < 6; c++) {
+            const isF = found && r === FR && c === FC;
+            const cls = ['sc', fixed[r][c] ? 'fx' : '', sel && sel[0] === r && sel[1] === c ? 'sel' : '', conflict(r, c) ? 'bad' : '', c === 2 ? 'br' : '', r % 2 === 1 && r < 5 ? 'bb' : '', accuse && fixed[r][c] ? 'pick' : '', isF && !g[r][c] ? 'forged' : ''].join(' ');
+            sg.insertAdjacentHTML('beforeend', `<button class="${cls}" data-r="${r}" data-c="${c}">${g[r][c] || (isF ? '3' : '')}</button>`);
+          }
+        }
+        sg.querySelectorAll('.sc').forEach(b => b.addEventListener('click', () => tapCell(+b.dataset.r, +b.dataset.c)));
+      };
+      const tapCell = (r, c) => {
+        if (accuse) {
+          if (!fixed[r][c]) { pzMsg(o, '처음부터 적혀 있던 숫자 중에서 고르자.'); return; }
+          accuse = false; acc.classList.remove('primary');
+          if (r === FR && c === FC) { found = true; fixed[r][c] = false; g[r][c] = 0; Sound.clue(); pzMsg(o, '3층 B구역. 숫자 위에 덧쓴 자국이 있다. 볼펜 색도 다르다. <em>원래 숫자를 복원하자.</em>'); }
+          else pzWrong(o, '이 칸은 원본 그대로다. 필체도, 볼펜 색도 같다.');
+          draw(); return;
+        }
+        if (fixed[r][c]) return;
+        sel = [r, c]; Sound.tap(); draw();
+      };
+      acc.addEventListener('click', () => { accuse = !accuse; acc.classList.toggle('primary', accuse); pzMsg(o, accuse ? '고쳐진 것 같은 칸(처음부터 적힌 숫자)을 누르자.' : ''); draw(); });
+      pd.innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<button class="btn" data-n="${n}">${n}</button>`).join('') + '<button class="btn" data-n="0">⌫</button>';
+      const check = () => {
+        draw();
+        if (found && g.every((row, r) => row.every((v, c) => v && !conflict(r, c)))) {
+          sg.querySelectorAll('.sc').forEach(b => b.disabled = true); pd.innerHTML = ''; acc.disabled = true;
+          pzDone(E, o, '복원 완료. 3층 B구역 원래 숫자는 6. 누군가 3으로 고쳐서 <em>3층 C구역 철근이 들어간 것처럼</em> 맞춰 놓았다.', res);
+        }
+      };
+      pd.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (!sel) { pzMsg(o, '먼저 빈칸을 고르자.'); return; } g[sel[0]][sel[1]] = +b.dataset.n; Sound.tap(); check(); }));
+      window.__solve = () => { found = true; fixed[FR][FC] = false; SOL.forEach((row, r) => row.split('').forEach((v, c) => g[r][c] = +v)); check(); };
+      draw();
+    });
+  },
+
+  /* 엇갈리는 말 (거짓말쟁이 찾기) */
+  liar(E, cmd) {
+    const P = PUZZLE_DATA[cmd.data];
+    let sel = null;
+    return new Promise(res => {
+      const o = pzPanel(E, { title: P.title, sub: P.sub, body: `<div class="rule">${P.rule}</div><div id="pl"></div>`, foot: '<button class="btn primary" id="pg" disabled>지목한다</button>' });
+      pzHints(o, P.hints);
+      pzMsg(o, P.ask);
+      const pl = o.querySelector('#pl'), pg = o.querySelector('#pg');
+      for (const p of P.people) {
+        const d = document.createElement('div'); d.className = 'suspect';
+        d.append(portraitCanvas(CHARS[p.k].p));
+        d.insertAdjacentHTML('beforeend', `<div><div class="nm">${p.tag || CHARS[p.k].name}</div><div class="st">${markup(p.st)}</div></div>`);
+        d.addEventListener('click', () => { Sound.tap(); sel = p.k; pl.querySelectorAll('.suspect').forEach(x => x.classList.toggle('sel', x === d)); pg.disabled = false; pg.textContent = `${CHARS[p.k].short || CHARS[p.k].name} 지목`; });
+        pl.append(d);
+      }
+      const pick = (k) => {
+        if (k === P.answer) { pl.querySelectorAll('.suspect').forEach(x => x.style.pointerEvents = 'none'); pzDone(E, o, P.ok, res); }
+        else pzWrong(o, P.why[k]);
+      };
+      pg.addEventListener('click', () => sel && pick(sel));
+      window.__solve = () => pick(P.answer);
+    });
+  },
+
+  slide(E) {
+    const img = Art.weddingPhoto();
+    let t = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 8 = 빈칸
+    let last = -1;
+    for (let k = 0; k < 90; k++) {
+      const b = t.indexOf(8), br = b / 3 | 0, bc = b % 3;
+      const nb = [[br - 1, bc], [br + 1, bc], [br, bc - 1], [br, bc + 1]].filter(([r, c]) => r >= 0 && c >= 0 && r < 3 && c < 3).map(([r, c]) => r * 3 + c).filter(i => i !== last);
+      const n = nb[(Math.random() * nb.length) | 0]; [t[b], t[n]] = [t[n], t[b]]; last = b;
+    }
+    if (t.every((v, i) => v === i)) [t[0], t[1], t[3], t[4]] = [t[3], t[0], t[4], t[1]];
+    let moves = 0;
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '서호의 선물',
+        sub: '“아빠가 맞춰야 보여줄 거야.” 서호가 사진 한 장을 조각 퍼즐로 만들어 보냈다.',
+        body: `<div class="rule">빈칸 옆의 조각을 누르면 빈칸으로 미끄러진다. 움직인 횟수: <b id="mv">0</b></div><div class="slide" id="sl"></div><div style="text-align:center;margin-top:6px"><button class="btn" id="pv" style="flex:none;padding:4px 14px">원본 미리보기</button></div>`,
+      });
+      pzHints(o, ['맨 윗줄부터 하나씩 완성하고, 완성한 줄은 건드리지 말자.', '마지막 두 줄은 왼쪽 세로줄부터 맞추면 쉽다.']);
+      const sl = o.querySelector('#sl');
+      const draw = (full) => {
+        sl.innerHTML = '';
+        t.forEach((v, i) => {
+          const d = document.createElement('div'); d.className = 'tile' + (v === 8 && !full ? ' empty' : '');
+          if (v !== 8 || full) { const cv = document.createElement('canvas'); cv.width = 32; cv.height = 32; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, (v % 3) * 32, (v / 3 | 0) * 32, 32, 32, 0, 0, 32, 32); d.append(cv); }
+          if (!full) d.addEventListener('click', () => move(i));
+          sl.append(d);
+        });
+      };
+      const move = (i) => {
+        const b = t.indexOf(8);
+        if (Math.abs((i / 3 | 0) - (b / 3 | 0)) + Math.abs(i % 3 - b % 3) !== 1) return;
+        [t[b], t[i]] = [t[i], t[b]]; moves++; o.querySelector('#mv').textContent = moves; Sound.tap(); draw();
+        if (t.every((v, k) => v === k)) { draw(true); pzDone(E, o, '2011년 11월 28일. 결혼식 날 사진이다.', res); }
+      };
+      o.querySelector('#pv').addEventListener('click', () => { const h = E.sheet(`<div class="panel win" style="inset:auto 20px;top:20%;"><h2>원본 미리보기</h2><div class="body" style="text-align:center"><canvas id="pvc" width="96" height="96" class="pix" style="width:192px"></canvas></div><div class="foot"><button class="btn" data-x>닫기</button></div></div>`); h.querySelector('#pvc').getContext('2d').drawImage(img, 0, 0); h.querySelector('[data-x]').addEventListener('click', () => h.remove()); });
+      window.__solve = () => { t = [0, 1, 2, 3, 4, 5, 6, 8, 7]; move(8); };
+      draw();
+    });
+  },
+
+  nonogram(E) {
+    const P = Art.PERFUME.map(r => r.split('').map(ch => ch === '#' ? 1 : 0));
+    const N = 10;
+    const runs = a => { const r = []; let n = 0; a.forEach(v => { if (v) n++; else if (n) { r.push(n); n = 0; } }); if (n) r.push(n); return r.length ? r : [0]; };
+    const RC = P.map(runs), CC = P[0].map((_, c) => runs(P.map(r => r[c])));
+    const g = Array.from({ length: N }, () => Array(N).fill(0));
+    let mode = 1;
+    const CS = 26, LX = 74, TY = 74, SZW = LX + CS * N + 4, SZH = TY + CS * N + 4;
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '흐릿한 기억',
+        sub: '잠옷 깃에 밴 냄새. 그 냄새를 맡은 순간이 조각조각 떠오른다.',
+        body: `<div class="rule">· 숫자는 그 줄에서 <em>연속으로 칠해진 칸의 길이</em>를 순서대로 나타낸다.<br>· 덩어리 사이에는 최소 한 칸이 빈다.</div><canvas id="nc" width="${SZW}" height="${SZH}" class="pzc"></canvas><div style="display:flex;gap:6px;margin-top:6px"><button class="btn primary" id="mf">칠하기</button><button class="btn" id="mx">✕ 표시</button></div>`,
+        foot: '<button class="btn" id="pr">다시</button>',
+      });
+      pzHints(o, ['10칸 줄에 8이 있으면, 양 끝 1칸씩을 뺀 가운데 6칸은 무조건 칠해진다.', '맨 위 두 줄은 “2” 하나뿐. 세로줄 숫자와 맞춰 보면 위치가 정해진다.', '위쪽은 병뚜껑과 목, 아래쪽은 둥근 병 몸통이다.']);
+      const cv = o.querySelector('#nc'), x = cv.getContext('2d');
+      const draw = (done) => {
+        x.fillStyle = '#0c0b10'; x.fillRect(0, 0, SZW, SZH);
+        x.font = '12px Galmuri11'; x.textBaseline = 'middle'; x.textAlign = 'right';
+        RC.forEach((rc, r) => { const ok = runs(g[r].map(v => v === 1 ? 1 : 0)).join() === rc.join(); x.fillStyle = ok ? '#8fbf8a' : '#ece6da'; x.fillText(rc.join(' '), LX - 6, TY + r * CS + CS / 2 + 1); });
+        x.textAlign = 'center';
+        CC.forEach((cc, c) => { const ok = runs(g.map(r => r[c] === 1 ? 1 : 0)).join() === cc.join(); x.fillStyle = ok ? '#8fbf8a' : '#ece6da'; cc.forEach((n, k) => x.fillText(n, LX + c * CS + CS / 2, TY - 8 - (cc.length - 1 - k) * 14)); });
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+          const px = LX + c * CS, py = TY + r * CS;
+          x.fillStyle = g[r][c] === 1 ? (done ? ['#b8a0c8', '#8a7098', '#d9b26e'][r < 4 ? 2 : (c + r) % 5 === 0 ? 0 : 1] : '#d9b26e') : '#2a2630';
+          x.fillRect(px + 1, py + 1, CS - 2, CS - 2);
+          if (g[r][c] === 2) { x.strokeStyle = '#a02020'; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 7, py + 7); x.lineTo(px + CS - 7, py + CS - 7); x.moveTo(px + CS - 7, py + 7); x.lineTo(px + 7, py + CS - 7); x.stroke(); }
+        }
+        x.fillStyle = '#6a5a44'; for (let k = 0; k <= N; k += 5) { x.fillRect(LX + k * CS - 1, TY, 2, CS * N); x.fillRect(LX, TY + k * CS - 1, CS * N, 2); }
+      };
+      const ok = () => RC.every((rc, r) => runs(g[r].map(v => v === 1 ? 1 : 0)).join() === rc.join()) && CC.every((cc, c) => runs(g.map(r => r[c] === 1 ? 1 : 0)).join() === cc.join());
+      const check = () => { if (ok()) { draw(true); cv.style.pointerEvents = 'none'; o.querySelector('#mf').disabled = true; o.querySelector('#mx').disabled = true; pzDone(E, o, '향수병. 둥근 유리병에 금색 뚜껑. 지민이 쓰는 향이 아니다.', res); } else draw(); };
+      canvasTap(cv, (px, py) => { const c = Math.floor((px - LX) / CS), r = Math.floor((py - TY) / CS); if (r < 0 || c < 0 || r >= N || c >= N) return; g[r][c] = g[r][c] === mode ? 0 : mode; Sound.tap(); check(); });
+      const setMode = m => { mode = m; o.querySelector('#mf').className = 'btn' + (m === 1 ? ' primary' : ''); o.querySelector('#mx').className = 'btn' + (m === 2 ? ' primary' : ''); };
+      o.querySelector('#mf').addEventListener('click', () => setMode(1)); o.querySelector('#mx').addEventListener('click', () => setMode(2));
+      o.querySelector('#pr').addEventListener('click', () => { g.forEach(r => r.fill(0)); draw(); });
+      window.__solve = () => { P.forEach((row, r) => row.forEach((v, c) => g[r][c] = v)); check(); };
+      draw();
+    });
+  },
+
+  /* 기억 정리 (가짜 기억 섞임) + 공백 구간 */
+  timeline(E) {
+    const cards = [
+      { id: 'A', t: '고덕 현장. 한태오가 악수한 손을 놓지 않았다.' },
+      { id: 'B', t: '지민의 전화. “오늘 야근이야.”' },
+      { id: 'C', t: '천호역 카페 창가. 지민과 한태오.' },
+      { id: 'D', t: '포장마차 첫 잔. 천막 위로 비가 내리기 시작했다.' },
+      { id: 'E', t: '결제 알림 · 은하수 47,000원 · 00:52' },
+      { id: 'F', t: '누군가 내 팔을 어깨에 둘렀다. 낯선 향.' },
+      { id: 'G', t: '현관 도어락 · 01:47 열림' },
+      { id: 'X', t: '택시 뒷좌석. 기사가 “다 왔습니다” 하고 깨웠다.' },
+    ];
+    const answer = 'ABCDEFG';
+    const order = [...cards].sort(() => Math.random() - 0.5);
+    const slots = Array(7).fill(null);
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '기억 정리',
+        sub: '어젯밤의 기억을 시간 순서대로 놓자. 그런데 기억 하나는 진짜가 아닌 것 같다. 진짜 기억 일곱 개만 놓아야 한다.',
+        body: `<div class="slots" id="sl"></div><div class="pool" id="po"></div>`,
+        foot: '<button class="btn" id="pr">다시 놓기</button><button class="btn primary" id="pg" disabled>확인</button>',
+      });
+      pzHints(o, ['시각이 적힌 기억(00:52, 01:47)을 기준점으로 삼자.', '수첩을 보자. 어젯밤 결제 내역은 몇 건이었지?', '택시를 탔다면 결제 기록이 남았을 것이다.']);
+      const sl = o.querySelector('#sl'), po = o.querySelector('#po'), pg = o.querySelector('#pg');
+      const draw = (marks) => {
+        sl.innerHTML = ''; po.innerHTML = '';
+        slots.forEach((c, i) => {
+          const d = document.createElement('div');
+          d.className = 'slot' + (c ? ' filled' : '') + (marks && marks[i] ? ' right' : '');
+          d.innerHTML = `<b>${i + 1}</b><span>${c ? markup(c.t) : '<span style="color:#4a4238">…</span>'}</span>`;
+          if (c) d.addEventListener('click', () => { Sound.tap(); slots[i] = null; draw(); });
+          sl.append(d);
+        });
+        order.filter(c => !slots.includes(c)).forEach(c => {
+          const d = document.createElement('div'); d.className = 'card';
+          d.innerHTML = markup(c.t);
+          d.addEventListener('click', () => { const i = slots.indexOf(null); if (i < 0) return; Sound.tap(); slots[i] = c; draw(); });
+          po.append(d);
+        });
+        pg.disabled = slots.includes(null);
+      };
+      o.querySelector('#pr').addEventListener('click', () => { slots.fill(null); pzMsg(o, ''); draw(); });
+      const stage2 = () => {
+        const gaps = [
+          { t: '카페 → 포장마차 첫 잔', why: '이때는 아직 비가 오기 전, 밤 10시 무렵이다.' },
+          { t: '첫 잔 → 결제 알림 (00:52)', why: '00:52까지 나는 포장마차에 있었다. 이모가 봤다.' },
+          { t: '결제 알림 (00:52) → 도어락 (01:47)', ok: true },
+          { t: '도어락 (01:47) 이후', why: '01:47에 이미 집 현관이 열렸다. 사망 추정 시각이 지난 뒤다.' },
+        ];
+        o.querySelector('.foot').innerHTML = '<button class="btn" id="ph">힌트</button><button class="btn" id="psk" hidden>건너뛰기</button>';
+        o.querySelector('#psk').addEventListener('click', () => { o._skipped = true; window.__solve && window.__solve(); });
+        o.querySelector('.sub').textContent = '진짜 기억만 남았다. 마지막으로 확인할 것.';
+        o.querySelector('.body').innerHTML = `<div class="rule">뉴스: 사망 추정 시각은 <em>새벽 1시 ~ 1시 30분</em>.<br>그 시각, 내 행적이 비어 있는 구간은?</div><div class="claims">${gaps.map((g, i) => `<div class="claim" data-i="${i}">${markup(g.t)}</div>`).join('')}</div><div class="msg" id="pm">하나를 고르자.</div>`;
+        pzHints(o, ['시각이 확실한 두 기억 사이를 보자.']);
+        const pickGap = (i) => { const g = gaps[i]; if (g.ok) pzDone(E, o, '00:52에 포장마차를 떠나 01:47에 현관이 열리기까지 <em>55분</em>. 그 사이가 통째로 비어 있다.', res); else pzWrong(o, g.why); };
+        o.querySelectorAll('.claim').forEach(el => el.addEventListener('click', () => pickGap(+el.dataset.i)));
+        window.__solve = () => pickGap(2);
+      };
+      const check = () => {
+        if (slots.some(c => c.id === 'X')) { draw(); pzWrong(o, '택시를 탔다면 카드 결제가 남았을 것이다. 어젯밤 결제는 은하수 한 건뿐이다. <em>이 기억은 만들어진 것이다.</em>'); return; }
+        const marks = slots.map((c, i) => c && c.id === answer[i]);
+        const n = marks.filter(Boolean).length;
+        if (n === 7) { Sound.ok(); stage2(); return; }
+        draw(marks); pzWrong(o, `제자리에 놓인 기억: <em>${n} / 7</em>`);
+      };
+      pg.addEventListener('click', check);
+      window.__solve = () => { 'ABCDEFG'.split('').forEach((id, i) => slots[i] = cards.find(c => c.id === id)); check(); };
+      draw();
+    });
+  },
+
+  plate(E) {
+    const ANS = '7351';
+    const CLS = [
+      ['6429', 0, 0, '빗물이 번호판을 때리던 순간'],
+      ['2098', 0, 0, '와이퍼가 한 번 지나간 순간'],
+      ['1784', 0, 2, '전조등에 번쩍 비친 순간'],
+      ['8354', 2, 0, '차가 출발하던 순간'],
+    ];
+    const fb = (g, a) => { let b = 0, c = 0; for (let i = 0; i < 4; i++) { if (g[i] === a[i]) b++; else if (a.includes(g[i])) c++; } return [b, c]; };
+    const say = (b, c) => b + c === 0 ? '<em>맞는 숫자가 하나도 없다</em>' : [b ? `숫자 ${b}개는 <em>자리까지 맞다</em>` : '', c ? `숫자 ${c}개는 맞지만 <em>자리가 틀리다</em>` : ''].filter(Boolean).join(', ');
+    const d = [0, 0, 0, 0];
+    const plateHTML = (digits, cls = '') => `<div class="plate ${cls}"><span class="pk">38가</span>${digits.split('').map(ch => `<span class="pd">${ch}</span>`).join('')}</div>`;
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '번호판',
+        sub: '빗속의 흰색 SUV. 번호판을 본 순간이 네 번 떠오른다. 순간마다 숫자가 조금씩 엇갈린다. 확실한 감각만 남아 있다.',
+        body: `<div class="rule">· 뒷자리 네 숫자는 <em>모두 다르다</em>.<br>· 각 기억 속 숫자가 진짜 번호와 얼마나 맞는지가 적혀 있다.</div>
+          <div class="pclues">${CLS.map(([g, b, c, t]) => `<div class="pcl"><div class="pct">${t}</div>${plateHTML(g, 'sm blur')}<div class="pcd">${say(b, c)}</div></div>`).join('')}</div>
+          <div class="pzlab" style="text-align:center;margin-top:10px">진짜 번호판은?</div>
+          <div class="pin"><span class="pk">38가</span>${d.map((_, i) => `<div class="wh"><button class="up" data-i="${i}">▲</button><span class="pd" id="d${i}">0</span><button class="dn" data-i="${i}">▼</button></div>`).join('')}</div>`,
+        foot: '<button class="btn primary" id="pg">이 번호다</button>',
+      });
+      pzHints(o, ['“하나도 없다”는 기억 두 개에서 나온 숫자부터 모두 지워 보자. 몇 개가 남지?', '남은 숫자는 딱 네 개. 차가 출발하던 순간의 기억에서 자리까지 맞는 두 숫자는 어느 것일까?', '전조등 기억: 맞는 두 숫자는 “자리가 틀리다”. 그럼 그 숫자가 갈 수 있는 자리는?']);
+      pzMsg(o, '▲▼를 눌러 번호를 맞추자.');
+      const upd = () => d.forEach((v, i) => o.querySelector('#d' + i).textContent = v);
+      o.querySelectorAll('.wh button').forEach(bt => bt.addEventListener('click', () => { const i = +bt.dataset.i; d[i] = (d[i] + (bt.classList.contains('up') ? 1 : 9)) % 10; Sound.tap(); upd(); }));
+      const tryIt = () => {
+        const g = d.join('');
+        if (g === ANS) { o.querySelectorAll('.wh button').forEach(b => b.disabled = true); o.querySelector('.pin').classList.add('ok'); pzDone(E, o, '<em>38가 7351</em>. 그 손님은 빨간 우산을 접고 운전석에 앉았다. 그리고 조수석 문을 열었다.', res); return; }
+        if (new Set(g).size < 4) { pzWrong(o, '네 숫자는 모두 달랐다.'); return; }
+        const bad = CLS.find(([cg, b, c]) => { const x = fb(cg, g); return x[0] !== b || x[1] !== c; });
+        pzWrong(o, `「${bad[3]}」의 기억과 맞지 않는다. (${bad[0]} → ${say(...fb(bad[0], g))})`);
+      };
+      o.querySelector('#pg').addEventListener('click', tryIt);
+      window.__solve = () => { ANS.split('').forEach((v, i) => d[i] = +v); upd(); tryIt(); };
+    });
+  },
+
+  /* 형사의 시나리오: 2단계 반박 */
+  contradiction(E) {
+    const STAGES = [
+      {
+        sub: '반 형사의 이야기 중 증거와 어긋나는 대목을 골라, 증거를 제시하자.',
+        claims: [
+          { t: '넌 *00시 52분*에 포장마차 계산을 하고 나왔어.', react: { _: '그건 네 카드에 찍힌 사실이야. 뭘 반박하겠다는 거지?' } },
+          { t: '그 길로 걸어서 10분 거리, 풍납동 *한태오의 오피스텔*로 갔지.', react: { imo: '취하면 사람을 못 죽인다는 법이라도 있나.', car: '남의 차 번호가 뭐. 네가 그 차에 탔다는 증거라도 있어?', _: '그걸로는 오피스텔에 안 갔다는 증명이 안 돼.' } },
+          { t: '일을 끝내고는 *비를 맞으며* 방이동 집까지 걸어갔다.', answer: ['shoes'], react: { rain: '그래, 비가 왔지. 그러니 쫄딱 젖었겠지. 그래서?', perfume: '향수 냄새? 냄새는 증거로 안 남아.', car: '그 차가 널 태웠다? 차 주인도 모르면서.', _: '그게 이거랑 무슨 상관이지?' } },
+          { t: '집에 와서 *피 묻은 양복*을 버리고 잠옷으로 갈아입었지.', react: { suit: '양복이 사라졌다. 오히려 내 얘기를 뒷받침하는군.', _: '그럼 어제 입은 양복은 어디 갔는데.' } },
+        ],
+        ok: '“비를 맞으며 걸어왔다면, 현관 구두가 <em>바짝 마른 채 흙 한 점 없을</em> 수는 없습니다.”',
+        hints: ['형사가 말한 “행동”을 하나씩 떠올려 보자. 그 행동을 했다면 반드시 남아야 할 흔적은?', '비를 맞으며 걸었다면… 현관에 있던 무언가는 어떤 상태여야 하지?'],
+      },
+      {
+        sub: '반 형사가 이야기를 고쳐 말한다. 이번엔 시간이다.',
+        intro: '반 형사: “구두야 닦으면 그만이지. 좋아, 다시 정리하지.”',
+        claims: [
+          { t: '사망 추정 시각은 *새벽 1시에서 1시 30분*. 넌 그 사이에 둘을 죽였어.', react: { gap: '그래. 그 55분 안이지. 딱 맞잖아.', _: '그건 부검 결과야.' } },
+          { t: '그리고 오피스텔에서 나와 *걸어서* 집으로 갔지.', answer: ['distance'], react: { shoes: '구두 얘긴 끝났어.', _: '걸어서 못 갈 거리도 아니잖아.' } },
+          { t: '*01시 47분*에 네 집 현관이 열렸어. 네가 도착한 시각이야.', answer: ['distance'], react: { doorlock: '그래, 1시 47분. 기록 그대로야.', _: '도어락 기록은 거짓말 안 해.' } },
+        ],
+        ok: '“1시에 끝냈다 해도, 풍납동에서 집까지 걸어서 52분입니다. 빨라야 <em>1시 52분</em>. 그런데 현관은 <em>1시 47분</em>에 열렸어요. 걸어서는 불가능합니다.”',
+        hints: ['형사의 시나리오에 나온 시각들을 이어 보자. 출발, 이동, 도착.', '수첩에 풍납동에서 집까지 걸리는 시간이 있다.'],
+      },
+    ];
+    let stage = 0, hearts = 3, sel = null, busy = false;
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '형사의 시나리오',
+        sub: STAGES[0].sub,
+        body: `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:13px" id="stg">반박 1 / 2</span><span class="hearts" id="hh"></span></div><div class="claims" id="cl"></div>`,
+        foot: '<button class="btn primary" id="pg" disabled>증거 제시</button>',
+      });
+      let hintIdx = 0;
+      o.querySelector('#ph').addEventListener('click', () => { const H = STAGES[stage].hints; pzMsg(o, '힌트 · ' + H[Math.min(hintIdx, H.length - 1)]); if (hintIdx >= H.length - 1) pzShowSkip(o); hintIdx++; });
+      const cl = o.querySelector('#cl'), hh = o.querySelector('#hh');
+      const drawH = () => { hh.textContent = '♥'.repeat(hearts) + '♡'.repeat(3 - hearts); };
+      const render = () => {
+        const S = STAGES[stage]; sel = null; hearts = 3; hintIdx = 0; drawH();
+        o.querySelector('.sub').textContent = S.sub; o.querySelector('#stg').textContent = `반박 ${stage + 1} / 2`;
+        cl.innerHTML = '';
+        S.claims.forEach((c, i) => {
+          const d = document.createElement('div'); d.className = 'claim';
+          d.innerHTML = `<b>${i + 1}.</b> ${markup(c.t)}`;
+          d.addEventListener('click', () => { if (busy) return; Sound.tap(); sel = i; cl.querySelectorAll('.claim').forEach(x => x.classList.toggle('sel', x === d)); o.querySelector('#pg').disabled = false; });
+          cl.append(d);
+        });
+        pzMsg(o, S.intro ? S.intro + '<br>어긋나는 대목을 고르자.' : '반박할 대목을 고르자.');
+      };
+      const judge = (id) => {
+        const c = STAGES[stage].claims[sel];
+        if (c.answer && c.answer.includes(id)) {
+          if (stage === 0) {
+            busy = true; Sound.clue();
+            pzMsg(o, STAGES[0].ok, 'ok');
+            const f = o.querySelector('.foot'); f.innerHTML = '<button class="btn primary" id="nx">계속 반박한다</button>';
+            f.querySelector('#nx').addEventListener('click', () => {
+              stage = 1; busy = false;
+              f.innerHTML = '<button class="btn primary" id="pg" disabled>증거 제시</button><button class="btn" id="ph">힌트</button><button class="btn" id="psk" hidden>건너뛰기</button>';
+              bind(); render();
+            });
+            return;
+          }
+          cl.querySelectorAll('.claim').forEach(x => x.style.pointerEvents = 'none');
+          pzDone(E, o, STAGES[1].ok, res); return;
+        }
+        hearts--; drawH(); E.fx('shake');
+        pzWrong(o, `반 형사: “${markup(c.react[id] || c.react._)}”` + (hearts <= 0 ? '<br>…형사가 책상을 내리쳤다. 숨을 고르고 다시 보자.' : ''));
+        if (hearts <= 0) { hearts = 3; setTimeout(drawH, 900); }
+      };
+      const bind = () => {
+        o.querySelector('#pg').addEventListener('click', async () => { if (sel === null || busy) return; const id = await E.openNotebook(true, '이 대목과 어긋나는 증거는?'); if (id) judge(id); });
+        const ph = o.querySelector('#ph'); if (ph && stage === 1) ph.addEventListener('click', () => { const H = STAGES[1].hints; pzMsg(o, '힌트 · ' + H[Math.min(hintIdx, H.length - 1)]); if (hintIdx >= H.length - 1) pzShowSkip(o); hintIdx++; });
+        const sk = o.querySelector('#psk'); if (sk && stage === 1) sk.addEventListener('click', () => { o._skipped = true; window.__solve(); });
+      };
+      bind(); render();
+      window.__solve = () => { if (stage === 0) { sel = 2; judge('shoes'); o.querySelector('#nx').click(); } sel = 2; judge('distance'); };
+    });
+  },
+
+  /* ---- 이후 장(교도소)에서 쓸 퍼즐 ---- */
+
   fence(E) {
     const N = 5;
     const CL = ['.1.20', '2....', '21.1.', '.2102', '.....'].map(r => r.split('').map(ch => ch === '.' ? null : +ch));
@@ -1634,150 +2280,6 @@ const Puzzles = {
     });
   },
 
-  /* ② 틀린 그림 찾기 */
-  spotdiff(E) {
-    const all = new Set(Art.DIFFS.map(d => d.id));
-    const A = Art.sitePhoto(new Set()), B = Art.sitePhoto(all);
-    const found = new Set();
-    return new Promise(res => {
-      const o = pzPanel(E, {
-        icon: '📷', title: '틀린 그림 찾기 ― 어제와 오늘',
-        sub: '어제 찍은 현장 사진과 오늘 사진. 달라진 곳 5개를 찾아 아래 사진을 누르자.',
-        body: `<div class="pzlab">어제 (11/27)</div><canvas id="ca" width="160" height="100" class="pzc pix"></canvas><div class="pzlab">오늘 (11/28) · 찾은 곳 <b id="fc">0</b>/5</div><canvas id="cb" width="160" height="100" class="pzc pix"></canvas>`,
-      });
-      pzHints(o, ['하늘보다는 건물과 땅 쪽을 보자.', '크레인, 건물 꼭대기, 컨테이너, 표지판, 사람.']);
-      const ca = o.querySelector('#ca'), cb = o.querySelector('#cb');
-      const draw = () => [[ca, A], [cb, B]].forEach(([cv, img]) => {
-        const x = cv.getContext('2d'); x.drawImage(img, 0, 0);
-        x.strokeStyle = '#ff2040'; x.lineWidth = 2;
-        Art.DIFFS.forEach(d => { if (found.has(d.id)) { x.beginPath(); x.arc(d.x, d.y, d.r - 2, 0, Math.PI * 2); x.stroke(); } });
-      });
-      const hit = (x, y) => {
-        const d = Art.DIFFS.find(d => !found.has(d.id) && Math.hypot(x - d.x, y - d.y) < d.r + 3);
-        if (d) {
-          found.add(d.id); Sound.ok(); draw(); o.querySelector('#fc').textContent = found.size;
-          pzMsg(o, `찾았다: <em>${d.name}</em>${d.id === 'rebar' ? ' ― 맨 위층 철근 묶음이 통째로 사라졌다?' : ''}`, '');
-          if (found.size === 5) pzDone(E, o, '5곳 모두 찾았다. 그런데 사라진 철근 묶음… 그냥 넘길 일이 아니다.', res);
-        } else { Sound.bad(); pzMsg(o, '여기는 똑같다.', 'bad'); }
-      };
-      canvasTap(cb, hit); canvasTap(ca, hit);
-      window.__solve = () => Art.DIFFS.forEach(d => hit(d.x, d.y));
-      draw();
-    });
-  },
-
-  /* ③ 배근 스도쿠 6x6 */
-  sudoku(E) {
-    const PZ = ['100002', '600410', '460201', '050306', '306020', '520060'];
-    const SOL = ['145632', '632415', '463251', '251346', '316524', '524163'];
-    const g = PZ.map(r => r.split('').map(Number)), fixed = g.map(r => r.map(v => v > 0));
-    let sel = null;
-    return new Promise(res => {
-      const o = pzPanel(E, {
-        icon: '🔩', title: '배근 스도쿠 ― 검측표 복원',
-        sub: '커피를 쏟아 번진 검측표. 철근 규격 번호(1~6)를 복원하자.',
-        body: `<div class="rule">· 가로줄, 세로줄, 굵은 선 묶음(2×3)마다 <em>1~6이 한 번씩</em> 들어간다.<br>· <span style="color:#ff8080">붉은 점선 칸</span>은 서명이 빠진 <em>3층 C구역</em>.</div><div class="sdk" id="sg"></div><div class="pad" id="pd"></div>`,
-      });
-      pzHints(o, ['숫자가 많이 채워진 줄부터 보자. 남은 숫자가 하나뿐인 칸이 있다.', '3층(위에서 세 번째 줄)에는 4, 6, 2, 1이 있다. C구역에 올 수 있는 건 3과 5뿐. 세로줄 C에 5가 있는지 보자.']);
-      const sg = o.querySelector('#sg'), pd = o.querySelector('#pd');
-      const conflict = (r, c) => {
-        const v = g[r][c]; if (!v) return false;
-        for (let i = 0; i < 6; i++) { if (i !== c && g[r][i] === v) return true; if (i !== r && g[i][c] === v) return true; }
-        const r0 = r - r % 2, c0 = c - c % 3; for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const rr = r0 + i, cc = c0 + j; if ((rr !== r || cc !== c) && g[rr][cc] === v) return true; }
-        return false;
-      };
-      const draw = () => {
-        sg.innerHTML = '<div class="sh"></div>' + 'ABCDEF'.split('').map(ch => `<div class="sh">${ch}</div>`).join('');
-        for (let r = 0; r < 6; r++) {
-          sg.insertAdjacentHTML('beforeend', `<div class="sh">${r + 1}층</div>`);
-          for (let c = 0; c < 6; c++) {
-            const cls = ['sc', fixed[r][c] ? 'fx' : '', sel && sel[0] === r && sel[1] === c ? 'sel' : '', conflict(r, c) ? 'bad' : '', c === 2 ? 'br' : '', r % 2 === 1 && r < 5 ? 'bb' : '', r === 2 && c === 2 ? 'hl' : ''].join(' ');
-            sg.insertAdjacentHTML('beforeend', `<button class="${cls}" data-r="${r}" data-c="${c}">${g[r][c] || ''}</button>`);
-          }
-        }
-        sg.querySelectorAll('.sc').forEach(b => b.addEventListener('click', () => { const r = +b.dataset.r, c = +b.dataset.c; if (fixed[r][c]) return; sel = [r, c]; Sound.tap(); draw(); }));
-      };
-      pd.innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<button class="btn" data-n="${n}">${n}</button>`).join('') + '<button class="btn" data-n="0">⌫</button>';
-      const check = () => {
-        draw();
-        if (g.every((row, r) => row.every((v, c) => v && !conflict(r, c)))) {
-          sg.querySelectorAll('.sc').forEach(b => b.disabled = true); pd.innerHTML = '';
-          pzDone(E, o, '검측표 복원 완료. 3층 C구역은 <em>3번 규격(D13)</em>. 그런데 그날 D13 철근은 <em>반입 기록이 없다</em>.', res);
-        }
-      };
-      pd.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (!sel) { pzMsg(o, '먼저 빈칸을 고르자.'); return; } g[sel[0]][sel[1]] = +b.dataset.n; Sound.tap(); check(); }));
-      window.__solve = () => { SOL.forEach((row, r) => row.split('').forEach((v, c) => g[r][c] = +v)); check(); };
-      draw();
-    });
-  },
-
-  /* ④ 슬라이딩 퍼즐: 결혼사진 */
-  slide(E) {
-    const img = Art.weddingPhoto();
-    let t = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 8 = 빈칸
-    let last = -1;
-    for (let k = 0; k < 90; k++) {
-      const b = t.indexOf(8), br = b / 3 | 0, bc = b % 3;
-      const nb = [[br - 1, bc], [br + 1, bc], [br, bc - 1], [br, bc + 1]].filter(([r, c]) => r >= 0 && c >= 0 && r < 3 && c < 3).map(([r, c]) => r * 3 + c).filter(i => i !== last);
-      const n = nb[(Math.random() * nb.length) | 0]; [t[b], t[n]] = [t[n], t[b]]; last = b;
-    }
-    if (t.every((v, i) => v === i)) [t[0], t[1], t[3], t[4]] = [t[3], t[0], t[4], t[1]];
-    let moves = 0;
-    return new Promise(res => {
-      const o = pzPanel(E, {
-        icon: '🖼', title: '슬라이딩 퍼즐 ― 깨진 사진',
-        sub: '서호가 보낸 사진 파일이 뒤죽박죽 깨졌다. 조각을 밀어 원래대로 맞추자.',
-        body: `<div class="rule">빈칸 옆의 조각을 누르면 빈칸으로 미끄러진다. 움직인 횟수: <b id="mv">0</b></div><div class="slide" id="sl"></div><div style="text-align:center;margin-top:6px"><button class="btn" id="pv" style="flex:none;padding:4px 14px">원본 미리보기</button></div>`,
-      });
-      pzHints(o, ['맨 윗줄부터 하나씩 완성하고, 완성한 줄은 건드리지 말자.', '마지막 두 줄은 왼쪽 세로줄부터 맞추면 쉽다.']);
-      const sl = o.querySelector('#sl');
-      const draw = (full) => {
-        sl.innerHTML = '';
-        t.forEach((v, i) => {
-          const d = document.createElement('div'); d.className = 'tile' + (v === 8 && !full ? ' empty' : '');
-          if (v !== 8 || full) { const cv = document.createElement('canvas'); cv.width = 32; cv.height = 32; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, (v % 3) * 32, (v / 3 | 0) * 32, 32, 32, 0, 0, 32, 32); d.append(cv); }
-          if (!full) d.addEventListener('click', () => move(i));
-          sl.append(d);
-        });
-      };
-      const move = (i) => {
-        const b = t.indexOf(8);
-        if (Math.abs((i / 3 | 0) - (b / 3 | 0)) + Math.abs(i % 3 - b % 3) !== 1) return;
-        [t[b], t[i]] = [t[i], t[b]]; moves++; o.querySelector('#mv').textContent = moves; Sound.tap(); draw();
-        if (t.every((v, k) => v === k)) { draw(true); pzDone(E, o, '2011년 11월 28일. 결혼식 날의 우리. 그때 지민은 저렇게 웃고 있었다.', res); }
-      };
-      o.querySelector('#pv').addEventListener('click', () => { const h = E.sheet(`<div class="panel win" style="inset:auto 20px;top:20%;"><h2>원본 미리보기</h2><div class="body" style="text-align:center"><canvas id="pvc" width="96" height="96" class="pix" style="width:192px"></canvas></div><div class="foot"><button class="btn" data-x>닫기</button></div></div>`); h.querySelector('#pvc').getContext('2d').drawImage(img, 0, 0); h.querySelector('[data-x]').addEventListener('click', () => h.remove()); });
-      window.__solve = () => { t = [0, 1, 2, 3, 4, 5, 6, 8, 7]; move(8); };
-      draw();
-    });
-  },
-
-  /* ⑤·기타: 거짓말쟁이 찾기 (범용) */
-  liar(E, cmd) {
-    const P = PUZZLE_DATA[cmd.data];
-    let sel = null;
-    return new Promise(res => {
-      const o = pzPanel(E, { icon: P.icon, title: P.title, sub: P.sub, body: `<div class="rule">${P.rule}</div><div id="pl"></div>`, foot: '<button class="btn primary" id="pg" disabled>지목한다</button>' });
-      pzHints(o, P.hints);
-      pzMsg(o, P.ask);
-      const pl = o.querySelector('#pl'), pg = o.querySelector('#pg');
-      for (const p of P.people) {
-        const d = document.createElement('div'); d.className = 'suspect';
-        d.append(portraitCanvas(CHARS[p.k].p));
-        d.insertAdjacentHTML('beforeend', `<div><div class="nm">${p.tag || CHARS[p.k].name}</div><div class="st">${markup(p.st)}</div></div>`);
-        d.addEventListener('click', () => { Sound.tap(); sel = p.k; pl.querySelectorAll('.suspect').forEach(x => x.classList.toggle('sel', x === d)); pg.disabled = false; pg.textContent = `${CHARS[p.k].short || CHARS[p.k].name} 지목`; });
-        pl.append(d);
-      }
-      const pick = (k) => {
-        if (k === P.answer) { pl.querySelectorAll('.suspect').forEach(x => x.style.pointerEvents = 'none'); pzDone(E, o, P.ok, res); }
-        else { Sound.bad(); pzMsg(o, '✖ ' + P.why[k], 'bad'); }
-      };
-      pg.addEventListener('click', () => sel && pick(sel));
-      window.__solve = () => pick(P.answer);
-    });
-  },
-
-  /* ⑥ 술병 정리 */
   bottles(E) {
     const TYPES = [{ n: '소주', c: '#2e9a5a', h: '#7ad8a0' }, { n: '맥주', c: '#8a5020', h: '#d89850' }, { n: '막걸리', c: '#e8e4d8', h: '#ffffff' }];
     const CAP = 4, CR = 5;
@@ -1815,206 +2317,11 @@ const Puzzles = {
         if (sel === i) { sel = null; draw(); return; }
         const a = st[sel], b = st[i], top = a[a.length - 1];
         if (b.length < CAP && (!b.length || b[b.length - 1] === top)) { b.push(a.pop()); moves++; o.querySelector('#mv').textContent = moves; Sound.tap(); sel = null; draw(); if (solvedS(st)) pzDone(E, o, `정리 끝! (${moves}번) 이모: “어머, 총각 손이 야무지네. 한 잔 서비스!”`, res); }
-        else { Sound.bad(); pzMsg(o, '거기엔 올릴 수 없다.', 'bad'); sel = null; draw(); }
+        else { pzWrong(o, '거기엔 올릴 수 없다.'); sel = null; draw(); }
       };
       o.querySelector('#pr').addEventListener('click', () => { st = start.map(c => c.slice()); sel = null; moves = 0; o.querySelector('#mv').textContent = 0; draw(); });
       window.__solve = () => { st = [[0, 0, 0, 0], [1, 1, 1, 1], [2, 2, 2], [2], []]; draw(); tap(3); tap(2); };
       draw();
-    });
-  },
-
-  /* ⑦ 기억 노노그램 10x10 */
-  nonogram(E) {
-    const P = Art.PERFUME.map(r => r.split('').map(ch => ch === '#' ? 1 : 0));
-    const N = 10;
-    const runs = a => { const r = []; let n = 0; a.forEach(v => { if (v) n++; else if (n) { r.push(n); n = 0; } }); if (n) r.push(n); return r.length ? r : [0]; };
-    const RC = P.map(runs), CC = P[0].map((_, c) => runs(P.map(r => r[c])));
-    const g = Array.from({ length: N }, () => Array(N).fill(0));
-    let mode = 1;
-    const CS = 26, LX = 74, TY = 74, SZW = LX + CS * N + 4, SZH = TY + CS * N + 4;
-    return new Promise(res => {
-      const o = pzPanel(E, {
-        icon: '🌫', title: '기억 노노그램 ― 흐릿한 냄새',
-        sub: '그 향수 냄새… 어디서 맡았더라. 흐릿한 기억을 칠해서 떠올리자.',
-        body: `<div class="rule">· 숫자는 그 줄에서 <em>연속으로 칠해진 칸의 길이</em>를 순서대로 나타낸다.<br>· 덩어리 사이에는 최소 한 칸이 빈다.</div><canvas id="nc" width="${SZW}" height="${SZH}" class="pzc"></canvas><div style="display:flex;gap:6px;margin-top:6px"><button class="btn primary" id="mf">■ 칠하기</button><button class="btn" id="mx">✕ 표시</button></div>`,
-        foot: '<button class="btn" id="pr">다시</button>',
-      });
-      pzHints(o, ['10칸 줄에 8이 있으면, 양 끝 1칸씩을 뺀 가운데 6칸은 무조건 칠해진다.', '맨 위 두 줄은 “2” 하나뿐. 세로줄 숫자와 맞춰 보면 위치가 정해진다.', '위쪽은 병뚜껑과 목, 아래쪽은 둥근 병 몸통이다.']);
-      const cv = o.querySelector('#nc'), x = cv.getContext('2d');
-      const draw = (done) => {
-        x.fillStyle = '#10142e'; x.fillRect(0, 0, SZW, SZH);
-        x.font = '12px Galmuri11'; x.textBaseline = 'middle'; x.textAlign = 'right';
-        RC.forEach((rc, r) => { const ok = runs(g[r].map(v => v === 1 ? 1 : 0)).join() === rc.join(); x.fillStyle = ok ? '#80e890' : '#f4f4ff'; x.fillText(rc.join(' '), LX - 6, TY + r * CS + CS / 2 + 1); });
-        x.textAlign = 'center';
-        CC.forEach((cc, c) => { const ok = runs(g.map(r => r[c] === 1 ? 1 : 0)).join() === cc.join(); x.fillStyle = ok ? '#80e890' : '#f4f4ff'; cc.forEach((n, k) => x.fillText(n, LX + c * CS + CS / 2, TY - 8 - (cc.length - 1 - k) * 14)); });
-        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-          const px = LX + c * CS, py = TY + r * CS;
-          x.fillStyle = g[r][c] === 1 ? (done ? ['#c8a0e8', '#a878d0', '#f0d060'][r < 4 ? 2 : (c + r) % 5 === 0 ? 0 : 1] : '#f8d870') : '#e8e8f4';
-          x.fillRect(px + 1, py + 1, CS - 2, CS - 2);
-          if (g[r][c] === 2) { x.strokeStyle = '#a02020'; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 7, py + 7); x.lineTo(px + CS - 7, py + CS - 7); x.moveTo(px + CS - 7, py + 7); x.lineTo(px + 7, py + CS - 7); x.stroke(); }
-        }
-        x.fillStyle = '#5a64a8'; for (let k = 0; k <= N; k += 5) { x.fillRect(LX + k * CS - 1, TY, 2, CS * N); x.fillRect(LX, TY + k * CS - 1, CS * N, 2); }
-      };
-      const ok = () => RC.every((rc, r) => runs(g[r].map(v => v === 1 ? 1 : 0)).join() === rc.join()) && CC.every((cc, c) => runs(g.map(r => r[c] === 1 ? 1 : 0)).join() === cc.join());
-      const check = () => { if (ok()) { draw(true); cv.style.pointerEvents = 'none'; o.querySelector('#mf').disabled = true; o.querySelector('#mx').disabled = true; pzDone(E, o, '향수병이다. 둥글고 묵직한 유리병, 금색 뚜껑. 지민의 향수가 아니다. <em>처음 맡아 보는 냄새</em>였다.', res); } else draw(); };
-      canvasTap(cv, (px, py) => { const c = Math.floor((px - LX) / CS), r = Math.floor((py - TY) / CS); if (r < 0 || c < 0 || r >= N || c >= N) return; g[r][c] = g[r][c] === mode ? 0 : mode; Sound.tap(); check(); });
-      const setMode = m => { mode = m; o.querySelector('#mf').className = 'btn' + (m === 1 ? ' primary' : ''); o.querySelector('#mx').className = 'btn' + (m === 2 ? ' primary' : ''); };
-      o.querySelector('#mf').addEventListener('click', () => setMode(1)); o.querySelector('#mx').addEventListener('click', () => setMode(2));
-      o.querySelector('#pr').addEventListener('click', () => { g.forEach(r => r.fill(0)); draw(); });
-      window.__solve = () => { P.forEach((row, r) => row.forEach((v, c) => g[r][c] = v)); check(); };
-      draw();
-    });
-  },
-
-  /* ⑧ 기억 조각 맞추기 + 공백 찾기 */
-  timeline(E) {
-    const cards = [
-      { id: 'A', ic: '📐', t: '고덕 현장 점검. 한태오 대표와 처음 악수했다.' },
-      { id: 'B', ic: '📞', t: '지민의 거짓말. “오늘 야근이야.”' },
-      { id: 'C', ic: '☕', t: '천호역 카페 창가. 지민과 한태오.' },
-      { id: 'D', ic: '🍶', t: '포장마차 첫 잔. 빗방울이 천막을 두드리기 시작했다.' },
-      { id: 'E', ic: '📱', t: '결제 알림: [은하수] 47,000원 승인 00:52' },
-      { id: 'F', ic: '🌫', t: '누군가 내 팔을 어깨에 둘렀다. 낯선 향수 냄새…' },
-      { id: 'G', ic: '🔐', t: '현관 도어락 기록: 01:47 열림' },
-    ];
-    const answer = 'ABCDEFG';
-    const order = [...cards].sort(() => Math.random() - 0.5);
-    if (order.map(c => c.id).join('') === answer) order.reverse();
-    const slots = Array(cards.length).fill(null);
-    return new Promise(res => {
-      const o = pzPanel(E, {
-        icon: '🧩', title: '기억 조각 맞추기',
-        sub: '흩어진 어젯밤의 기억을 시간 순서대로 놓자. 조각을 누르면 빈칸에 들어가고, 칸을 누르면 빠진다.',
-        body: `<div class="slots" id="sl"></div><div class="pool" id="po"></div>`,
-        foot: '<button class="btn" id="pr">다시 놓기</button><button class="btn primary" id="pg" disabled>확인</button>',
-      });
-      pzHints(o, ['시각이 적힌 조각(00:52, 01:47)을 기준점으로 삼자.', '결제 알림음 직후, 기억이 끊기기 직전에 무엇이 있었지?']);
-      const sl = o.querySelector('#sl'), po = o.querySelector('#po'), pg = o.querySelector('#pg');
-      const draw = (marks) => {
-        sl.innerHTML = ''; po.innerHTML = '';
-        slots.forEach((c, i) => {
-          const d = document.createElement('div');
-          d.className = 'slot' + (c ? ' filled' : '') + (marks && marks[i] ? ' right' : '');
-          d.innerHTML = `<b>${i + 1}</b><span>${c ? `<span class="ic">${c.ic}</span> ${markup(c.t)}` : '<span style="color:#5a64a8">…</span>'}</span>`;
-          if (c) d.addEventListener('click', () => { Sound.tap(); slots[i] = null; draw(); });
-          sl.append(d);
-        });
-        order.filter(c => !slots.includes(c)).forEach(c => {
-          const d = document.createElement('div'); d.className = 'card';
-          d.innerHTML = `<span class="ic">${c.ic}</span>${markup(c.t)}`;
-          d.addEventListener('click', () => { Sound.tap(); slots[slots.indexOf(null)] = c; draw(); });
-          po.append(d);
-        });
-        if (pg) pg.disabled = slots.includes(null);
-      };
-      o.querySelector('#pr').addEventListener('click', () => { slots.fill(null); pzMsg(o, ''); draw(); });
-      const stage2 = () => {
-        const gaps = [
-          { t: '카페 목격 → 포장마차 첫 잔', why: '이때는 아직 비가 오기 전, 밤 10시 무렵이다.' },
-          { t: '첫 잔 → 결제 알림 (00:52)', why: '00:52까지 나는 포장마차에 있었다. 이모가 증인이다.' },
-          { t: '결제 알림 (00:52) → 도어락 (01:47)', ok: true },
-          { t: '도어락 (01:47) 이후', why: '01:47에 이미 집 현관이 열렸다. 사망 추정 시각이 지난 뒤다.' },
-        ];
-        o.querySelector('.foot').innerHTML = '';
-        o.querySelector('.sub').textContent = '기억이 정리되었다. 이제 마지막 질문.';
-        o.querySelector('.body').innerHTML = `<div class="rule">뉴스: 사망 추정 시각은 <em>새벽 1시 ~ 1시 30분</em>.<br>그 시각, 내 행적이 비어 있는 구간은?</div><div class="claims">${gaps.map((g, i) => `<div class="claim" data-i="${i}">${markup(g.t)}</div>`).join('')}</div><div class="msg" id="pm">하나를 고르자.</div>`;
-        const pickGap = (i) => { const g = gaps[i]; if (g.ok) pzDone(E, o, '00:52에 포장마차를 떠나 01:47에 집 문이 열리기까지 <em>55분</em>. 그 사이의 기억이 통째로 없다.', res); else { Sound.bad(); pzMsg(o, '✖ ' + g.why, 'bad'); } };
-        o.querySelectorAll('.claim').forEach(el => el.addEventListener('click', () => pickGap(+el.dataset.i)));
-        window.__solve = () => pickGap(2);
-      };
-      const check = () => {
-        const marks = slots.map((c, i) => c && c.id === answer[i]);
-        const n = marks.filter(Boolean).length;
-        if (n === cards.length) { Sound.ok(); stage2(); return; }
-        Sound.bad(); draw(marks);
-        pzMsg(o, `✖ 제자리에 있는 조각: <em>${n} / 7</em> (초록 테두리).`, 'bad');
-      };
-      pg.addEventListener('click', check);
-      window.__solve = () => { cards.forEach((c, i) => slots[i] = c); check(); };
-      draw();
-    });
-  },
-
-  /* ⑨ 번호판 추리 */
-  plate(E) {
-    const ANS = '7351';
-    const CLS = [
-      ['6429', 0, 0, '빗물이 번호판을 때리던 순간'],
-      ['2098', 0, 0, '와이퍼가 한 번 지나간 순간'],
-      ['1784', 0, 2, '전조등에 번쩍 비친 순간'],
-      ['8354', 2, 0, '차가 출발하던 순간'],
-    ];
-    const fb = (g, a) => { let b = 0, c = 0; for (let i = 0; i < 4; i++) { if (g[i] === a[i]) b++; else if (a.includes(g[i])) c++; } return [b, c]; };
-    const say = (b, c) => b + c === 0 ? '<em>맞는 숫자가 하나도 없다</em>' : [b ? `숫자 ${b}개는 <em>자리까지 맞다</em>` : '', c ? `숫자 ${c}개는 맞지만 <em>자리가 틀리다</em>` : ''].filter(Boolean).join(', ');
-    const d = [0, 0, 0, 0];
-    const plateHTML = (digits, cls = '') => `<div class="plate ${cls}"><span class="pk">38가</span>${digits.split('').map(ch => `<span class="pd">${ch}</span>`).join('')}</div>`;
-    return new Promise(res => {
-      const o = pzPanel(E, {
-        icon: '🚙', title: '번호판 추리 ― 빗속의 흰색 SUV',
-        sub: '포장마차 옆에 서 있던 손님의 차. 빗물에 번진 번호판을 네 번 봤다. 기억마다 숫자가 조금씩 다르다.',
-        body: `<div class="rule">· 뒷자리 네 숫자는 <em>모두 다르다</em>.<br>· 각 기억 속 숫자가 진짜 번호와 얼마나 맞는지가 적혀 있다.</div>
-          <div class="pclues">${CLS.map(([g, b, c, t]) => `<div class="pcl"><div class="pct">${t}</div>${plateHTML(g, 'sm blur')}<div class="pcd">${say(b, c)}</div></div>`).join('')}</div>
-          <div class="pzlab" style="text-align:center;margin-top:10px">진짜 번호판은?</div>
-          <div class="pin"><span class="pk">38가</span>${d.map((_, i) => `<div class="wh"><button class="up" data-i="${i}">▲</button><span class="pd" id="d${i}">0</span><button class="dn" data-i="${i}">▼</button></div>`).join('')}</div>`,
-        foot: '<button class="btn primary" id="pg">이 번호다</button>',
-      });
-      pzHints(o, ['“하나도 없다”는 기억 두 개에서 나온 숫자부터 모두 지워 보자. 몇 개가 남지?', '남은 숫자는 딱 네 개. 차가 출발하던 순간의 기억에서 자리까지 맞는 두 숫자는 어느 것일까?', '전조등 기억: 맞는 두 숫자는 “자리가 틀리다”. 그럼 그 숫자가 갈 수 있는 자리는?']);
-      pzMsg(o, '▲▼를 눌러 번호를 맞추자.');
-      const upd = () => d.forEach((v, i) => o.querySelector('#d' + i).textContent = v);
-      o.querySelectorAll('.wh button').forEach(bt => bt.addEventListener('click', () => { const i = +bt.dataset.i; d[i] = (d[i] + (bt.classList.contains('up') ? 1 : 9)) % 10; Sound.tap(); upd(); }));
-      const tryIt = () => {
-        const g = d.join('');
-        if (g === ANS) { o.querySelectorAll('.wh button').forEach(b => b.disabled = true); o.querySelector('.pin').classList.add('ok'); pzDone(E, o, '<em>38가 7351</em>. 흰색 SUV. 그 손님은 빨간 우산을 접으며 운전석에 탔다. …그리고 조수석 문을 열었다.', res); return; }
-        Sound.bad();
-        if (new Set(g).size < 4) { pzMsg(o, '✖ 네 숫자는 모두 달라야 한다.', 'bad'); return; }
-        const bad = CLS.find(([cg, b, c]) => { const x = fb(cg, g); return x[0] !== b || x[1] !== c; });
-        pzMsg(o, `✖ 「${bad[3]}」의 기억과 맞지 않는다. (${bad[0]} → ${say(...fb(bad[0], g))})`, 'bad');
-      };
-      o.querySelector('#pg').addEventListener('click', tryIt);
-      window.__solve = () => { ANS.split('').forEach((v, i) => d[i] = +v); upd(); tryIt(); };
-    });
-  },
-
-  /* ⑩ 형사의 시나리오 (모순 찾기) */
-  contradiction(E) {
-    const claims = [
-      { t: '넌 *00시 52분*에 포장마차 계산을 하고 나왔어.', react: { _: '그건 네 휴대폰에 찍힌 사실이잖아. 뭘 반박하겠다는 거야?' } },
-      { t: '그 길로 걸어서 10분 거리, 풍납동 *한태오의 오피스텔*로 갔지.', react: { imo: '취한 놈은 사람 못 죽인다는 법이라도 있나? 분노는 술보다 독해.', car: '남의 차 번호가 뭐? 그 차가 오피스텔에 안 갔다는 증명이라도 되나?', _: '그걸로는 오피스텔에 안 갔다는 증명이 안 돼.' } },
-      { t: '범행 후엔 *비를 맞으며* 방이동 집까지 걸어갔다. 그래서 01시 47분에 도어락이 열린 거야.', answer: 'shoes', react: { rain: '그래, 비가 왔지. 그러니 쫄딱 젖어서 걸어갔겠지. 그래서 뭐?', doorlock: '01시에 해치우고 바로 나왔으면 47분이면 충분해.', car: '그 차가 널 태웠다고? 차 주인이 누군지도 모르면서. 망상이야.', perfume: '향수 냄새? 그런 게 증거가 되나. 냄새는 남지도 않아.', imo: '취했으니 비틀비틀 오래 걸렸겠지.', _: '그게 이거랑 무슨 상관이야?' } },
-      { t: '집에 와서는 *피 묻은 양복*을 버리고 잠옷으로 갈아입었지.', react: { suit: '오호, 양복이 사라졌다? 그거 오히려 내 말을 증명해 주는구만.', _: '그럼 어제 입은 양복은 어디 갔는데?' } },
-    ];
-    let hearts = 3, sel = null, solved = false;
-    return new Promise(res => {
-      const o = pzPanel(E, {
-        icon: '⚖', title: '형사의 시나리오',
-        sub: '반 형사의 이야기 중 증거와 모순되는 주장을 골라 증거를 제시하자.',
-        body: `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:13px">형사의 인내심</span><span class="hearts" id="hh"></span></div><div class="claims" id="cl"></div>`,
-        foot: '<button class="btn primary" id="pg" disabled>증거 제시</button>',
-      });
-      pzHints(o, ['주장 속 “행동”을 하나씩 떠올려 보자. 그 행동을 했다면 반드시 남아야 할 흔적은?', '비를 맞으며 한 시간 가까이 걸었다면… 현관에 있던 무언가는 어떤 상태여야 하지?']);
-      pzMsg(o, '반박할 주장을 고르자.');
-      const cl = o.querySelector('#cl'), pg = o.querySelector('#pg'), hh = o.querySelector('#hh');
-      const drawH = () => { hh.textContent = '♥'.repeat(hearts) + '♡'.repeat(3 - hearts); };
-      drawH();
-      claims.forEach((c, i) => {
-        const d = document.createElement('div'); d.className = 'claim';
-        d.innerHTML = `<b>${i + 1}.</b> ${markup(c.t)}`;
-        d.addEventListener('click', () => { if (solved) return; Sound.tap(); sel = i; cl.querySelectorAll('.claim').forEach(x => x.classList.toggle('sel', x === d)); pg.disabled = false; });
-        cl.append(d);
-      });
-      const judge = (id) => {
-        const c = claims[sel];
-        if (c.answer === id) {
-          solved = true; cl.querySelectorAll('.claim').forEach(x => x.style.pointerEvents = 'none');
-          pzDone(E, o, '“비를 맞으며 걸어왔다면, 현관의 구두가 <em>바짝 마른 채 흙 한 점 없을</em> 수는 없습니다.”<br>나는 걸어서 돌아오지 않았다. <em>누군가 나를 데려다 놓은 것이다.</em>', res);
-          return;
-        }
-        hearts--; drawH(); E.fx('shake');
-        pzMsg(o, `반 형사: “${markup(c.react[id] || c.react._)}”` + (hearts <= 0 ? '<br><br>…형사가 책상을 내리쳤다. 숨을 고르고 처음부터 다시 정리해 보자.' : ''), 'bad');
-        if (hearts <= 0) { hearts = 3; setTimeout(drawH, 900); }
-      };
-      pg.addEventListener('click', async () => { if (sel === null || solved) return; const id = await E.openNotebook(true, '형사의 주장과 모순되는 증거는?'); if (id) judge(id); });
-      window.__solve = () => { sel = 2; judge('shoes'); };
     });
   },
 };
@@ -2022,7 +2329,7 @@ const Puzzles = {
 </script>
 <script>
 'use strict';
-/* 55분 · 제1장 「그날 밤」 대본 */
+/* 55분 · 제1장 「그날 밤」 대본 (v0.4) */
 
 const CHARS = {
   doyun:  { name: '강도윤', short: '도윤', p: 'doyun' },
@@ -2033,47 +2340,48 @@ const CHARS = {
   lee:    { name: '이 반장', p: 'lee' },
   park:   { name: '박 반장', p: 'park' },
   taeo:   { name: '한태오', p: 'taeo' },
-  shop:   { name: '케이크 가게 사장', short: '사장', p: 'shop' },
-  imo:    { name: '은하수 이모', short: '이모', p: 'imo' },
+  shop:   { name: '케이크 하우스', short: '케이크 하우스', p: 'shop' },
+  imo:    { name: '은하수 주인', short: '주인', p: 'imo' },
   guest:  { name: '옆자리 손님', short: '손님', p: 'guest' },
-  anchor: { name: '뉴스 앵커', p: 'anchor' },
+  anchor: { name: '뉴스', p: 'anchor' },
   ban:    { name: '반 형사', p: 'ban' },
   oh:     { name: '오 형사', p: 'oh' },
   unknown:{ name: '???', p: 'unknown' },
 };
 
 const CLUES = {
-  report:   { icon: '📋', name: '검측 거부 보고서', desc: '고덕 현장 3층 C구역 철근 누락. *한태오*가 돈으로 검측을 덮으려 했고, 나는 거부했다.' },
-  lie:      { icon: '📞', name: '지민의 거짓말', desc: '야근이라던 지민은 *천호점*에서 케이크를 찾겠다고 했다. 회사는 강남인데.' },
-  imo:      { icon: '🍶', name: '이모의 증언', desc: '자정 무렵 나는 *혼자서는 일어서지도 못할 만큼* 취해 있었다.' },
-  rain:     { icon: '🌧', name: '그날 밤의 비', desc: '어젯밤 *10시부터 새벽 3시까지* 비가 내렸다.' },
-  sms:      { icon: '📱', name: '결제 문자', desc: '[은하수] 47,000원 승인 *00:52*. 내가 포장마차를 떠난 시각.' },
-  shoes:    { icon: '👞', name: '마른 구두', desc: '현관의 구두가 *바짝 말라 있고 흙 한 점 없다*. 비 오는 밤을 걸어온 신발이 아니다.' },
-  doorlock: { icon: '🔐', name: '도어락 기록', desc: '현관문 *01:47 열림*. 누가 열었는지는 기록되지 않는다.' },
-  suit:     { icon: '👔', name: '사라진 양복', desc: '어제 입고 나간 양복이 *집 어디에도 없다*.' },
-  perfume:  { icon: '🌸', name: '낯선 향수', desc: '잠옷 깃에 남은 냄새. 둥근 유리병, 금색 뚜껑. *지민의 향수가 아니다*.' },
-  gap:      { icon: '⏳', name: '공백의 55분', desc: '*00:52 ~ 01:47*. 사망 추정 시각(01:00~01:30)이 이 안에 있다.' },
-  car:      { icon: '🚙', name: '옆자리 손님의 차', desc: '흰색 SUV, 번호판 *38가 7351*. 빨간 우산을 든 그 손님은 *차를 가지고 왔다*.' },
+  report:   { tag: '서류', name: '검측표 위조', desc: '3층 B구역 숫자를 고쳐 *C구역 철근이 들어간 것처럼* 맞춰 놓았다. 박 반장은 한태오의 지시였다고 했다.' },
+  lie:      { tag: '증언', name: '지민의 거짓말', desc: '야근이라던 지민은 케이크 수령 매장을 *천호점*으로 바꿨다. 지민의 회사는 강남이다.' },
+  imo:      { tag: '증언', name: '포장마차 주인의 말', desc: '자정 무렵 나는 *혼자서는 일어서지도 못할 만큼* 취해 있었다.' },
+  rain:     { tag: '기록', name: '그날 밤의 비', desc: '밤 *10시부터 새벽 3시까지* 비가 내렸다.' },
+  sms:      { tag: '기록', name: '결제 내역', desc: '은하수 47,000원 *00:52*. 어젯밤 카드 결제는 *이 한 건뿐*이다.' },
+  distance: { tag: '기록', name: '풍납동에서 집까지', desc: '사건 현장 오피스텔에서 방이동 집까지 *걸어서 52분*.' },
+  shoes:    { tag: '물증', name: '마른 구두', desc: '현관의 구두가 *바짝 말라 있고 흙 한 점 없다*. 비 오는 밤을 걸어온 신발이 아니다.' },
+  doorlock: { tag: '기록', name: '도어락 기록', desc: '현관문 *01:47 열림*. 누가 열었는지는 기록되지 않는다.' },
+  suit:     { tag: '물증', name: '사라진 양복', desc: '어제 입고 나간 양복이 *집 어디에도 없다*.' },
+  perfume:  { tag: '기억', name: '낯선 향', desc: '잠옷 깃에 밴 냄새. 둥근 유리병, 금색 뚜껑. *지민의 향이 아니다*.' },
+  gap:      { tag: '기억', name: '공백의 55분', desc: '*00:52 ~ 01:47*. 사망 추정 시각(01:00~01:30)이 이 안에 있다.' },
+  car:      { tag: '기억', name: '흰색 SUV', desc: '포장마차 옆에 서 있던 차. 번호판 *38가 7351*. 빨간 우산을 든 손님이 몰았다.' },
 };
 
 const PUZZLE_DATA = {
   call: {
-    icon: '📞', title: '누가 거짓말을 하나',
-    sub: '케이크 일로 세 사람과 통화했다. 말이 서로 맞지 않는다.',
-    rule: '규칙: 세 사람 중 <em>거짓말을 하는 사람은 한 명뿐</em>이다.',
-    ask: '누가 거짓말을 하고 있을까?',
+    title: '엇갈리는 말',
+    sub: '세 통의 전화. 케이크 하나를 두고 말이 서로 어긋난다.',
+    rule: '서호와 케이크 가게는 서로 모르는 사이다. 둘이 같은 거짓말을 맞출 이유가 없다. <em>거짓을 말한 사람은 한 명</em>이다.',
+    ask: '누가 사실과 다른 말을 했을까?',
     answer: 'jimin',
     people: [
-      { k: 'jimin', tag: '📞 아내 지민', st: '“나 오늘 야근이라 늦어. 케이크는 *서호가 찾아오기로 했어.*”' },
-      { k: 'seoho', tag: '📞 딸 서호', st: '“엄마 말은 거짓말이야. 나 그런 약속 *한 적 없어.*”' },
-      { k: 'shop', tag: '📞 케이크 가게 사장', st: '“*따님 말이 맞아요.* 사모님이 아까 직접 찾으러 오신다고 하셨는데요.”' },
+      { k: 'jimin', tag: '지민', st: '“케이크는 *서호가 찾아오기로 했어.*”' },
+      { k: 'seoho', tag: '서호', st: '“그런 말 *들은 적 없는데.* 엄마가 아침에 *자기가 찾는다고* 했어.”' },
+      { k: 'shop', tag: '케이크 하우스', st: '“*따님 말씀이 맞아요.* 사모님이 직접 찾으러 오신다고 하셨어요.”' },
     ],
     why: {
-      seoho: '서호가 거짓말을 했다면, 서호 편을 든 사장님도 거짓말을 한 셈이다. 거짓말쟁이가 둘이 되니 <em>모순</em>.',
-      shop: '사장님이 거짓말을 했다면 지민과 서호는 둘 다 진실이어야 한다. 그런데 두 사람 말은 서로 정반대다. <em>모순</em>.',
+      seoho: '서호가 사실과 다르게 말했다면, 서호 말이 맞다는 가게 사장도 틀린 셈이 된다. 둘이 된다.',
+      shop: '가게 사장이 틀렸다면 지민과 서호 둘 다 사실이어야 한다. 그런데 두 사람의 말은 정반대다.',
     },
-    ok: '거짓말을 한 사람은 <em>지민</em>이다. 서호와 사장님의 말은 둘 다 참이 된다.',
-    hints: ['한 명씩 “이 사람이 거짓말쟁이”라고 가정해 보자. 나머지 두 사람의 말은 모두 참이어야 한다.', '서호가 거짓말쟁이라면, “따님 말이 맞다”는 사장님 말은 참일까 거짓일까?'],
+    ok: '지민이다.',
+    hints: ['한 명씩 “이 사람이 사실과 다르게 말했다”고 가정해 보자. 나머지 두 사람의 말은 모두 사실이어야 한다.', '서호가 틀렸다면, “따님 말씀이 맞아요”라는 가게 사장의 말은 어떻게 되지?'],
   },
 };
 
@@ -2086,289 +2394,281 @@ const CLUE = id => ({ t: 'clue', id });
 const PZ = (id, data) => ({ t: 'puzzle', id, data });
 const FX = kind => ({ t: 'fx', kind });
 const CARD = (top, title, sub) => ({ t: 'card', top, title, sub });
+const CALL = who => ({ t: 'call', who });
+const HANG = () => ({ t: 'hang' });
+const SMS = (from, time, lines) => ({ t: 'sms', from, time, lines });
 
 const STORY = {
+  puzzleCount: 8,
   order: ['prologue', 'site', 'office', 'subway', 'street', 'pocha', 'bedroom', 'policecar', 'interrogation', 'hallway', 'end'],
   scenes: {
     /* 0. 먼저 보여주기 */
     prologue: [
-      BG('interrogation', '송파경찰서 진술녹화실 · 11월 29일 오전 11:00'), CAST('ban'),
-      S('ban', '강도윤 씨. 다시 묻지.'),
-      S('ban', '왜 죽였어?', 'angry'),
+      BG('interrogation', '송파경찰서 진술녹화실 · 11월 29일 오전 11:04'), CAST('ban'),
+      N('형광등이 낮게 울렸다.'),
+      S('ban', '강도윤 씨. 처음부터 다시 갑시다.'),
+      S('ban', '어젯밤 0시 52분, 천호역 포장마차에서 카드 결제. 1시 47분, 방이동 자택 현관 개방.'),
+      S('ban', '그 사이 55분. 어디 있었습니까.'),
       S('doyun', '……'),
+      S('ban', '부인이 그 55분 사이에 죽었습니다.', 'angry'),
       S('doyun', '……기억이 안 납니다.', 'sad'),
       FX('flash'), BG('black', '', {}, true), CAST(),
-      { t: 'chapter', no: '제1장', title: '그날 밤', sub: '11월 28일. 결혼 15주년 기념일.' },
-      CARD('', '전날 오전 9:30', '강동구 고덕동 · 신축 공사현장'),
+      { t: 'chapter', no: '제1장', title: '그날 밤', sub: '11월 28일. 결혼 15주년.' },
+      CARD('', '하루 전 · 오전 9:30', '강동구 고덕동 신축 현장'),
     ],
 
-    /* 1. 고덕 공사현장 */
+    /* 1. 고덕 현장 */
     site: [
-      BG('site', '고덕동 공사현장 · 오전 9:30', { fence: false }), CAST('kim', 'lee', 'park'),
-      S('kim', '기술사님 오셨습니까! 오늘도 일찍 나오셨네요.', 'smile'),
-      S('doyun', '안녕하세요, 반장님들. 다음 주 지하 굴착 들어가죠? 안전펜스 계획부터 보죠.'),
-      S('lee', '이번엔 구역 모양이 들쭉날쭉해서요. 펜스를 어떻게 둘러야 할지 감이 안 와요.', 'sad'),
-      S('park', '대충 네모나게 치면 되지, 뭘 그리 따져.'),
-      S('doyun', '대충 치면 사람이 빠집니다. 숫자대로 정확히 두르죠.'),
-      PZ('fence'),
-      BG('site', '고덕동 공사현장 · 오전 10:10', { fence: true }, true),
-      S('lee', '와, 진짜 깔끔하네요. 역시…', 'smile'),
+      BG('site', '강동구 고덕동 신축 현장 · 오전 9:30', { fence: true }), CAST('kim', 'lee', 'park'),
+      S('kim', '기술사님, 3층 거푸집은 다음 주에 뜯습니다. 도장만 찍어 주시면 됩니다.'),
+      S('doyun', '구조도부터 한 번 더 보겠습니다.'),
+      S('park', '어제 다 보신 거잖아요.'),
+      S('doyun', '어제 본 것과 오늘 것이 같은지 보는 게 제 일입니다.'),
+      PZ('loadpath'),
+      T('도면은 맞다. 문제는 3층 C구역이다. 어제 받은 검측 사진에 철근이 보이지 않았다.'),
+      S('doyun', '박 반장님. 3층 C구역 검측 사진, 원본으로 다시 보내 주십시오.'),
+      S('park', '……사무소로 검측표 갖다 드릴게요.'),
       FX('buzz'),
-      N('그때, 검은 세단 한 대가 현장 입구에 멈춰 섰다.'),
+      N('검은 세단 한 대가 펜스 앞에 섰다.'),
       CAST('kim', 'taeo', 'park'),
-      S('taeo', '아이고, 다들 고생 많으십니다. 시행사 한빛개발 한태오입니다.', 'smile'),
-      S('kim', '대표님, 인사하시죠. 이번 현장 *구조기술사*, 강도윤 기술사님이세요. 이분 도장 없으면 한 층도 못 올립니다.'),
-      S('taeo', '아~ 말씀 많이 들었습니다. 아주 깐깐하시다고.', 'smile'),
-      N('악수하는 손에, 필요 이상으로 힘이 들어갔다.'),
-      S('taeo', '공기가 빠듯해서요. 기술사님이 조금만 *유연하게* 봐주시면 다 같이 편합니다.'),
-      S('doyun', '건물은 유연하면 안 됩니다, 대표님.'),
-      S('taeo', '……하하. 재밌는 분이네.', 'angry'),
-      CAST('kim', 'lee', 'park'),
-      S('kim', '기술사님, 어제 찍은 현장 사진이랑 오늘 거 비교 좀 해 주세요. 매일 하는 거라.'),
-      PZ('spotdiff'),
-      S('doyun', '반장님. 맨 위층 철근 묶음, 어제는 있었는데 오늘은 없네요.'),
-      S('park', '……그, 그거야 옮겼겠지. 별거 아니에요.', 'shock'),
-      T('박 반장 표정이 이상하다. 사무소에 가서 검측표부터 확인해 보자.'),
+      S('taeo', '고생 많으십니다. 한빛개발 한태오입니다.', 'smile'),
+      S('kim', '대표님, 이번 현장 *구조기술사* 강도윤 기술사님이십니다. 이분 도장 없으면 한 층도 못 올라갑니다.'),
+      S('taeo', '말씀 많이 들었습니다.', 'smile'),
+      N('악수한 손을, 그는 한참 놓지 않았다.'),
+      S('taeo', '오늘 기념일이시라면서요.', 'smile'),
+      T('……그걸 이 사람이 어떻게 알지.'),
+      S('taeo', '일찍 들어가세요. 좋은 날인데.', 'smile'),
+      N('한태오는 박 반장 쪽으로 짧게 고개를 까딱하고 돌아섰다.'),
     ],
 
     /* 2. 상일동 사무소 */
     office: [
-      BG('office', '상일동 구조설계사무소 · 오후 4:00'), CAST('choi'),
-      S('choi', '강 기술사, 표정이 왜 그래? 오늘 결혼기념일이라며.', 'smile'),
-      S('doyun', '고덕 현장 검측표 좀 보려고요. 그런데…'),
-      S('choi', '아이고, 그거 내가 아까 커피를 쏟았어. 미안해. 숫자가 반은 번졌네.', 'sad'),
-      S('doyun', '괜찮습니다. 규칙대로 적혀 있으니 복원할 수 있어요.'),
+      BG('office', '강동구 상일동 사무소 · 오후 4:10'), CAST('choi'),
+      S('choi', '강 기술사. 박 반장이 검측표 원본 두고 갔어. 커피를 쏟았는지 반은 번졌더라.'),
+      S('doyun', '제가 보겠습니다.'),
       PZ('sudoku'),
-      S('doyun', '3층 C구역. 검측표엔 D13 철근이 들어가야 한다고 되어 있는데… 그날 D13 반입 기록이 없어요.'),
-      S('choi', '철근 없이 콘크리트를 쳤다는 거야? 담당이 누구지?', 'shock'),
-      S('doyun', '3층 C구역은… 박 반장님 팀입니다.'),
-      N('한 시간 뒤. 박 반장이 사무소로 불려 왔다.'),
+      T('3층 B구역 숫자를 고쳐서, 3층 C구역에 철근이 들어간 것처럼 맞춰 놨다.'),
+      T('필체는… 박 반장이다.'),
+      N('한 시간 뒤. 박 반장이 사무소 문 앞에 서 있었다.'),
       CAST('choi', 'park'),
-      S('park', '……기술사님, 저 좀 살려 주십쇼.', 'sad'),
-      S('park', '한빛개발 한 대표가… 공기 맞추려면 검측은 서류로만 하자고. 철근 값 아낀 거 반은 저한테 준다고.', 'sad'),
-      S('doyun', '철근이 빠진 슬래브 위에서 사람이 살게 됩니다. 이 보고서, 그대로 올리겠습니다.', 'angry'),
-      S('choi', '……그래. 그게 맞지.'),
+      S('park', '기술사님. 저… 애가 둘입니다.', 'sad'),
+      S('doyun', '누가 시켰습니까.'),
+      S('park', '……'),
+      S('park', '한 대표님이요. 공기가 급하다고. 서류만 맞추면 아무 일 없다고.', 'sad'),
+      S('doyun', '보고서는 오늘 올리겠습니다.'),
+      S('park', '……네.', 'sad'),
       CLUE('report'),
-      CAST('taeo'),
+      CAST(),
       FX('ring'),
-      N('책상 위 전화가 울렸다. 받기도 전에 누군지 알 것 같았다.'),
-      S('taeo', '강도윤 기술사님. 보고서 얘기, 벌써 들었습니다.'),
-      S('taeo', '그거 올라가면 우리 회사 몇십억이 날아갑니다. 기술사님 하나 때문에요.', 'angry'),
-      S('doyun', '철근 몇 톤 아끼려다 사람 목숨이 날아가는 것보단 낫죠.'),
-      S('taeo', '……기술사님. 사람 일은 모르는 겁니다. 오늘 밤 같은 날은 특히.', 'smile'),
-      N('전화가 끊겼다.'),
-      T('오늘 밤 같은 날은 특히……? 무슨 뜻이지.'),
+      N('책상 위 전화가 울렸다. 발신자 표시는 없었다.'),
+      CALL('taeo'),
+      S('taeo', '기술사님. 보고서 얘기, 들었습니다.'),
+      S('taeo', '그거 하나에 회사가 몇십억을 손해 봅니다. 저도 그렇고, 기술사님 주변 분들도요.'),
+      S('doyun', '제 주변 사람이 무슨 상관입니까.'),
+      S('taeo', '글쎄요. 생각보다 가까울 수도 있죠.', 'smile'),
+      S('taeo', '기념일 잘 보내세요.'),
+      HANG(),
       CAST('choi'),
-      S('choi', '신경 쓰지 마. 오늘은 기념일이잖아. 얼른 들어가.', 'smile'),
-      S('doyun', '네. 케이크 예약해 놨거든요. 15주년이에요.', 'smile'),
+      S('choi', '누구야?'),
+      S('doyun', '한빛개발 대표요.'),
+      S('choi', '……오늘은 일찍 들어가. 얼굴이 안 좋다.'),
     ],
 
     /* 3. 5호선 퇴근길 */
     subway: [
       BG('subway', '5호선 상일동 → 천호 방면 · 오후 6:40'), CAST(),
-      FX('buzz'),
-      N('휴대폰이 진동했다. 서호다.'),
-      S('seoho', '[문자] 아빠!! 결혼기념일 축하해 🎉 선물로 엄마 아빠 옛날 사진 복원했어!', 'smile'),
-      S('seoho', '[문자] 근데 보내다가 파일이 깨졌어 ㅠㅠ 아빠가 맞춰 봐 ㅋㅋ'),
+      SMS('seoho', '오후 6:41', ['아빠 결혼기념일 축하해', '선물 보냄', { t: '[사진 퍼즐] 아빠가 맞춰야 보여줌.png', file: true }, '엄마한텐 비밀']),
       PZ('slide'),
-      T('15년 전. 그땐 서로 얼굴만 봐도 웃음이 났는데.', 'smile'),
-      S('seoho', '[문자] 맞췄어? ㅋㅋ 엄마한테도 보여줘! 나 오늘 수진이네서 시험공부하고 자고 갈게~'),
-      T('그래, 케이크 얘기도 할 겸 지민한테 전화해 보자.'),
-      FX('ring'),
-      CAST('jimin'),
-      S('jimin', '여보세요? 아… 여보. 미안, 나 오늘 야근이야. 많이 늦을 것 같아.', 'sad'),
-      S('doyun', '오늘 기념일인데… 케이크는?'),
-      S('jimin', '케이크는 *서호가 찾아오기로 했어.* 걱정 마. 나 지금 회의 들어가야 해, 끊을게.'),
-      T('서호가? 방금 친구 집에서 잔다고 했는데.'),
-      CAST('seoho'),
-      S('seoho', '응? 케이크? 나 그런 약속 *한 적 없는데?* 엄마가 아까 *직접 찾아온다고* 했어.'),
-      T('이상하다. 가게에 직접 물어보자.'),
-      CAST('shop'),
-      S('shop', '네, 케이크 하우스입니다~ 아, 강도윤 님 예약이요?'),
-      S('shop', '*따님 말이 맞아요.* 사모님이 아까 전화로 직접 찾으러 오신다고 하셨는데요.', 'smile'),
-      CAST(),
-      T('세 사람의 말이 서로 맞지 않는다. 누군가는 거짓말을 하고 있다.'),
+      T('15년 전 사진이다. 그날 지민은 하루 종일 웃고 있었다.'),
+      SMS('seoho', '오후 6:52', [{ t: '맞췄어. 고마워 딸', me: true }, '엄마한테 보여줬어?', '아 나 오늘 수진이네서 시험공부하고 자고 감']),
+      T('케이크 얘기를 해 둬야겠다.'),
+      CALL('jimin'),
+      S('jimin', '……여보세요.'),
+      S('doyun', '나야. 오늘 몇 시에 와?'),
+      S('jimin', '아… 미안. 오늘 야근이야. 많이 늦을 것 같아.', 'sad'),
+      S('doyun', '케이크 예약해 놨는데.'),
+      S('jimin', '케이크는… *서호가 찾아오기로 했어.*'),
+      S('jimin', '여보. 오늘… 할 얘기가 있었는데.'),
+      S('doyun', '무슨 얘기.'),
+      S('jimin', '……아니야. 나중에. 들어가 봐야 해.', 'sad'),
+      HANG(),
+      T('서호는 친구 집에서 잔다고 했다.'),
+      CALL('seoho'),
+      S('seoho', '응 아빠. 케이크? 그런 말 *들은 적 없는데.* 엄마가 아침에 *자기가 찾는다고* 했어.'),
+      S('doyun', '그래. 공부 잘하고.'),
+      HANG(),
+      CALL('shop'),
+      S('shop', '네, 케이크 하우스입니다. 강도윤 님 예약이요?'),
+      S('shop', '*따님 말씀이 맞아요.* 사모님이 오늘 오후에 직접 찾으러 오신다고 전화 주셨거든요.'),
+      HANG(),
       PZ('liar', 'call'),
-      T('……지민이 거짓말을 했다.', 'sad'),
-      CAST('shop'),
+      T('지민이 거짓말을 했다.'),
       FX('ring'),
-      S('shop', '아, 손님! 깜빡하고 말씀 못 드렸는데요. 사모님이 예약 매장을 *천호점*으로 바꿔 달라고 하셨어요. 그쪽에 볼일이 있다고.'),
-      CAST(),
-      T('천호점? 지민이 회사는 강남인데… 야근한다던 사람이 왜 천호동에?', 'shock'),
+      CALL('shop'),
+      S('shop', '손님, 방금 확인해 보니까요. 사모님이 수령 매장을 *천호점*으로 바꾸셨네요. 근처에 볼일이 있으시다고.'),
+      HANG(),
+      T('천호동. 지민의 회사는 강남이다.'),
       CLUE('lie'),
-      T('마침 이 열차, 천호역으로 간다.'),
+      T('이 열차는 천호역에 선다.'),
     ],
 
     /* 4. 천호역 로데오거리 */
     street: [
-      BG('street', '천호역 로데오거리 · 밤 8:50', {}), CAST(),
-      N('케이크 하우스 천호점. 상자를 받아 들고 나오는데, 바로 옆 카페 창가가 눈에 들어왔다.'),
-      T('……지민?', 'shock'),
-      N('창가에 앉은 아내가, 남자의 손을 잡고 웃고 있었다. 사진 속 그 웃음이었다.'),
-      N('맞은편 남자는 오늘 아침 현장에서 손에 힘을 주던 사람이었다.'),
-      T('한태오……', 'shock'),
-      T('“사람 일은 모르는 겁니다. 오늘 밤 같은 날은 특히.”', 'angry'),
-      { t: 'choice', q: '어떻게 할까?', opts: [
-        { t: '카페로 들어간다', then: [
-          N('문손잡이를 잡은 순간, 지민이 한태오의 어깨에 기댔다.'),
-          N('손에 힘이 빠졌다. 케이크 상자가 보도 위로 떨어졌다.'),
+      BG('street', '천호역 로데오거리 · 오후 8:50', {}), CAST(),
+      N('케이크 상자를 받아 들고 나오는 길이었다.'),
+      N('옆 카페 창가에 지민이 앉아 있었다.'),
+      N('맞은편 남자가 지민의 손을 감싸 쥐었다. 지민은 손을 빼지 않았다.'),
+      T('……'),
+      N('남자가 고개를 돌렸다. 오늘 아침, 악수한 손을 놓지 않던 얼굴이었다.'),
+      T('“기념일 잘 보내세요.”', 'angry'),
+      { t: 'choice', q: '', opts: [
+        { t: '카페 문을 연다', then: [
+          N('문손잡이를 잡았다. 지민이 한태오의 어깨에 이마를 기댔다.'),
+          N('손이 풀렸다. 케이크 상자가 보도 위로 떨어졌다.'),
         ] },
         { t: '돌아선다', then: [
           N('발이 먼저 등을 돌렸다.'),
-          N('케이크 상자는 가로등 아래에 그대로 두고 왔다.'),
+          N('케이크 상자는 가로등 아래 그대로 두고 왔다.'),
         ] },
         { t: '지민에게 전화를 건다', then: [
           N('창 너머로 지민이 휴대폰 화면을 내려다보았다.'),
-          N('그리고 뒤집어 놓았다. 신호음만 길게 이어졌다.'),
+          N('그리고 화면을 뒤집어 놓았다. 신호음만 길게 이어졌다.'),
           N('케이크 상자가 손에서 미끄러졌다.'),
         ] },
       ] },
-      BG('street', '천호역 로데오거리 · 밤 9:05', { dropped: true }, true),
-      T('15년이었다. …나만 몰랐던 걸까.', 'sad'),
+      BG('street', '천호역 로데오거리 · 오후 9:05', { dropped: true }, true),
+      T('15년이었다.', 'sad'),
     ],
 
     /* 5. 천호역 포장마차 */
     pocha: [
-      BG('pocha', "천호역 포장마차 '은하수' · 밤 10:10", { bottles: 2 }),
-      N('어디를 얼마나 걸었는지 모르겠다. 정신을 차려 보니 주황색 천막 아래였다.'),
-      N('빗방울이 천막을 두드리기 시작했다.'),
+      BG('pocha', "천호역 포장마차 '은하수' · 오후 10:10", { bottles: 2 }),
+      N('언제 여기까지 걸어왔는지 모른다. 천막 위로 비가 내리기 시작했다.'),
       CAST('imo'),
-      S('imo', '총각, 혼자 벌써 두 병째야. 무슨 일 있어?'),
-      S('doyun', '이모… 오늘 결혼기념일이에요.', 'sad'),
-      S('imo', '근데 왜 여기서 혼자 이러고 있어.'),
-      S('doyun', '그러게요. 왜 그럴까요.', 'sad'),
-      S('imo', '에휴… 말 안 해도 알겠다. 술 그만 마시고, 손이라도 좀 움직여. 저기 빈 병 좀 정리해 줘.'),
-      PZ('bottles'),
-      BG('pocha', "천호역 포장마차 '은하수' · 밤 11:40", { bottles: 4, guest: true }, true),
+      S('imo', '혼자 두 병째예요. 안주 좀 드세요.'),
+      S('doyun', '괜찮습니다.'),
+      S('imo', '괜찮은 사람 얼굴이 아닌데.'),
+      N('주인은 더 묻지 않고 계란말이 한 접시를 놓고 갔다.'),
+      BG('pocha', "천호역 포장마차 '은하수' · 오후 11:40", { bottles: 4, guest: true }, true),
       CAST('imo', 'guest'),
-      N('언제부터였을까. 옆자리에 모자를 깊게 눌러쓴 손님이 앉아 있었다.'),
+      N('어느새 옆자리에 누군가 앉아 있었다. 모자를 깊게 눌러썼다.'),
       S('guest', '……괜찮으세요?'),
-      S('doyun', '안 괜찮아요. 근데 괜찮아질 거예요. 아마도.'),
-      S('guest', '……'),
-      N('손님은 대답 대신 내 잔에 술을 채웠다. 얼굴이 잘 보이지 않았다.'),
-      BG('pocha', "천호역 포장마차 '은하수' · 밤 12:40", { bottles: 6, guest: true }, true),
-      S('imo', '총각! 이제 그만 마셔. *혼자서는 일어서지도 못하잖아!*', 'angry'),
+      S('doyun', '아뇨.'),
+      N('손님은 대답 대신 내 잔을 채웠다. 소매 끝에서 낯선 향이 났다.'),
+      BG('pocha', "천호역 포장마차 '은하수' · 오전 0:40", { bottles: 6, guest: true }, true),
+      S('imo', '손님, 그만 드세요. *혼자서는 일어서지도 못하시잖아요.*', 'angry'),
       CLUE('imo'),
-      S('doyun', '괜찮… 아요… 계산… 할게요…', 'sad'),
+      S('doyun', '계산… 할게요.', 'sad'),
       CAST(),
       BG('pocha', '', { bottles: 6, guest: true, blur: 0.6 }),
-      N('……'),
-      N('…띠링. 결제 알림음.'),
-      N('누군가 내 팔을 들어 어깨에 둘렀다. 젖은 아스팔트 냄새.'),
-      N('그리고 ― 낯선 향수 냄새.'),
+      N('띠링. 결제 알림.'),
+      N('누군가 내 팔을 들어 어깨에 둘렀다.'),
+      N('젖은 아스팔트 냄새. 그리고 그 낯선 향.'),
       BG('black', ''),
-      N('……'),
     ],
 
     /* 6. 방이동 집 */
     bedroom: [
       { t: 'flag', k: 'pj' },
-      BG('bedroom', '송파구 방이동 · 도윤의 집 · 오전 7:10'), CAST(),
-      T('머리가… 깨질 것 같다.'),
-      T('여긴… 내 방? 내 침대?'),
-      T('잠옷……? 내가 언제 갈아입었지?', 'shock'),
-      T('지민은… 없다. 그렇지. 어젯밤…', 'sad'),
-      N('습관처럼 TV를 켰다.'),
-      BG('news', '', { headline: '풍납동 오피스텔 남녀 2명 숨진 채 발견', sub: '경찰, 사망 추정 시각 새벽 1시~1시 30분' }),
+      BG('bedroom', '송파구 방이동 자택 · 11월 29일 오전 7:10'), CAST(),
+      T('……내 방이다.'),
+      T('잠옷을 입고 있다. 언제 갈아입었는지 기억이 없다.', 'shock'),
+      T('옆자리는 비어 있다.'),
+      N('TV를 켰다.'),
+      BG('news', '', { headline: '풍납동 오피스텔서 남녀 2명 숨진 채 발견', sub: '경찰, 사망 추정 시각 새벽 1시~1시 30분' }),
       CAST('anchor'),
-      S('anchor', '다음 소식입니다. 오늘 새벽, 송파구 풍납동의 한 오피스텔에서 남녀 두 명이 숨진 채 발견됐습니다.'),
-      S('anchor', '숨진 사람은 시행사 한빛개발 대표 한 모 씨(41)와 서 모 씨(40)로, 경찰은 사망 시각을 *새벽 1시에서 1시 30분 사이*로 보고 있습니다.'),
-      S('anchor', '또 어젯밤 *10시부터 새벽 3시까지* 내린 비로 현장 주변의 흔적이 상당 부분 지워졌다고 밝혔습니다.'),
+      S('anchor', '오늘 새벽, 송파구 풍납동의 한 오피스텔에서 남녀 두 명이 숨진 채 발견됐습니다.'),
+      S('anchor', '숨진 사람은 시행사 한빛개발 대표 한 모 씨와 서 모 씨로, 경찰은 사망 시각을 *새벽 1시에서 1시 30분 사이*로 보고 있습니다.'),
+      S('anchor', '경찰은 밤 *10시부터 새벽 3시까지* 내린 비로 현장 주변 흔적이 상당 부분 지워졌다고 밝혔습니다.'),
       CLUE('rain'),
-      BG('bedroom', '송파구 방이동 · 도윤의 집 · 오전 7:15', { tv: true }, true), CAST(),
-      T('한빛개발 대표… 한태오. 그리고 서 모 씨…… 서지민.', 'shock'),
-      T('지민이… 죽었다고?', 'shock'),
-      T('새벽 1시. 나는 그때 어디 있었지? 기억이… 없다.', 'sad'),
-      T('진정하자. 현장에서 사고가 났을 때처럼, *남아 있는 것부터* 하나씩 확인한다.'),
-      { t: 'explore', q: '어디를 살펴볼까?', spots: [
+      BG('bedroom', '송파구 방이동 자택 · 오전 7:15', { tv: true }, true), CAST(),
+      T('한빛개발 대표. 그리고 서 모 씨.', 'shock'),
+      T('……지민.'),
+      T('새벽 1시. 그 시간에 나는 어디 있었지.', 'sad'),
+      T('남아 있는 것부터 본다. 현장에서 하던 대로.'),
+      { t: 'explore', q: '', spots: [
         { t: '휴대폰', then: [
-          N('잠금 화면에 문자 두 통이 와 있다.'),
-          N('[은하수] 47,000원 승인 *00:52*'),
+          N('카드사 알림 한 통. 은하수 47,000원, *00:52*. 어젯밤 결제는 이것 하나뿐이다.'),
           CLUE('sms'),
-          S('seoho', '[문자 · 어젯밤 11:02] 아빠 사진 맞췄어? 엄마는 아직 안 들어왔대?? 나 수진이네서 잘게~ 잘자 💤'),
-          T('서호… 서호는 아직 모른다.', 'sad'),
+          T('풍납동… 여기서 얼마나 되지.'),
+          N('지도 앱. 풍납동 그 오피스텔에서 우리 집까지, *걸어서 52분*.'),
+          CLUE('distance'),
+          SMS('seoho', '어젯밤 11:02', ['아빠 엄마 아직 안 들어왔대?', '나 잘게 잘자']),
+          T('서호는 아직 모른다.', 'sad'),
         ] },
         { t: '현관', then: [
-          N('현관에 내 구두가 가지런히 놓여 있다.'),
-          T('……바짝 말라 있다. 흙 한 점 없이. 내가 이렇게 가지런히 벗어 놨을 리가 없는데.'),
+          N('구두가 가지런히 놓여 있다. 바짝 말라 있다. 흙 한 점 없이.'),
+          T('나는 구두를 이렇게 벗어 놓는 사람이 아니다.'),
           CLUE('shoes'),
-          N('도어락 화면을 눌러 출입 기록을 열었다. 마지막 기록: *01:47 열림*'),
+          N('도어락 출입 기록. 마지막 기록, *01:47 열림*.'),
           CLUE('doorlock'),
         ] },
-        { t: '옷장과 빨래 바구니', then: [
-          N('옷장에도, 빨래 바구니에도, 거실 소파에도 없다.'),
-          T('어제 입고 나간 양복이… 없다.', 'shock'),
+        { t: '옷장', then: [
+          N('옷장에도, 빨래 바구니에도, 소파 위에도 없다.'),
+          T('어제 입고 나간 양복이 없다.', 'shock'),
           CLUE('suit'),
         ] },
         { t: '세면대 거울', then: [
-          N('거울 속에 잠옷 차림의 내가 서 있다. 단추가 하나씩 밀려 잠겨 있다.'),
-          T('내가 잠근 게 아니다. 그리고 이 냄새… 깃에서 희미하게 나는 이 냄새.'),
-          T('어디서 맡았더라. 떠올려 보자.'),
+          N('잠옷 단추가 한 칸씩 밀려 잠겨 있다. 내가 잠근 게 아니다.'),
+          T('깃에서 냄새가 난다. 어디서 맡았더라.'),
           PZ('nonogram'),
           CLUE('perfume'),
         ] },
       ] },
-      T('조각들을 시간 순서대로 맞춰 보자. 어젯밤, 무슨 일이 있었는지.'),
+      T('어젯밤을 순서대로 놓아 보자. 진짜 기억만.'),
       PZ('timeline'),
       CLUE('gap'),
-      T('공백의 55분. 그 사이에 지민이 죽었다.', 'sad'),
+      T('55분.'),
       FX('bell'),
-      N('딩동― 딩동―'),
-      S('unknown', '강도윤 씨! 송파경찰서입니다. 문 여세요!', 'normal', '??? (문 밖)'),
-      FX('shake'),
+      N('초인종이 두 번 울렸다.'),
+      S('unknown', '강도윤 씨. 송파경찰서입니다. 문 열어 주십시오.', 'normal', '문 밖'),
+      FX('thud'),
     ],
 
     /* 7. 호송차 */
     policecar: [
       BG('policecar', '송파경찰서 호송차 · 천호대로 · 오전 8:30'), CAST(),
-      N('차가운 금속이 손목을 조였다.'),
-      N('창밖으로 천호역 사거리가 지나간다. 어젯밤 그 포장마차 천막이 접힌 채 서 있었다.'),
-      T('그 자리. 그 옆자리에… 누가 앉아 있었지?'),
-      N('모자를 깊게 눌러쓴 손님. 계산을 마치고 빨간 우산을 펼치던 손.'),
-      N('그리고 빗속에 비상등을 켜고 서 있던 흰색 SUV. 번호판이… 몇 번이었더라.'),
-      T('취했어도 숫자는 본다. 도면 숫자를 20년 넘게 봐 온 눈이다.'),
+      N('손목에 금속이 차가웠다.'),
+      N('창밖으로 천호역 사거리가 지나갔다. 은하수 천막이 접힌 채 서 있었다.'),
+      T('그 옆자리. 모자를 눌러쓴 손님.'),
+      N('계산을 끝내고 빨간 우산을 펼치던 손. 빗속에 비상등을 켜고 서 있던 흰색 SUV.'),
+      T('번호판. 분명히 봤다. 취해 있었어도, 숫자는 본다.'),
       PZ('plate'),
       CLUE('car'),
-      T('빨간 우산. 흰색 SUV. 그리고 그 향수. 그 손님이 나를…?'),
     ],
 
     /* 8. 취조실 */
     interrogation: [
-      BG('interrogation', '송파경찰서 진술녹화실 · 오전 11:00'), CAST('ban', 'oh'),
-      S('ban', '강도윤. 아내가 바람피우는 걸 봤고, 술을 퍼마셨고, 기억이 빈 한 시간 동안 두 사람이 죽었다.'),
-      S('ban', '게다가 한태오랑은 어제 아침부터 철근 문제로 싸웠다며? 동기가 두 개야.', 'smile'),
-      S('ban', '왜 죽였어?', 'angry'),
-      S('doyun', '……기억이 안 납니다. 하지만 저는 아무도 안 죽였습니다.', 'angry'),
-      S('oh', '그럼 그 시간에 뭘 하셨는데요?'),
-      S('doyun', '누군가… 저를 집에 데려다줬습니다.'),
-      S('ban', '누가? 이름은? 얼굴은?', 'angry'),
-      S('doyun', '……', 'sad'),
-      S('ban', '그럼 내가 정리해 주지. 어디 틀린 데 있으면 말해 봐.'),
-      T('저 사람 말이 맞다면, 반드시 남아 있어야 할 흔적이 있다.'),
+      BG('interrogation', '송파경찰서 진술녹화실 · 오전 11:20'), CAST('ban', 'oh'),
+      S('ban', '다시 묻죠. 그 55분 동안 어디 있었습니까.'),
+      S('doyun', '누군가 저를 집에 데려다줬습니다.'),
+      S('ban', '누가요.'),
+      S('doyun', '……모릅니다.'),
+      S('ban', '모르는 사람이 만취한 당신을 집까지 데려다주고, 옷까지 갈아입혀 줬다.', 'smile'),
+      S('ban', '제 얘기를 들어 보세요. 틀린 데가 있으면 말하고.'),
       PZ('contradiction'),
       S('ban', '……'),
-      S('oh', '선배님… 비 맞으면서 한 시간 가까이 걸었으면 구두가 멀쩡할 리가 없잖아요. 진짜 누가 데려다준 거라면…'),
-      S('ban', '구두야 닦으면 그만이야. 그리고 그 “누군가”를 기억 못 하는 건 이 사람이고.', 'angry'),
-      S('ban', '강도윤. 서지민, 한태오 살인 혐의로 체포합니다. 변호사 선임할 권리가 있고…'),
-      FX('shake'),
+      S('oh', '선배님. 시간이 안 맞습니다. 걸어서는…'),
+      S('ban', '택시를 탔든 뛰었든, 그건 법정에서 따질 일이야.', 'angry'),
+      S('ban', '강도윤 씨. 서지민, 한태오 살인 혐의로 체포합니다.'),
+      FX('thud'),
     ],
 
     /* 9. 복도 */
     hallway: [
       BG('hallway', '송파경찰서 형사과 복도 · 오후 1:20'), CAST('seoho'),
-      N('복도 끝에서 누군가 달려왔다. 교복 차림이었다.'),
-      S('seoho', '아빠!!', 'shock'),
-      S('seoho', '아니지? 아빠 아니지? 엄마… 엄마가…', 'sad'),
-      S('doyun', '서호야. 아빠 봐.', 'sad'),
-      S('doyun', '아빠는 아무도 안 죽였어. 아빠가 꼭 증명할게.'),
-      S('seoho', '……응. 믿어. 나는 아빠 믿어.', 'sad'),
-      N('형사가 팔을 잡아끌었다. 서호의 울음소리가 복도 끝까지 따라왔다.'),
+      N('복도 끝에서 교복 차림의 아이가 뛰어왔다.'),
+      S('seoho', '아빠.', 'shock'),
+      S('seoho', '엄마가… 아빠가 그런 거 아니지.', 'sad'),
+      S('doyun', '서호야. 아빠 눈 봐.', 'sad'),
+      S('doyun', '아빠 아니야. 아빠가 증명할게.'),
+      S('seoho', '……응.', 'sad'),
+      N('형사가 팔을 잡아끌었다. 서호는 울지 않으려고 입술을 깨물고 있었다.'),
       CAST(), BG('black', ''),
-      T('누군가 나를 집까지 데려왔다.'),
-      T('잠옷을 입혀 침대에 눕히고, 내 양복을 가져갔다.'),
-      T('흰색 SUV를 타고, 빨간 우산을 쓰고, 낯선 향수를 뿌린 누군가.'),
-      T('그 사람이 그날 밤의 55분을 알고 있다.'),
-      T('……반드시 찾아낸다. 어디에 갇히든.', 'angry'),
+      T('누군가 나를 집에 데려다 놓았다.'),
+      T('잠옷을 입히고, 양복을 가져갔다.'),
+      T('흰색 SUV. 빨간 우산. 낯선 향.'),
+      T('그 사람이 55분을 알고 있다.'),
     ],
 
     end: [{ t: 'end' }],
