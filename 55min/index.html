@@ -383,6 +383,13 @@ body.ch2 .tag { border-color: #ff4fa3; color: #ff8fc8; }
 .numin { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 8px; }
 .numin .pd { font-size: 28px; color: #ffd166; width: 1.1em; text-align: center; }
 .numin .u { font-size: 16px; color: var(--dim); margin-left: 6px; }
+/* 포커 */
+.felt { background: radial-gradient(ellipse at center, #1e5a3a, #0e3420); border: 2px solid #3a2a1a; border-radius: 40px; padding: 12px 14px; margin: 6px 0; box-shadow: inset 0 0 20px rgba(0,0,0,.6); }
+.felt .pl { display: flex; align-items: center; gap: 4px; color: #d8f0e0; font-size: 12px; margin: 5px 0; min-height: 44px; }
+.pc { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 32px; height: 44px; background: #f8f6f0; color: #1a1a24; border: 1px solid #000; border-radius: 4px; font-weight: 700; font-size: 14px; line-height: 1; box-shadow: 1px 2px 0 #000; }
+.pc i { font-style: normal; font-size: 13px; }
+.pc.red { color: #c8203a; }
+.pc.back { background: repeating-linear-gradient(45deg, #7a1a4a 0 4px, #4a0e2e 4px 8px); }
 
 </style>
 </head>
@@ -660,6 +667,7 @@ const Art = (() => {
     jang:    { bg: ['#2a3a5a', '#1e2c48', '#141e36', '#0a1224'], skin: SK.a, hair: HAIR.black, hairStyle: 'short', body: 'guard', cloth: ['#3a4a6a', '#2a3854', '#1e283e', '#121a2a'], tie: ['#2a2a3a', '#1a1a26', '#0c0c14'] },
     namgung: { bg: ['#1e6a6a', '#165656', '#0e4242', '#082e2e'], skin: SK.f, hair: HAIR.black, hairStyle: 'bob', glasses: '#3a3a44', female: true, body: 'blouse', cloth: ['#5a5a66', '#46464e', '#34343a', '#222228'], lip: '#a85060' },
     dogeom:  { bg: ['#1a2040', '#141830', '#0e1022', '#080a16'], skin: SK.f, hair: HAIR.black, hairStyle: 'sidepart', body: 'suit', cloth: ['#2a2a34', '#1c1c24', '#121218', '#08080c'], tie: ['#6a2a3a', '#4a1a26', '#2a0e16'], smug: true },
+    hwang:   { bg: ['#2a4a3a', '#1e3a2c', '#142a1e', '#0a1a12'], skin: SK.t, hair: HAIR.salt, hairStyle: 'buzz', body: 'prison', cloth: ['#9ab0a0', '#7a9484', '#5e7868', '#3e5446'], num: '7710', old: true, stubble: true },
     judge:   { bg: ['#4a3a2a', '#3a2c1e', '#2a1e14', '#1a120a'], skin: SK.o, hair: HAIR.salt, hairStyle: 'receding', glasses: '#2a2a2a', body: 'robe', cloth: ['#3a3a44', '#26262e', '#18181e', '#0c0c10'], old: true },
   });
 
@@ -1943,6 +1951,7 @@ const Engine = {
       case 'hang': await this.callEnd(); break;
       case 'sms': await this.sms(cmd); break;
       case 'end': await this.ending(); break;
+      case 'jump': this.jumpTo = cmd.to; break;
       case 'totitle': Store.clear(); this.title(); await new Promise(() => {}); break;
     }
   },
@@ -1952,12 +1961,15 @@ const Engine = {
     const run = this.runId = (this.runId || 0) + 1;
     while (this.st.scene && run === this.runId) {
       const cmds = STORY.scenes[this.st.scene];
+      let jumped = false;
       while (this.st.ip < cmds.length) {
         if (run !== this.runId) return;
         this.persist();
         await this.exec(cmds[this.st.ip]);
+        if (this.jumpTo) { this.st.scene = this.jumpTo; this.st.ip = 0; this.jumpTo = null; jumped = true; break; }
         this.st.ip++;
       }
+      if (jumped) continue;
       const i = STORY.order.indexOf(this.st.scene);
       this.st.scene = STORY.order[i + 1] || null; this.st.ip = 0;
     }
@@ -2999,6 +3011,185 @@ const Puzzles = {
       inv = { ...START }; hist = []; draw();
     });
   },
+
+  /* [곰 루트] 운동장 땅따먹기 (점과 상자, 4x4) */
+  dots(E) {
+    const B = 4, CS = 64, M = 26, SZ = M * 2 + CS * B;
+    let H, V, own, turn, busy, done;
+    const reset = () => { H = Array.from({ length: B + 1 }, () => Array(B).fill(0)); V = Array.from({ length: B }, () => Array(B + 1).fill(0)); own = Array.from({ length: B }, () => Array(B).fill(-1)); turn = 0; busy = false; done = false; };
+    const sides = (r, c, h = H, v = V) => (h[r][c] ? 1 : 0) + (h[r + 1][c] ? 1 : 0) + (v[r][c] ? 1 : 0) + (v[r][c + 1] ? 1 : 0);
+    const edges = () => { const e = []; for (let r = 0; r <= B; r++) for (let c = 0; c < B; c++) if (!H[r][c]) e.push(['h', r, c]); for (let r = 0; r < B; r++) for (let c = 0; c <= B; c++) if (!V[r][c]) e.push(['v', r, c]); return e; };
+    const boxesOf = ([t, r, c]) => t === 'h' ? [[r - 1, c], [r, c]].filter(([a]) => a >= 0 && a < B) : [[r, c - 1], [r, c]].filter(([, b]) => b >= 0 && b < B);
+    const play = (e, who) => { const [t, r, c] = e; (t === 'h' ? H : V)[r][c] = 1; let got = 0; boxesOf(e).forEach(([a, b]) => { if (own[a][b] < 0 && sides(a, b) === 4) { own[a][b] = who; got++; } }); return got; };
+    const count = w => own.flat().filter(x => x === w).length;
+    // 상대에게 넘어가는 상자 수 (욕심껏 다 먹는다고 가정)
+    const giveaway = (e) => {
+      const h = H.map(r => r.slice()), v = V.map(r => r.slice()), o = own.map(r => r.slice());
+      const put = ([t, r, c]) => { (t === 'h' ? h : v)[r][c] = 1; };
+      put(e); let n = 0, again = true;
+      while (again) { again = false; for (let r = 0; r < B; r++) for (let c = 0; c < B; c++) if (o[r][c] < 0 && sides(r, c, h, v) === 3) { if (!h[r][c]) h[r][c] = 1; else if (!h[r + 1][c]) h[r + 1][c] = 1; else if (!v[r][c]) v[r][c] = 1; else v[r][c + 1] = 1; o[r][c] = 9; n++; again = true; for (let a = 0; a < B; a++) for (let b = 0; b < B; b++) if (o[a][b] < 0 && sides(a, b, h, v) === 4) { o[a][b] = 9; n++; } } }
+      return n;
+    };
+    const aiMove = () => {
+      const E2 = edges();
+      const take = E2.find(e => boxesOf(e).some(([a, b]) => own[a][b] < 0 && sides(a, b) === 3));
+      if (take) return take;
+      const safe = E2.filter(e => boxesOf(e).every(([a, b]) => sides(a, b) < 2));
+      if (safe.length) return safe[(Math.random() * safe.length) | 0];
+      let best = null; for (const e of E2) { const g = giveaway(e); if (!best || g < best.g) best = { e, g }; }
+      return best.e;
+    };
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '운동장 땅따먹기',
+        sub: '운동장 동쪽 바닥에 분필로 찍은 점 25개. 칼치: “선 하나씩. 네 번째 선을 긋는 놈이 그 칸을 먹는다. 칸 많이 먹는 쪽이 한 달 동안 이 자리 주인.”',
+        body: `<div class="rule">· 번갈아 점과 점 사이에 선을 하나 긋는다<br>· 네 변을 완성하면 그 칸을 갖고, <em>한 번 더</em> 긋는다<br>· 16칸 중 <em>9칸 이상</em>을 먹으면 승리</div><div class="pzlab" id="dt" style="text-align:center"></div><canvas id="dc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
+        foot: '<button class="btn" id="pr">새 판</button>',
+      });
+      pzHints(o, ['세 번째 변을 긋는 순간 상대에게 그 칸을 내준다. 끝까지 버티는 쪽이 유리하다.', '안전한 선이 바닥나면, 줄줄이 이어진 칸(사슬)이 생긴다. 상대에게는 가장 짧은 사슬을 내주자.', '긴 사슬을 먹을 때 마지막 두 칸을 일부러 남겨 주면(희생), 다음 긴 사슬의 주도권을 가져올 수 있다.']);
+      const cv = o.querySelector('#dc'), x = cv.getContext('2d'), dt = o.querySelector('#dt');
+      const draw = () => {
+        x.fillStyle = '#5a4a3a'; x.fillRect(0, 0, SZ, SZ);
+        for (let i = 0; i < 260; i++) { x.fillStyle = i % 2 ? '#504234' : '#665443'; x.fillRect((i * 67) % SZ, (i * 31) % SZ, 3, 2); }
+        for (let r = 0; r < B; r++) for (let c = 0; c < B; c++) if (own[r][c] >= 0) { x.fillStyle = own[r][c] === 0 ? 'rgba(62,224,208,.45)' : 'rgba(255,79,163,.45)'; x.fillRect(M + c * CS + 3, M + r * CS + 3, CS - 6, CS - 6); x.fillStyle = '#fff'; x.font = 'bold 16px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(own[r][c] === 0 ? '곰' : '칼', M + c * CS + CS / 2, M + r * CS + CS / 2); }
+        x.lineWidth = 5; x.lineCap = 'round';
+        for (let r = 0; r <= B; r++) for (let c = 0; c < B; c++) if (H[r][c]) { x.strokeStyle = H[r][c] === 2 ? '#ff8fc8' : '#f4f0e4'; x.beginPath(); x.moveTo(M + c * CS, M + r * CS); x.lineTo(M + (c + 1) * CS, M + r * CS); x.stroke(); }
+        for (let r = 0; r < B; r++) for (let c = 0; c <= B; c++) if (V[r][c]) { x.strokeStyle = V[r][c] === 2 ? '#ff8fc8' : '#f4f0e4'; x.beginPath(); x.moveTo(M + c * CS, M + r * CS); x.lineTo(M + c * CS, M + (r + 1) * CS); x.stroke(); }
+        x.fillStyle = '#fffbe8'; for (let r = 0; r <= B; r++) for (let c = 0; c <= B; c++) { x.beginPath(); x.arc(M + c * CS, M + r * CS, 4, 0, 7); x.fill(); }
+        dt.innerHTML = `${done ? '' : turn === 0 ? '<em>내 차례</em>' : '칼치 쪽 차례…'} &nbsp; <span style="color:#3ee0d0">곰 측 ${count(0)}</span> : <span style="color:#ff4fa3">칼치 측 ${count(1)}</span>`;
+      };
+      const check = () => {
+        if (edges().length) return false;
+        done = true; draw(); const a = count(0), b = count(1);
+        if (a > b) { cv.style.pointerEvents = 'none'; pzDone(E, o, `${a} 대 ${b}. 칼치 패거리가 침을 뱉고 돌아섰다. 운동장 동쪽은 곰의 자리로 남았다.`, res); }
+        else pzWrong(o, a === b ? '8 대 8. 칼치: “한 판 더.”' : `${a} 대 ${b}. 칼치가 웃었다. “다시 해 보든가.”`);
+        return true;
+      };
+      const aiTurn = () => { busy = true; draw(); setTimeout(() => { const e = aiMove(); const got = play(e, 1); (e[0] === 'h' ? H : V)[e[1]][e[2]] = 2; Sound.tap(); draw(); if (check()) { busy = false; return; } if (got) aiTurn(); else { turn = 0; busy = false; draw(); } }, 380); };
+      canvasTap(cv, (px, py) => {
+        if (busy || done || turn !== 0) return;
+        const gx = (px - M) / CS, gy = (py - M) / CS, fx = gx - Math.floor(gx), fy = gy - Math.floor(gy);
+        let e;
+        if (Math.min(fy, 1 - fy) < Math.min(fx, 1 - fx)) { const r = Math.round(gy), c = Math.floor(gx); if (r < 0 || r > B || c < 0 || c >= B) return; e = ['h', r, c]; }
+        else { const r = Math.floor(gy), c = Math.round(gx); if (r < 0 || r >= B || c < 0 || c > B) return; e = ['v', r, c]; }
+        if ((e[0] === 'h' ? H : V)[e[1]][e[2]]) return;
+        const got = play(e, 0); Sound.tap(); draw();
+        if (check()) return;
+        if (!got) { turn = 1; aiTurn(); }
+      });
+      o.querySelector('#pr').addEventListener('click', () => { if (busy) return; reset(); pzMsg(o, ''); draw(); });
+      window.__solve = () => { reset(); for (let r = 0; r <= B; r++) H[r].fill(1); for (let r = 0; r < B; r++) V[r].fill(1); for (let r = 0; r < B; r++) for (let c = 0; c < B; c++) own[r][c] = r < 3 ? 0 : 1; check(); };
+      reset(); draw();
+    });
+  },
+
+  /* [곰 루트] 탭 코드: 철창 너머 두드림 (줄은 아래에서부터 센다) */
+  tapcode(E) {
+    const G = [['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ'], ['ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ'], ['ㅋ', 'ㅌ', 'ㅍ', 'ㅎ', 'ㅏ'], ['ㅑ', 'ㅓ', 'ㅕ', 'ㅗ', 'ㅛ'], ['ㅜ', 'ㅠ', 'ㅡ', 'ㅣ', '']];
+    const ANS = '박반장사망';
+    const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', JONG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+    const isV = j => JUNG.includes(j);
+    const compose = js => { let out = '', i = 0; while (i < js.length) { const c = js[i]; if (!isV(c) && i + 1 < js.length && isV(js[i + 1])) { let jong = 0; if (i + 2 < js.length && !isV(js[i + 2]) && !(i + 3 < js.length && isV(js[i + 3]))) jong = JONG.indexOf(js[i + 2]); out += String.fromCharCode(0xAC00 + (CHO.indexOf(c) * 21 + JUNG.indexOf(js[i + 1])) * 28 + Math.max(jong, 0)); i += jong > 0 ? 3 : 2; } else { out += c; i++; } } return out; };
+    let pick = [];
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '탭 코드 · 철창 너머',
+        sub: '청소부 황 씨가 맞은편 철창에 등을 기대고 손가락으로 벽을 두드린다. 두 번 끊어 두드리는 게 한 글자다: 앞은 줄, 뒤는 칸.',
+        body: `<div class="rule">곰: “처음엔 늘 내 이름부터 친다.”<br>· 첫 신호 (곰): <em>5-1 &nbsp;2-4 &nbsp;5-5</em><br>· 본 신호: <em>4-1 3-5 5-1 / 4-1 3-5 5-2 / 4-4 3-5 4-3 / 4-2 3-5 / 5-5 3-5 4-3</em></div>
+          <div class="pzlab">벽에 새겨진 자모표 (줄 1~5, 칸 1~5)</div><div class="seats" id="tg" style="grid-template-columns:24px repeat(5,1fr)"></div><div class="decode" id="dc"></div>`,
+        foot: '<button class="btn" id="bk">한 글자 지우기</button><button class="btn" id="pr">지우기</button>',
+      });
+      pzHints(o, ['첫 신호는 “곰”이다. ㄱ, ㅗ, ㅁ이 표에서 몇 줄 몇 칸인지 보고 신호와 비교하자.', '칸 번호는 맞는데 줄 번호가 안 맞는다. 황 씨는 맞은편에서 표를 보고 있다.', '줄은 아래에서부터 센다. 신호의 줄 번호 n은 표의 (6 − n)번째 줄이다.']);
+      const tg = o.querySelector('#tg'), dc = o.querySelector('#dc');
+      tg.insertAdjacentHTML('beforeend', '<div></div>' + [1, 2, 3, 4, 5].map(c => `<div class="sh" style="text-align:center;font-size:11px;color:var(--dim)">${c}</div>`).join(''));
+      G.forEach((row, r) => { tg.insertAdjacentHTML('beforeend', `<div class="sh" style="font-size:11px;color:var(--dim);align-self:center">${r + 1}</div>`); row.forEach(j => { const d = document.createElement('div'); d.className = 'seat'; d.style.minHeight = '38px'; d.style.fontSize = '18px'; d.style.color = '#f4ecff'; d.textContent = j; if (j) d.addEventListener('click', () => { pick.push(j); Sound.tap(); upd(); }); tg.append(d); }); });
+      const upd = () => {
+        const s = compose(pick); dc.textContent = s;
+        if (s === ANS) { pzDone(E, o, '“박 반장 사망.” 황 씨가 마지막으로 한 번 더 두드렸다. 끝.', res); return; }
+        if (pick.length >= 14 && s !== ANS) pzWrong(o, `“${s}”… 뜻이 통하지 않는다.`);
+      };
+      o.querySelector('#bk').addEventListener('click', () => { pick.pop(); pzMsg(o, ''); upd(); });
+      o.querySelector('#pr').addEventListener('click', () => { pick = []; pzMsg(o, ''); upd(); });
+      window.__solve = () => { pick = [...'ㅂㅏㄱㅂㅏㄴㅈㅏㅇㅅㅏㅁㅏㅇ']; upd(); };
+    });
+  },
+
+  /* [칼치 루트] 포커 추리 3판 */
+  poker(E) {
+    const HANDS = [
+      { me: ['K♥', 'Q♣'], board: ['K♠', '7♥', '2♦', '9♣', '4♠'], bet: 3, nose: true, his: ['5♥', '6♥'], his_desc: '아무것도 없는 패', right: 'call', note: '칼치가 담배 3개를 밀며 <em>코를 만졌다</em>.' },
+      { me: ['A♣', '8♠'], board: ['A♠', 'A♦', '8♣', '8♥', '3♠'], bet: 5, nose: false, his: ['7♣', '2♥'], his_desc: '아무것도 없는 패', right: 'call', note: '칼치가 담배 5개를 전부 밀었다. <em>코는 만지지 않는다</em>. 표정이 자신만만하다.' },
+      { me: ['Q♣', 'J♣'], board: ['Q♦', 'J♦', '5♣', '5♠', '2♥'], bet: 5, nose: true, his: ['5♦', '5♥'], his_desc: '5 포카드', right: 'fold', note: '칼치가 담배 5개를 밀며 <em>코를 만졌다</em>.' },
+    ];
+    let hi = 0;
+    const card = c => { const red = /[♥♦]/.test(c); return `<span class="pc ${red ? 'red' : ''}">${c.slice(0, -1)}<i>${c.slice(-1)}</i></span>`; };
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '칼치의 판',
+        sub: '똘이가 귓속말했다. “형님은 뻥칠 때 코를 만져요. 근데… 두 판 연속 뻥을 치면, 다음 판엔 들킬까 봐 반대로 해요.”',
+        body: `<div class="rule">· 칼치가 담배를 걸면 <em>콜</em>(받는다) 또는 <em>폴드</em>(접는다)<br>· 세 판을 모두 제대로 읽어야 칼치가 입을 연다</div><div id="tb"></div>`,
+        foot: '<button class="btn primary" id="call">콜</button><button class="btn" id="fold">폴드</button>',
+      });
+      pzHints(o, ['첫 판: 똘이 말대로 읽으면 된다.', '둘째 판: 버릇보다 카드를 보자. 에이스와 8 가운데 칼치가 가질 수 있는 카드가 남아 있나?', '셋째 판: 앞의 두 판에서 칼치는 몇 번 연속으로 블러핑했지? 그렇다면 지금 코를 만진 건…']);
+      const tb = o.querySelector('#tb');
+      const draw = (reveal) => {
+        const h = HANDS[hi];
+        tb.innerHTML = `<div class="pzlab"><em>${hi + 1} / 3판</em></div>
+          <div class="felt"><div class="pl">칼치 ${reveal ? h.his.map(card).join('') : '<span class="pc back"></span><span class="pc back"></span>'}</div>
+          <div class="pl">바닥 ${h.board.map(card).join('')}</div><div class="pl">나 ${h.me.map(card).join('')}</div></div>
+          <div class="says" style="border:none"><div>${h.note}</div></div>`;
+      };
+      const decide = (d) => {
+        const h = HANDS[hi]; draw(true);
+        if (d === h.right) {
+          Sound.ok();
+          if (hi < 2) { pzMsg(o, `칼치의 패: ${h.his_desc}. ${d === 'call' ? '받아서 이겼다.' : '접어서 잃지 않았다.'}`, 'ok'); hi++; setTimeout(() => draw(false), 1300); return; }
+          pzDone(E, o, `칼치의 패: ${h.his_desc}. 접었다. 칼치가 카드를 덮으며 웃었다. “……너 뭐 하던 놈이냐.”`, res); return;
+        }
+        pzWrong(o, `칼치의 패: ${h.his_desc}. ${d === 'call' ? '받았다가 졌다.' : '접었는데, 칼치가 빈손이었다.'} 칼치: “처음부터 다시.”`);
+        hi = 0; setTimeout(() => draw(false), 1600);
+      };
+      o.querySelector('#call').addEventListener('click', () => decide('call'));
+      o.querySelector('#fold').addEventListener('click', () => decide('fold'));
+      window.__solve = () => { hi = 0; decide('call'); decide('call'); decide('fold'); };
+      draw(false);
+    });
+  },
+
+  /* [칼치 루트] 라면 장부 해독 (날짜는 일/월 순) */
+  ledger(E) {
+    const ROWS = [
+      ['25/12', '성탄 떡', 2], ['11/28', '고무줄', 3], ['28/11', '윤활유', 1], ['28/11', '실타래', 2], ['03/11', '라면', 5],
+      ['28/11', '장갑', 1], ['11/28', '무좀약', 1], ['28/11', '차 티백', 4], ['28/11', '세제', 2], ['14/11', '커피', 6],
+      ['28/11', '탁구공', 3], ['11/28', '다리미', 1], ['28/11', '두부', 1], ['28/11', '벌레약', 2],
+    ];
+    const ANS = '윤실장차세탁두벌';
+    const sel = new Set();
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '라면 장부',
+        sub: '칼치가 매트리스 밑에서 꺼낸 낡은 장부. “형님들 거야. 물건 들고 난 날짜만 적혀 있지. 그날 밤 일도 여기 어딘가 있을걸.”',
+        body: `<div class="rule">· 그날 밤(11월 28일)에 해당하는 줄을 골라 <em>품목의 첫 글자</em>를 순서대로 읽는다</div>
+          <div class="claims" id="lg"></div><div class="decode" id="dc"></div>`,
+        foot: '<button class="btn primary" id="rd">읽는다</button>',
+      });
+      pzHints(o, ['장부의 날짜 적는 방식을 먼저 알아내자. 맨 위 “성탄 떡”은 언제 일이지?', '25/12가 성탄절이면, 날짜는 “일/월” 순서다.', '11월 28일은 “28/11”이다. “11/28”은 28월이 되어 버린다.']);
+      const lg = o.querySelector('#lg'), dc = o.querySelector('#dc');
+      const draw = () => {
+        lg.innerHTML = '';
+        ROWS.forEach((r, i) => { const d = document.createElement('div'); d.className = 'claim' + (sel.has(i) ? ' sel' : ''); d.style.padding = '5px 10px'; d.innerHTML = `<b>${r[0]}</b> &nbsp; ${r[1]} × ${r[2]}`; d.addEventListener('click', () => { sel.has(i) ? sel.delete(i) : sel.add(i); Sound.tap(); draw(); }); lg.append(d); });
+        dc.textContent = [...sel].sort((a, b) => a - b).map(i => ROWS[i][1][0]).join('');
+      };
+      const read = () => {
+        const s = [...sel].sort((a, b) => a - b).map(i => ROWS[i][1][0]).join('');
+        if (s === ANS) { lg.querySelectorAll('.claim').forEach(x => x.style.pointerEvents = 'none'); pzDone(E, o, '“윤 실장 · 차 세탁 · 두 벌.” 그날 밤, 윤 실장이 차를 세탁하고 옷 두 벌을 처리했다.', res); return; }
+        pzWrong(o, `“${s || '…'}”. 말이 되지 않는다.`);
+      };
+      o.querySelector('#rd').addEventListener('click', read);
+      window.__solve = () => { sel.clear(); ROWS.forEach((r, i) => { if (r[0] === '28/11') sel.add(i); }); draw(); read(); };
+      draw();
+    });
+  },
 };
 
 </script>
@@ -3365,6 +3556,7 @@ Object.assign(CHARS, {
   namgung: { name: '남궁 변호사', short: '남궁', p: 'namgung' },
   dogeom:  { name: '도 검사', p: 'dogeom' },
   judge:   { name: '재판장', p: 'judge' },
+  hwang:   { name: '황 씨', p: 'hwang' },
 });
 
 Object.assign(CLUES, {
@@ -3372,6 +3564,8 @@ Object.assign(CLUES, {
   cctv:    { tag: '증거', name: 'CCTV 속 남자', desc: '01:12 오피스텔 출입구. 내 양복을 입은 남자의 키는 *약 182cm*. 나는 174cm다.' },
   whistle: { tag: '기록', name: '지민의 공익신고 상담', desc: '사건 사흘 전, 지민은 공익신고 상담전화에 *세 번* 전화했다. 지민은 한빛개발 *외부감사* 담당 회계사였다.' },
   laptop:  { tag: '기억', name: '서호의 메시지', desc: '“노트북 비번은 기념일.” 지민의 노트북에 무언가가 남아 있다. *1128*.' },
+  park_dead: { tag: '증언', name: '박 반장의 죽음', desc: '박 반장이 한강에서 발견됐다. 죽기 전날 *검찰청*에 다녀갔다. (황 씨)' },
+  yun:     { tag: '서류', name: '천호파 장부', desc: '11월 28일: “*윤 실장* · 차 세탁 · *두 벌*.” 그날 밤 차를 세탁하고 옷 두 벌을 처리했다.' },
   gang:    { tag: '증언', name: '38가 7351의 주인', desc: '천호파가 쓰는 *대포차*. 등록은 엉뚱한 사람 이름으로 되어 있다. (똘이)' },
 });
 
@@ -3384,7 +3578,7 @@ STORY.ch2Start = {
   clues: ['report', 'lie', 'imo', 'rain', 'sms', 'distance', 'shoes', 'doorlock', 'suit', 'perfume', 'gap', 'car'],
   flags: { prison: true },
 };
-STORY.order.push('c2_bus', 'c2_cell', 'c2_court', 'c2_cell2', 'c2_visit', 'c2_yard', 'c2_end');
+STORY.order.push('c2_bus', 'c2_cell', 'c2_court', 'c2_cell2', 'c2_visit', 'c2_yard');
 
 Object.assign(STORY.scenes, {
   /* 1막. 호송버스 */
@@ -3555,12 +3749,78 @@ Object.assign(STORY.scenes, {
     S('ttori', '형님… 여기선 줄 잘 서야 돼요.', 'sad'),
     T('곰은 한태오를 안다. 칼치는 그 차의 주인을 안다.'),
     T('누구 편에 설 것인가.'),
+    { t: 'choice', q: '운동장 한가운데. 어느 쪽에 설까?', opts: [
+      { t: '곰 옆에 선다 ― “의리가 있는 사람이다.”', then: [{ t: 'flag', k: 'route', v: 'gom' }, { t: 'jump', to: 'c2_4a' }] },
+      { t: '칼치 쪽으로 걸어간다 ― “차 주인을 아는 쪽이다.”', then: [{ t: 'flag', k: 'route', v: 'kalchi' }, { t: 'jump', to: 'c2_4b' }] },
+    ] },
   ],
 
-  c2_end: [
-    { t: 'chend', title: '제2장 「재판」 1~3막', sub: '여기까지가 공통 구간입니다.', puzzles: 6, next: '다음 ― *4막 · 선택의 순간*\n곰인가, 칼치인가. 선택에 따라 다른 이야기와 다른 퍼즐이 펼쳐집니다.\n\n(준비 중)', go: '타이틀로' },
+  /* 4막-A. 곰 편 */
+  c2_4a: [
+    CAST('gom', 'kalchi'),
+    N('도윤은 곰의 옆으로 한 걸음 옮겼다.'),
+    S('kalchi', '그래? 13방이 한 식구 됐다 이거지.', 'smile'),
+    S('kalchi', '좋아. 피 볼 거 없이 땅으로 하자. 분필 땅따먹기. 이기는 쪽이 한 달 동안 동쪽 자리 주인.'),
+    S('gom', '도윤이 둔다.'),
+    S('doyun', '……제가요?'),
+    S('gom', '벽바둑 둔 머리로 해 봐.', 'smile'),
+    JOB('운동장 동쪽', ['점과 선, 칸을 더 많이 닫아라', '16칸 중 9칸']),
+    PZ('dots'),
+    S('kalchi', '……두고 보자, 4417.', 'angry'),
+    S('gom', '잘했다.', 'smile'),
+    BG('yard', '서울동부구치소 운동장 · 12월 19일 오전 10:00', {}, true), CAST('gom'),
+    N('이틀 뒤. 곰이 운동장 철창 쪽을 턱으로 가리켰다.'),
+    S('gom', '저기 청소하는 영감. 황 씨다. 내 옛날 식구.'),
+    S('gom', '바깥 소식은 다 저 영감 손가락으로 들어온다. 말은 안 해. 두드리지.'),
+    CAST('hwang'),
+    INTRO('hwang', '기결수 · 청소 담당', '형기 30년 · 출소 예정 없음'),
+    N('황 씨가 철창에 등을 기대고, 손가락으로 벽을 두드리기 시작했다.'),
+    PZ('tapcode'),
+    CAST('gom'),
+    S('doyun', '박 반장… 고덕 현장 반장입니다. 검측표를 고쳤던 사람.', 'shock'),
+    S('gom', '황 씨 말로는, 한강에서 건졌단다. 죽기 전날 *검찰청*에 다녀갔고.'),
+    S('gom', '누굴 만나러 갔는지는 모른다. 근데 검찰 갔다 온 다음 날 물에 떴으면… 뻔하지.'),
+    CLUE('park_dead'),
+    T('박 반장은 검찰에 무엇을 말하러 갔을까. 그리고 누가 그걸 알았을까.'),
+    T('검찰. ……도 검사.'),
+    { t: 'jump', to: 'c2_4end' },
+  ],
+
+  /* 4막-B. 칼치 편 */
+  c2_4b: [
+    CAST('gom', 'kalchi'),
+    N('도윤은 곰을 지나쳐 칼치 쪽으로 걸어갔다.'),
+    S('gom', '……', 'angry'),
+    S('kalchi', '현명하네, 4417.', 'smile'),
+    S('gom', '오늘부로 13방에서 네 이불은 화장실 앞이다.', 'angry'),
+    CAST('kalchi', 'ttori'),
+    S('kalchi', '궁금한 게 많은 얼굴이라고 했지. 여기선 궁금한 것도 다 값이 있어.'),
+    S('kalchi', '카드 할 줄 알지? 담배 걸고.'),
+    S('doyun', '담배 없습니다.'),
+    S('kalchi', '외상 달아 줄게. 지면 네 몫 라면 석 달.', 'smile'),
+    S('ttori', '(형님… 형님…!)', 'shock'),
+    JOB('칼치의 판', ['칼치의 패를 읽어라', '세 판 모두']),
+    PZ('poker'),
+    RES('cig', 5, '칼치의 판에서 딴 담배.'),
+    S('kalchi', '……재밌는 놈이네. 좋아, 하나 물어봐.'),
+    S('doyun', '38가 7351. 그날 밤 그 차를 누가 몰았습니까.'),
+    S('kalchi', '……', 'shock'),
+    S('kalchi', '그건 장부에 있지. 근데 장부는 나도 못 읽어. 형님들 거라.'),
+    S('kalchi', '읽을 수 있으면 읽어 봐. 대신 읽은 건 여기서 끝이다.'),
+    PZ('ledger'),
+    CLUE('yun'),
+    S('kalchi', '윤 실장…', 'shock'),
+    S('kalchi', '4417. 너 이거 어디 가서 입 열면, 너도 나도 끝이다.', 'angry'),
+    T('윤 실장. 빨간 우산. 낯선 향. 그날 밤 차를 세탁하고, 옷 두 벌을 처리했다.'),
+    T('두 벌. 내 양복, 그리고… 그 양복을 입고 CCTV에 찍힌 남자의 옷.'),
+    { t: 'jump', to: 'c2_4end' },
+  ],
+
+  c2_4end: [
+    { t: 'chend', title: '제2장 「재판」 4막', sub: '선택에 따라 다른 진실의 조각을 손에 넣었다.', puzzles: 8, next: '다음 ― *5막 · 두 번째 공판*\n피 묻은 양복, 그리고 죽은 박 반장의 녹취.\n\n(준비 중) 다른 쪽을 골랐다면 무엇을 알게 됐을까?', go: '타이틀로' },
     { t: 'totitle' },
   ],
+
 });
 
 </script>
