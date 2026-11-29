@@ -2048,6 +2048,69 @@ function canvasTap(cv, fn) {
 }
 function portraitCanvas(key, size = 64, mood) { const cv = document.createElement('canvas'); cv.width = size; cv.height = size; Art.drawPortrait(cv, key, mood); return cv; }
 
+/* 벽바둑 엔진 (2인 · 7x7 · 말 4개씩) */
+const WG = (() => {
+  const N = 7, D = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+  const newState = () => ({ H: Array.from({ length: N - 1 }, () => Array(N).fill(0)), V: Array.from({ length: N }, () => Array(N - 1).fill(0)), P: [[], []] });
+  const clone = s => ({ H: s.H.map(r => r.slice()), V: s.V.map(r => r.slice()), P: [s.P[0].map(p => p.slice()), s.P[1].map(p => p.slice())] });
+  const wallAt = (s, r, c, d) => { if (d === 0) return r === 0 || s.H[r - 1][c]; if (d === 2) return r === N - 1 || s.H[r][c]; if (d === 3) return c === 0 || s.V[r][c - 1]; return c === N - 1 || s.V[r][c]; };
+  const setWall = (s, r, c, d) => { if (d === 0) s.H[r - 1][c] = 1; if (d === 2) s.H[r][c] = 1; if (d === 3) s.V[r][c - 1] = 1; if (d === 1) s.V[r][c] = 1; };
+  const occ = (s, r, c) => s.P[0].some(p => p[0] === r && p[1] === c) ? 0 : s.P[1].some(p => p[0] === r && p[1] === c) ? 1 : -1;
+  // 말 하나가 갈 수 있는 칸 (제자리 포함, 최대 2칸, 꺾기 가능)
+  const reach = (s, p) => {
+    const out = [[p[0], p[1]]], seen = new Set([p.join()]);
+    let fr = [p];
+    for (let k = 0; k < 2; k++) { const nf = []; for (const [r, c] of fr) for (let d = 0; d < 4; d++) { if (wallAt(s, r, c, d)) continue; const n = [r + D[d][0], c + D[d][1]]; if (occ(s, n[0], n[1]) >= 0 || seen.has(n.join())) continue; seen.add(n.join()); out.push(n); nf.push(n); } fr = nf; }
+    return out;
+  };
+  // 행동 목록: [말 번호, 목적지, 벽 방향]
+  const actions = (s, who) => { const A = []; s.P[who].forEach((p, i) => { for (const m of reach(s, p)) { const t = clone(s); t.P[who][i] = m; for (let d = 0; d < 4; d++) if (!wallAt(t, m[0], m[1], d)) A.push([i, m, d]); } }); return A; };
+  const apply = (s, who, [i, m, d]) => { const t = clone(s); t.P[who][i] = m; setWall(t, m[0], m[1], d); return t; };
+  // 구역 나누기 (벽 기준)
+  const regions = s => {
+    const id = Array.from({ length: N }, () => Array(N).fill(-1)), R = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (id[r][c] < 0) {
+      const reg = { cells: 0, own: new Set() }, q = [[r, c]]; id[r][c] = R.length;
+      while (q.length) { const [a, b] = q.pop(); reg.cells++; const o = occ(s, a, b); if (o >= 0) reg.own.add(o); for (let d = 0; d < 4; d++) { if (wallAt(s, a, b, d)) continue; const n = [a + D[d][0], b + D[d][1]]; if (id[n[0]][n[1]] < 0) { id[n[0]][n[1]] = R.length; q.push(n); } } }
+      R.push(reg);
+    }
+    return { R, id };
+  };
+  const result = s => {
+    const { R } = regions(s);
+    const over = R.every(g => g.own.size <= 1);
+    const score = [0, 0], big = [0, 0];
+    R.forEach(g => { if (g.own.size === 1) { const o = [...g.own][0]; score[o] += g.cells; big[o] = Math.max(big[o], g.cells); } });
+    return { over, score, big };
+  };
+  // 평가 (who 관점): 확정 구역은 그대로, 다툼 구역은 더 빨리 닿는 쪽
+  const evaluate = (s, who) => {
+    const res = result(s);
+    if (res.over) { const d = res.score[who] - res.score[1 - who]; return (d !== 0 ? d : res.big[who] - res.big[1 - who]) * 1000; }
+    const { R, id } = regions(s);
+    const dist = w => { const dd = Array.from({ length: N }, () => Array(N).fill(99)); const q = []; s.P[w].forEach(p => { dd[p[0]][p[1]] = 0; q.push(p); }); while (q.length) { const [r, c] = q.shift(); for (let d = 0; d < 4; d++) { if (wallAt(s, r, c, d)) continue; const n = [r + D[d][0], c + D[d][1]]; if (dd[n[0]][n[1]] === 99) { dd[n[0]][n[1]] = dd[r][c] + 1; q.push(n); } } } return dd; };
+    const a = dist(who), b = dist(1 - who); let v = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const g = R[id[r][c]];
+      if (g.own.size === 1) v += [...g.own][0] === who ? 1.3 : -1.3;
+      else if (a[r][c] < b[r][c]) v += 1; else if (b[r][c] < a[r][c]) v -= 1;
+    }
+    return v;
+  };
+  const bestAction = (s, who, noise = 0.5) => {
+    let best = null;
+    for (const act of actions(s, who)) { const v = evaluate(apply(s, who, act), who) + Math.random() * noise; if (!best || v > best.v) best = { act, v }; }
+    return best && best.act;
+  };
+  // 배치: 상대와 가장 경쟁적이면서 넓은 칸
+  const bestPlace = (s, who) => {
+    let best = null;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (occ(s, r, c) >= 0) continue; const t = clone(s); t.P[who].push([r, c]); const v = evaluate(t, who) + Math.random() * 0.8; if (!best || v > best.v) best = { p: [r, c], v }; }
+    return best.p;
+  };
+  return { N, D, newState, clone, wallAt, setWall, occ, reach, actions, apply, regions, result, evaluate, bestAction, bestPlace };
+})();
+
 const Puzzles = {
 
   /* 하중 경로: 타일을 돌려 하중을 기초까지 잇는다 (Net 퍼즐) */
@@ -2655,110 +2718,109 @@ const Puzzles = {
     });
   },
 
-  /* 벽바둑: 이동 후 벽 치기, 넓은 영역을 차지한 쪽이 승리 */
+  /* 벽바둑 (2인 · 7x7 · 말 4개씩): 배치 → 이동(최대 2칸) + 벽 1개 → 구역이 모두 갈리면 넓은 쪽 승 */
   wallgo(E) {
-    const N = 7, D = [[-1, 0], [0, 1], [1, 0], [0, -1]];
-    const CS = 44, M = 16, SZ = M * 2 + CS * N;
-    let H, V, me, ai, phase, turn, over;
-    const reset = () => {
-      H = Array.from({ length: N - 1 }, () => Array(N).fill(0));   // (r,c)-(r+1,c) 사이
-      V = Array.from({ length: N }, () => Array(N - 1).fill(0));   // (r,c)-(r,c+1) 사이
-      me = [5, 1]; ai = [1, 5]; phase = 'move'; turn = 'me'; over = false;
-    };
-    const inb = (r, c) => r >= 0 && c >= 0 && r < N && c < N;
-    const wallAt = (r, c, d, h = H, v = V) => {
-      if (d === 0) return r === 0 || h[r - 1][c]; if (d === 2) return r === N - 1 || h[r][c];
-      if (d === 3) return c === 0 || v[r][c - 1]; return c === N - 1 || v[r][c];
-    };
-    const setWall = (r, c, d, h = H, v = V) => { if (d === 0) h[r - 1][c] = 1; if (d === 2) h[r][c] = 1; if (d === 3) v[r][c - 1] = 1; if (d === 1) v[r][c] = 1; };
-    const step = (r, c, d, h, v) => (wallAt(r, c, d, h, v) ? null : [r + D[d][0], c + D[d][1]]);
-    const moves = (p, q, h = H, v = V) => {
-      const out = [[p[0], p[1]]], free = x => x && !(x[0] === q[0] && x[1] === q[1]);
-      for (let d = 0; d < 4; d++) { const a = step(p[0], p[1], d, h, v); if (!free(a)) continue; out.push(a); const b = step(a[0], a[1], d, h, v); if (free(b)) out.push(b); }
-      for (const [d1, d2] of [[0, 1], [1, 2], [2, 3], [3, 0]]) {
-        const t = [p[0] + D[d1][0] + D[d2][0], p[1] + D[d1][1] + D[d2][1]]; if (!inb(...t) || !free(t)) continue;
-        const a = step(p[0], p[1], d1, h, v), b = step(p[0], p[1], d2, h, v);
-        if ((free(a) && step(a[0], a[1], d2, h, v)) || (free(b) && step(b[0], b[1], d1, h, v))) out.push(t);
-      }
-      return out;
-    };
-    const dist = (p, h, v) => { const dd = Array.from({ length: N }, () => Array(N).fill(99)); dd[p[0]][p[1]] = 0; const q = [p]; while (q.length) { const [r, c] = q.shift(); for (let d = 0; d < 4; d++) { const n = step(r, c, d, h, v); if (n && dd[n[0]][n[1]] === 99) { dd[n[0]][n[1]] = dd[r][c] + 1; q.push(n); } } } return dd; };
-    const evaluate = (a, b, h, v) => {          // a 관점 점수
-      const da = dist(a, h, v), db = dist(b, h, v);
-      if (da[b[0]][b[1]] === 99) { let sa = 0, sb = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (da[r][c] < 99) sa++; if (db[r][c] < 99) sb++; } return { sep: true, sa, sb, v: (sa - sb) * 100 }; }
-      let s = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (da[r][c] < db[r][c]) s++; else if (db[r][c] < da[r][c]) s--; }
-      return { sep: false, v: s };
-    };
-    const clone = a => a.map(r => r.slice());
-    const aiTurn = () => {
-      let best = null;
-      for (const m of moves(ai, me)) for (let d = 0; d < 4; d++) {
-        if (wallAt(m[0], m[1], d)) continue;
-        const h = clone(H), v = clone(V); setWall(m[0], m[1], d, h, v);
-        const e = evaluate(m, me, h, v), sc = e.v + Math.random() * 0.6;
-        if (!best || sc > best.sc) best = { m, d, sc };
-      }
-      ai = best.m; setWall(ai[0], ai[1], best.d); Sound.tap();
-    };
+    const N = WG.N, CS = 44, M = 16, SZ = M * 2 + CS * N;
+    const ORDER = [0, 1, 1, 0, 0, 1, 1, 0];       // 배치 순서 (나=0, 곰=1)
+    let s, phase, placeIdx, sel, dest, busy, over;
+    const reset = () => { s = WG.newState(); phase = 'place'; placeIdx = 0; sel = -1; dest = null; busy = false; over = false; };
     return new Promise(res => {
       const o = pzPanel(E, {
         title: '벽바둑 · 곰과의 한 판',
-        sub: '감방 바닥에 비누로 그린 판. 곰이 말했다. “말 하나씩. 움직이고, 벽 하나. 더 넓게 먹는 놈이 이긴다.”',
-        body: `<div class="rule">· 내 차례: 말을 <em>직선 최대 2칸</em> 또는 <em>대각선 1칸</em> 이동 (제자리도 가능)<br>· 이동한 칸의 <em>네 변 중 하나에 벽</em>을 친다<br>· 두 말이 벽에 막혀 서로 닿을 수 없게 되면 끝. <em>더 넓은 영역</em>을 가진 쪽이 이긴다</div>
+        sub: '감방 바닥에 비누로 그린 7×7 판. 곰이 말했다. “말 넷씩. 움직이고, 벽 하나. 땅 넓은 놈이 이긴다.”',
+        body: `<div class="rule">· <em>배치</em>: 말 4개씩 번갈아 놓는다 (나 → 곰 → 곰 → 나 …)<br>· <em>내 차례</em>: 내 말 하나를 골라 상하좌우로 <em>최대 2칸</em> (꺾기 가능, 제자리 가능) → 그 칸의 <em>네 변 중 하나에 벽</em><br>· 모든 구역이 한 사람의 말만 있게 갈리면 끝. <em>내 말만 있는 구역의 칸 수</em>가 많은 쪽이 승리 (같으면 가장 큰 구역)</div>
           <div class="pzlab" id="wt" style="text-align:center"></div><canvas id="wg" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
-        foot: '<button class="btn" id="pr">다시 두기</button>',
+        foot: '<button class="btn" id="pr">새 판</button>',
       });
-      pzHints(o, ['처음엔 판 가운데로 나와서 넓은 쪽을 먼저 차지하자.', '벽은 내 쪽을 감싸는 게 아니라, 곰이 내 영역으로 들어오는 길목에 친다.', '곰과 나 사이를 한 줄로 가르는 “경계선”을 머릿속에 그리고, 그 선을 내 쪽에 유리하게 밀어붙이자. 화면 위 예상 영역 숫자를 보자.']);
+      pzHints(o, ['배치가 절반이다. 말을 너무 붙이지 말고, 판을 넓게 나눠 가질 수 있는 자리에 흩어 놓자.', '벽은 내 구역을 감싸기보다 곰이 들어오는 길목에 친다. 2칸짜리 통로 하나만 막아도 큰 땅이 내 것이 된다.', '확정된 구역(진하게 칠해진 곳)은 더 지킬 필요가 없다. 아직 다투는 곳에 있는 말을 움직이자.']);
       const cv = o.querySelector('#wg'), x = cv.getContext('2d'), wt = o.querySelector('#wt');
-      const cellXY = (r, c) => [M + c * CS, M + r * CS];
+      const XY = (r, c) => [M + c * CS, M + r * CS];
+      const status = () => {
+        const { R, id } = WG.regions(s), r = WG.result(s);
+        return { R, id, r };
+      };
       const draw = () => {
+        const { R, id, r } = status();
         x.fillStyle = '#2e2838'; x.fillRect(0, 0, SZ, SZ);
-        const dm = dist(me, H, V), da = dist(ai, H, V);
-        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-          const [px, py] = cellXY(r, c);
-          x.fillStyle = dm[r][c] < da[r][c] ? 'rgba(62,224,208,.16)' : da[r][c] < dm[r][c] ? 'rgba(255,79,163,.16)' : 'rgba(0,0,0,0)';
+        for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) {
+          const [px, py] = XY(a, b), g = R[id[a][b]];
+          x.fillStyle = g.own.size === 1 ? ([...g.own][0] === 0 ? 'rgba(62,224,208,.30)' : 'rgba(255,79,163,.30)') : 'rgba(0,0,0,0)';
           x.fillRect(px + 1, py + 1, CS - 2, CS - 2);
-          x.strokeStyle = 'rgba(216,212,224,.35)'; x.lineWidth = 1; x.strokeRect(px + 0.5, py + 0.5, CS, CS);
+          x.strokeStyle = 'rgba(216,212,224,.3)'; x.lineWidth = 1; x.strokeRect(px + 0.5, py + 0.5, CS, CS);
         }
-        if (turn === 'me' && phase === 'move' && !over) moves(me, ai).forEach(([r, c]) => { const [px, py] = cellXY(r, c); x.fillStyle = 'rgba(255,209,102,.28)'; x.fillRect(px + 6, py + 6, CS - 12, CS - 12); });
+        if (phase === 'place' && ORDER[placeIdx] === 0 && !busy) for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (WG.occ(s, a, b) < 0) { const [px, py] = XY(a, b); x.fillStyle = 'rgba(255,209,102,.10)'; x.fillRect(px + 4, py + 4, CS - 8, CS - 8); }
+        if (phase === 'move' && sel >= 0) WG.reach(s, s.P[0][sel]).forEach(([a, b]) => { const [px, py] = XY(a, b); x.fillStyle = 'rgba(255,209,102,.30)'; x.fillRect(px + 6, py + 6, CS - 12, CS - 12); });
         x.fillStyle = '#f4f0fa';
-        for (let r = 0; r < N - 1; r++) for (let c = 0; c < N; c++) if (H[r][c]) { const [px, py] = cellXY(r + 1, c); x.fillRect(px - 2, py - 3, CS + 4, 6); }
-        for (let r = 0; r < N; r++) for (let c = 0; c < N - 1; c++) if (V[r][c]) { const [px, py] = cellXY(r, c + 1); x.fillRect(px - 3, py - 2, 6, CS + 4); }
+        for (let a = 0; a < N - 1; a++) for (let b = 0; b < N; b++) if (s.H[a][b]) { const [px, py] = XY(a + 1, b); x.fillRect(px - 2, py - 3, CS + 4, 6); }
+        for (let a = 0; a < N; a++) for (let b = 0; b < N - 1; b++) if (s.V[a][b]) { const [px, py] = XY(a, b + 1); x.fillRect(px - 3, py - 2, 6, CS + 4); }
         x.strokeStyle = '#f4f0fa'; x.lineWidth = 4; x.strokeRect(M, M, CS * N, CS * N);
-        if (turn === 'me' && phase === 'wall' && !over) for (let d = 0; d < 4; d++) if (!wallAt(me[0], me[1], d)) {
-          const [px, py] = cellXY(me[0], me[1]); x.fillStyle = 'rgba(255,209,102,.75)';
+        if (phase === 'wall' && dest) for (let d = 0; d < 4; d++) if (!WG.wallAt(s, dest[0], dest[1], d)) {
+          const [px, py] = XY(dest[0], dest[1]); x.fillStyle = 'rgba(255,209,102,.8)';
           if (d === 0) x.fillRect(px + 4, py - 3, CS - 8, 6); if (d === 2) x.fillRect(px + 4, py + CS - 3, CS - 8, 6);
           if (d === 3) x.fillRect(px - 3, py + 4, 6, CS - 8); if (d === 1) x.fillRect(px + CS - 3, py + 4, 6, CS - 8);
         }
-        [[me, '#3ee0d0', '도'], [ai, '#ff4fa3', '곰']].forEach(([p, col, t]) => { const [px, py] = cellXY(p[0], p[1]); x.fillStyle = '#000'; x.beginPath(); x.arc(px + CS / 2 + 2, py + CS / 2 + 2, CS * 0.34, 0, 7); x.fill(); x.fillStyle = col; x.beginPath(); x.arc(px + CS / 2, py + CS / 2, CS * 0.34, 0, 7); x.fill(); x.fillStyle = '#120a18'; x.font = 'bold 13px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, px + CS / 2, py + CS / 2 + 1); });
-        let a = 0, b = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (dm[r][c] < da[r][c]) a++; else if (da[r][c] < dm[r][c]) b++; }
-        wt.innerHTML = over ? '' : `${turn === 'me' ? (phase === 'move' ? '<em>내 차례 · 이동</em>' : '<em>내 차례 · 벽 치기</em>') : '곰의 차례…'} &nbsp; 예상 영역 <span style="color:#3ee0d0">나 ${a}</span> : <span style="color:#ff4fa3">곰 ${b}</span>`;
+        [[0, '#3ee0d0'], [1, '#ff4fa3']].forEach(([w, col]) => s.P[w].forEach((p, i) => {
+          const [px, py] = XY(p[0], p[1]), cx = px + CS / 2, cy = py + CS / 2;
+          x.fillStyle = '#000'; x.beginPath(); x.arc(cx + 2, cy + 2, CS * 0.32, 0, 7); x.fill();
+          x.fillStyle = col; x.beginPath(); x.arc(cx, cy, CS * 0.32, 0, 7); x.fill();
+          if (w === 0 && i === sel) { x.strokeStyle = '#ffd166'; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, CS * 0.42, 0, 7); x.stroke(); }
+          x.fillStyle = '#120a18'; x.font = 'bold 12px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(w ? '곰' : '도', cx, cy + 1);
+        }));
+        const turnTxt = over ? '' : phase === 'place' ? (ORDER[placeIdx] === 0 ? '<em>말을 놓을 칸을 고르자</em>' : '곰이 말을 놓는 중…') : busy ? '곰의 차례…' : phase === 'select' ? '<em>움직일 내 말을 고르자</em>' : phase === 'move' ? '<em>갈 칸을 고르자 (말을 다시 누르면 제자리)</em>' : '<em>벽을 칠 변을 고르자</em>';
+        wt.innerHTML = `${turnTxt} &nbsp; 확정 영역 <span style="color:#3ee0d0">나 ${r.score[0]}</span> : <span style="color:#ff4fa3">곰 ${r.score[1]}</span>`;
       };
       const finish = () => {
-        const e = evaluate(me, ai, H, V); if (!e.sep) return false;
-        over = true; draw();
-        wt.innerHTML = `최종 영역 <span style="color:#3ee0d0">나 ${e.sa}</span> : <span style="color:#ff4fa3">곰 ${e.sb}</span>`;
-        if (e.sa > e.sb) { cv.style.pointerEvents = 'none'; pzDone(E, o, `${e.sa} 대 ${e.sb}. 곰이 한참 판을 내려다봤다. “……라면 세 개. 가져가.”`, res); }
-        else pzWrong(o, e.sa === e.sb ? `${e.sa} 대 ${e.sb}, 무승부. 곰: “한 판 더.”` : `${e.sa} 대 ${e.sb}. 곰: “아직 멀었다. 다시.”`);
+        const r = WG.result(s); if (!r.over) return false;
+        over = true; busy = false; draw();
+        const df = r.score[0] - r.score[1] || r.big[0] - r.big[1];
+        wt.innerHTML = `최종 <span style="color:#3ee0d0">나 ${r.score[0]}</span> : <span style="color:#ff4fa3">곰 ${r.score[1]}</span>`;
+        if (df > 0) { cv.style.pointerEvents = 'none'; pzDone(E, o, `${r.score[0]} 대 ${r.score[1]}. 곰이 한참 판을 내려다봤다. “……라면 세 개. 가져가.”`, res); }
+        else pzWrong(o, df === 0 ? '완전히 같은 땅. 곰: “한 판 더.”' : `${r.score[0]} 대 ${r.score[1]}. 곰: “아직 멀었다. 새 판.”`);
         return true;
       };
+      const aiStep = () => {
+        busy = true; draw();
+        setTimeout(() => {
+          if (phase === 'place') {
+            s.P[1].push(WG.bestPlace(s, 1)); placeIdx++; Sound.tap();
+            if (placeIdx >= ORDER.length) { phase = 'select'; busy = false; draw(); return; }
+            if (ORDER[placeIdx] === 1) return aiStep();
+            busy = false; draw(); return;
+          }
+          const act = WG.bestAction(s, 1, 0.5);
+          if (act) { s = WG.apply(s, 1, act); Sound.tap(); }
+          busy = false; phase = 'select'; draw();
+          if (!finish() && WG.actions(s, 0).length === 0) { pzMsg(o, '둘 곳이 없다. 차례를 넘긴다.'); aiStep(); }
+        }, 420);
+      };
       canvasTap(cv, (px, py) => {
-        if (turn !== 'me' || over) return;
+        if (busy || over) return;
         const fc = (px - M) / CS, fr = (py - M) / CS, r = Math.floor(fr), c = Math.floor(fc);
-        if (phase === 'move') {
-          if (!moves(me, ai).some(([a, b]) => a === r && b === c)) return;
-          me = [r, c]; phase = 'wall'; Sound.tap(); draw(); return;
+        if (r < 0 || c < 0 || r >= N || c >= N) return;
+        if (phase === 'place') {
+          if (ORDER[placeIdx] !== 0 || WG.occ(s, r, c) >= 0) return;
+          s.P[0].push([r, c]); placeIdx++; Sound.tap(); draw();
+          if (placeIdx >= ORDER.length) { phase = 'select'; draw(); return; }
+          if (ORDER[placeIdx] === 1) aiStep();
+          return;
         }
-        if (r !== me[0] || c !== me[1]) return;
-        const ox = fc - c, oy = fr - r, ds = [oy, 1 - ox, 1 - oy, ox];
-        const order = [0, 1, 2, 3].filter(d => !wallAt(r, c, d)).sort((a, b) => ds[a] - ds[b]);
-        if (!order.length) return;
-        setWall(r, c, order[0]); Sound.tap(); phase = 'move'; turn = 'ai'; draw();
-        if (finish()) return;
-        setTimeout(() => { aiTurn(); turn = 'me'; draw(); finish(); }, 450);
+        const mine = s.P[0].findIndex(p => p[0] === r && p[1] === c);
+        if (phase === 'select' || (phase === 'move' && mine >= 0 && mine !== sel)) { if (mine >= 0) { sel = mine; phase = 'move'; Sound.tap(); draw(); } return; }
+        if (phase === 'move') {
+          if (!WG.reach(s, s.P[0][sel]).some(([a, b]) => a === r && b === c)) return;
+          if ([0, 1, 2, 3].every(d => WG.wallAt(s, r, c, d))) { pzMsg(o, '그 칸은 사방이 벽이라 벽을 칠 곳이 없다.'); return; }
+          dest = [r, c]; phase = 'wall'; Sound.tap(); draw(); return;
+        }
+        if (phase === 'wall') {
+          if (r !== dest[0] || c !== dest[1]) { phase = 'move'; dest = null; draw(); return; }
+          const ox = fc - c, oy = fr - r, ds = [oy, 1 - ox, 1 - oy, ox];
+          const d = [0, 1, 2, 3].filter(k => !WG.wallAt(s, r, c, k)).sort((a, b) => ds[a] - ds[b])[0];
+          s = WG.apply(s, 0, [sel, dest, d]); sel = -1; dest = null; phase = 'select'; Sound.tap(); draw();
+          if (!finish()) aiStep();
+        }
       });
-      o.querySelector('#pr').addEventListener('click', () => { reset(); pzMsg(o, ''); draw(); });
-      window.__solve = () => { reset(); for (let c = 0; c < N; c++) H[1][c] = 1; me = [4, 3]; ai = [0, 3]; turn = 'me'; finish(); };
+      o.querySelector('#pr').addEventListener('click', () => { if (busy) return; reset(); pzMsg(o, ''); draw(); });
+      window.__solve = () => { reset(); s.P[0] = [[4, 0], [5, 2], [6, 4], [4, 6]]; s.P[1] = [[0, 0], [1, 2], [0, 4], [1, 6]]; for (let c = 0; c < N; c++) s.H[2][c] = 1; phase = 'select'; finish(); };
       reset(); draw();
     });
   },
@@ -3286,8 +3348,8 @@ Object.assign(STORY.scenes, {
     S('ttori', '……방금 또 했다.'),
     S('gom', '너 머리 좀 쓰네. 벽바둑 둘 줄 아냐.'),
     S('doyun', '처음 듣습니다.'),
-    S('gom', '여기서 제일 오래된 놀이다. 바닥에 칸 그리고, 말 하나씩. 움직이고 벽 하나 치고.'),
-    S('gom', '벽에 갇혀서 서로 못 가게 되면 끝이다. 땅 넓은 놈이 이긴다. 이기면 라면 준다.', 'smile'),
+    S('gom', '여기서 제일 오래된 놀이다. 바닥에 칸 그리고, 말 넷씩. 움직이고 벽 하나 치고.'),
+    S('gom', '판이 다 갈라져서 각자 제 땅에 갇히면 끝이다. 땅 넓은 놈이 이긴다. 이기면 라면 준다.', 'smile'),
     T('결국 면적 싸움이다. 경계선을 어디에 긋느냐.'),
     PZ('wallgo'),
     RES('ramen', 3, '곰의 라면. 여기서는 돈보다 귀하다.'),
