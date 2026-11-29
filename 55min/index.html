@@ -391,6 +391,15 @@ body.ch2 .tag { border-color: #ff4fa3; color: #ff8fc8; }
 .pc.red { color: #c8203a; }
 .pc.back { background: repeating-linear-gradient(45deg, #7a1a4a 0 4px, #4a0e2e 4px 8px); }
 
+/* 생명 · 벌칙 · 게임오버 */
+#res .lives { color: #ff6b8a; letter-spacing: 1px; }
+#res.hit { animation: shake .4s; }
+.pen { display: inline-block; margin-top: 4px; color: #ffd166; }
+.gover { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #3a0a14, #0a0206 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 30px; animation: pop .3s; }
+.gover .gt { font-size: 44px; font-weight: 700; color: #ff3b5c; text-shadow: 4px 4px 0 #000, 0 0 24px rgba(255,59,92,.6); letter-spacing: 3px; }
+.gover .gs { color: #e8c8d0; text-align: center; line-height: 1.8; margin-bottom: 18px; word-break: keep-all; }
+.gover .btn { width: 100%; max-width: 280px; flex: none; }
+
 </style>
 </head>
 <body>
@@ -1725,7 +1734,7 @@ const Engine = {
 
   /* ---------- 2장 연출: 테마 · 자원 · 소개 카드 · 미션 카드 ---------- */
   setTheme(name) {
-    if (this.st) this.st.theme = name || '';
+    if (this.st) { this.st.theme = name || ''; if (name === 'ch2' && this.st.lives == null) this.st.lives = 3; }
     document.body.classList.toggle('ch2', name === 'ch2');
     this.drawRes();
   },
@@ -1734,10 +1743,12 @@ const Engine = {
     const r = (this.st && this.st.res) || {};
     const on = this.st && this.st.theme === 'ch2';
     el.style.display = on ? 'inline-flex' : 'none';
-    el.innerHTML = `<span>라면 <b>${r.ramen || 0}</b></span><span>담배 <b>${r.cig || 0}</b></span>`;
+    const lv = this.st && this.st.lives != null ? this.st.lives : 3;
+    el.innerHTML = `<span>라면 <b>${r.ramen || 0}</b></span><span>담배 <b>${r.cig || 0}</b></span><span class="lives">${'♥'.repeat(lv)}${'♡'.repeat(3 - lv)}</span>`;
   },
   addRes(k, d, why) {
-    this.st.res = this.st.res || {}; this.st.res[k] = (this.st.res[k] || 0) + d; this.drawRes();
+    this.st.res = this.st.res || {}; const before = this.st.res[k] || 0; this.st.res[k] = Math.max(0, before + d); d = this.st.res[k] - before; this.drawRes();
+    if (d === 0) return Promise.resolve();
     const name = { ramen: '라면', cig: '담배' }[k];
     Sound.clue();
     const t = $('#toast'); t.className = 'win on';
@@ -1745,6 +1756,35 @@ const Engine = {
     this.readyAt = performance.now() + 400;
     return new Promise(res => { this.waiter = () => { if (performance.now() < this.readyAt) return; this.waiter = null; t.className = ''; res(); }; });
   },
+  // 내기에서 졌을 때: 라면 → 담배 → 생명 순으로 잃는다. 돌려주는 문구를 퍼즐 메시지에 붙인다.
+  penalty() {
+    if (!this.st || this.st.theme !== 'ch2') return '';
+    const r = this.st.res = this.st.res || {};
+    if (this.st.lives == null) this.st.lives = 3;
+    let txt;
+    if ((r.ramen || 0) > 0) { r.ramen--; txt = '라면 1개를 잃었다.'; }
+    else if ((r.cig || 0) > 0) { r.cig--; txt = '담배 1갑을 잃었다.'; }
+    else { this.st.lives--; txt = this.st.lives > 0 ? `빈털터리다. 대신 몸으로 때웠다. <b style="color:#ff6b6b">생명 −1</b>` : '<b style="color:#ff6b6b">더는 버틸 수 없다.</b>'; }
+    this.drawRes(); this.persist(); Sound.bad();
+    const el = $('#res'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+    if (this.st.lives <= 0) setTimeout(() => this.gameOver(), 1100);
+    return `<br><span class="pen">${txt}</span>`;
+  },
+  gameOver() {
+    this.runId = (this.runId || 0) + 1;
+    if (this.typing) { clearInterval(this.typing); this.typing = null; }
+    this.waiter = null; window.__solve = null;
+    document.querySelectorAll('.nokey').forEach(n => n.remove());
+    Sound.thud(); Sound.ambient(null);
+    const o = this.overlay(`<div class="gover"><div class="gt">GAME OVER</div><div class="gs">빈털터리에 몸까지 망가졌다.<br>13방에서 더는 버티지 못했다.</div>
+      <button class="btn primary" data-r>다시 도전 · 이 장면 처음부터</button><button class="btn" data-t>타이틀로</button></div>`, false);
+    o.querySelector('[data-r]').addEventListener('click', () => {
+      const snap = this.sceneSnap ? JSON.parse(JSON.stringify(this.sceneSnap)) : null;
+      if (snap) { snap.lives = 3; Store.save(snap); this.start(true); } else this.title();
+    });
+    o.querySelector('[data-t]').addEventListener('click', () => this.title());
+  },
+
   introCard(cmd) {
     const ch = CHARS[cmd.who];
     const o = this.overlay(`<div class="intro"><div class="ib"></div><canvas width="64" height="64"></canvas><div class="it"><div class="nm">${esc(ch.name)}</div><div class="nk">${esc(cmd.nick || '')}</div><div class="rc">${esc(cmd.rec || '')}</div></div><div class="tap">터치해서 계속</div></div>`, false);
@@ -1962,6 +2002,7 @@ const Engine = {
     while (this.st.scene && run === this.runId) {
       const cmds = STORY.scenes[this.st.scene];
       let jumped = false;
+      if (this.st.ip === 0) this.sceneSnap = JSON.parse(JSON.stringify(this.st));
       while (this.st.ip < cmds.length) {
         if (run !== this.runId) return;
         this.persist();
@@ -2742,7 +2783,7 @@ const Puzzles = {
       const o = pzPanel(E, {
         title: practice ? '벽바둑 · 연습 한 판' : '벽바둑 · 곰과의 한 판',
         sub: practice ? '곰: “처음이니까 말 둘씩만. 나도 대충 둔다. 규칙만 익혀.”' : '감방 바닥에 비누로 그린 7×7 판. 곰이 말했다. “이번엔 진짜다. 말 넷씩.”',
-        body: `<div class="rule">· <em>배치</em>: 말 ${practice ? 2 : 4}개씩 번갈아 놓는다 (나 → 곰 → 곰 → 나 …)<br>· <em>내 차례</em>: 내 말 하나를 골라 상하좌우로 <em>최대 2칸</em> (꺾기 가능, 제자리 가능) → 그 칸의 <em>네 변 중 하나에 벽</em><br>· 모든 구역이 한 사람의 말만 있게 갈리면 끝. <em>내 말만 있는 구역의 칸 수</em>가 많은 쪽이 승리 (같으면 가장 큰 구역)</div>
+        body: `<div class="rule">· <em>배치</em>: 말 ${practice ? 2 : 4}개씩 번갈아 놓는다 (나 → 곰 → 곰 → 나 …)<br>· <em>내 차례</em>: 내 말 하나를 골라 상하좌우로 <em>최대 2칸</em> (꺾기 가능, 제자리 가능) → 그 칸의 <em>네 변 중 하나에 벽</em><br>· 모든 구역이 한 사람의 말만 있게 갈리면 끝. <em>내 말만 있는 구역의 칸 수</em>가 많은 쪽이 승리 (같으면 가장 큰 구역)${practice ? '' : '<br>· <em>지면 판돈을 잃는다</em> (라면 → 담배 → 몸)'}</div>
           ${practice ? '<div class="msg ok" id="coach" style="margin:6px 0"></div>' : ''}<div class="pzlab" id="wt" style="text-align:center"></div><canvas id="wg" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
         foot: practice ? '<button class="btn" id="pr">새 판</button><button class="btn" id="psk2">연습 건너뛰기</button>' : '<button class="btn" id="pr">새 판</button>',
       });
@@ -2810,7 +2851,7 @@ const Puzzles = {
           return true;
         }
         if (df > 0) { cv.style.pointerEvents = 'none'; pzDone(E, o, `${r.score[0]} 대 ${r.score[1]}. 곰이 한참 판을 내려다봤다. “……라면 세 개. 가져가.”`, res); }
-        else pzWrong(o, df === 0 ? '완전히 같은 땅. 곰: “한 판 더.”' : `${r.score[0]} 대 ${r.score[1]}. 곰: “아직 멀었다. 새 판.”`);
+        else pzWrong(o, df === 0 ? '완전히 같은 땅. 곰: “한 판 더.”' : `${r.score[0]} 대 ${r.score[1]}. 곰: “아직 멀었다. 새 판.”` + E.penalty());
         return true;
       };
       const aiStep = () => {
@@ -2959,7 +3000,7 @@ const Puzzles = {
       const o = pzPanel(E, {
         title: '숫자야구 · 변 교수',
         sub: '변 교수가 종이에 숫자 세 개를 적어 접었다. “1부터 9까지, 서로 다른 세 숫자요. 묻는 대로 아주 정직하게 답해 드리리다.”',
-        body: `<div class="rule">· 세 숫자를 불러 보면, 자리까지 맞으면 <em>스트라이크</em>, 숫자만 맞으면 <em>볼</em>.<br>· 질문은 <em>10번</em>. 답을 알면 <em>정답 선언</em> (틀리면 질문 2번이 사라진다)<br>· 선언하면 곰이 접힌 종이를 펼쳐 확인한다.</div>
+        body: `<div class="rule">· <em>지면 판돈을 잃는다</em> (라면 → 담배 → 몸)<br>· 세 숫자를 불러 보면, 자리까지 맞으면 <em>스트라이크</em>, 숫자만 맞으면 <em>볼</em>.<br>· 질문은 <em>10번</em>. 답을 알면 <em>정답 선언</em> (틀리면 질문 2번이 사라진다)<br>· 선언하면 곰이 접힌 종이를 펼쳐 확인한다.</div>
           <div class="numin">${g.map((v, i) => `<div class="wh"><button class="up" data-i="${i}">▲</button><span class="pd" id="g${i}">${v}</span><button class="dn" data-i="${i}">▼</button></div>`).join('')}</div>
           <div style="display:flex;gap:6px;margin-top:8px"><button class="btn primary" id="ask">물어본다</button><button class="btn" id="dec">정답 선언</button></div>
           <div class="pzlab" id="left" style="text-align:center"></div><div id="hs"></div>`,
@@ -2967,7 +3008,7 @@ const Puzzles = {
       pzHints(o, ['신고식을 떠올리자. 변 교수는 어떤 사람이었지?', '판정이 앞뒤가 안 맞는다면, 스트라이크와 볼 중 하나를 바꿔 말하고 있는 건 아닐까?', '변 교수가 말하는 “볼”은 스트라이크, “스트라이크”는 볼이다. 숫자 개수 자체는 정직하다.']);
       const upd = () => { g.forEach((v, i) => o.querySelector('#g' + i).textContent = v); o.querySelector('#left').textContent = `남은 질문 ${asks}번`; o.querySelector('#hs').innerHTML = hist.map(h => `<div class="says"><div><b>${h.q.join(' ')}</b>${h.a}</div></div>`).reverse().join(''); };
       o.querySelectorAll('.wh button').forEach(bt => bt.addEventListener('click', () => { const i = +bt.dataset.i; g[i] = ((g[i] - 1 + (bt.classList.contains('up') ? 1 : 8)) % 9) + 1; Sound.tap(); upd(); }));
-      const lose = () => { pzWrong(o, `질문이 바닥났다. 변 교수가 종이를 펼쳤다: <em>${secret.join(' ')}</em>. “한 판 더 하겠소?”`); newGame(); upd(); };
+      const lose = () => { pzWrong(o, `질문이 바닥났다. 변 교수가 종이를 펼쳤다: <em>${secret.join(' ')}</em>. “한 판 더 하겠소?”` + E.penalty()); newGame(); upd(); };
       o.querySelector('#ask').addEventListener('click', () => {
         if (new Set(g).size < 3) { pzMsg(o, '서로 다른 세 숫자여야 한다.'); return; }
         const [s, b] = judge(g);
@@ -3067,7 +3108,7 @@ const Puzzles = {
       const o = pzPanel(E, {
         title: '운동장 땅따먹기',
         sub: '운동장 동쪽 바닥에 분필로 찍은 점 25개. 칼치: “선 하나씩. 네 번째 선을 긋는 놈이 그 칸을 먹는다. 칸 많이 먹는 쪽이 한 달 동안 이 자리 주인.”',
-        body: `<div class="rule">· 번갈아 점과 점 사이에 선을 하나 긋는다<br>· 네 변을 완성하면 그 칸을 갖고, <em>한 번 더</em> 긋는다<br>· 16칸 중 <em>9칸 이상</em>을 먹으면 승리</div><div class="pzlab" id="dt" style="text-align:center"></div><canvas id="dc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
+        body: `<div class="rule">· 번갈아 점과 점 사이에 선을 하나 긋는다<br>· 네 변을 완성하면 그 칸을 갖고, <em>한 번 더</em> 긋는다<br>· 16칸 중 <em>9칸 이상</em>을 먹으면 승리<br>· <em>지면 판돈을 잃는다</em> (라면 → 담배 → 몸)</div><div class="pzlab" id="dt" style="text-align:center"></div><canvas id="dc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
         foot: '<button class="btn" id="pr">새 판</button>',
       });
       pzHints(o, ['세 번째 변을 긋는 순간 상대에게 그 칸을 내준다. 끝까지 버티는 쪽이 유리하다.', '안전한 선이 바닥나면, 줄줄이 이어진 칸(사슬)이 생긴다. 상대에게는 가장 짧은 사슬을 내주자.', '긴 사슬을 먹을 때 마지막 두 칸을 일부러 남겨 주면(희생), 다음 긴 사슬의 주도권을 가져올 수 있다.']);
@@ -3086,7 +3127,7 @@ const Puzzles = {
         if (edges().length) return false;
         done = true; draw(); const a = count(0), b = count(1);
         if (a > b) { cv.style.pointerEvents = 'none'; pzDone(E, o, `${a} 대 ${b}. 칼치 패거리가 침을 뱉고 돌아섰다. 운동장 동쪽은 곰의 자리로 남았다.`, res); }
-        else pzWrong(o, a === b ? '8 대 8. 칼치: “한 판 더.”' : `${a} 대 ${b}. 칼치가 웃었다. “다시 해 보든가.”`);
+        else pzWrong(o, a === b ? '8 대 8. 칼치: “한 판 더.”' : `${a} 대 ${b}. 칼치가 웃었다. “다시 해 보든가.”` + E.penalty());
         return true;
       };
       const aiTurn = () => { busy = true; draw(); setTimeout(() => { const e = aiMove(); const got = play(e, 1); (e[0] === 'h' ? H : V)[e[1]][e[2]] = 2; Sound.tap(); draw(); if (check()) { busy = false; return; } if (got) aiTurn(); else { turn = 0; busy = false; draw(); } }, 380); };
@@ -3151,7 +3192,7 @@ const Puzzles = {
       const o = pzPanel(E, {
         title: '칼치의 판',
         sub: '똘이가 귓속말했다. “형님은 뻥칠 때 코를 만져요. 근데… 두 판 연속 뻥을 치면, 다음 판엔 들킬까 봐 반대로 해요.”',
-        body: `<div class="rule">· 칼치가 담배를 걸면 <em>콜</em>(받는다) 또는 <em>폴드</em>(접는다)<br>· 세 판을 모두 제대로 읽어야 칼치가 입을 연다</div><div id="tb"></div>`,
+        body: `<div class="rule">· 칼치가 담배를 걸면 <em>콜</em>(받는다) 또는 <em>폴드</em>(접는다)<br>· 세 판을 모두 제대로 읽어야 칼치가 입을 연다<br>· <em>한 판 잘못 읽을 때마다 판돈을 잃는다</em> (라면 → 담배 → 몸)</div><div id="tb"></div>`,
         foot: '<button class="btn primary" id="call">콜</button><button class="btn" id="fold">폴드</button>',
       });
       pzHints(o, ['첫 판: 똘이 말대로 읽으면 된다.', '둘째 판: 버릇보다 카드를 보자. 에이스와 8 가운데 칼치가 가질 수 있는 카드가 남아 있나?', '셋째 판: 앞의 두 판에서 칼치는 몇 번 연속으로 블러핑했지? 그렇다면 지금 코를 만진 건…']);
@@ -3170,7 +3211,7 @@ const Puzzles = {
           if (hi < 2) { pzMsg(o, `칼치의 패: ${h.his_desc}. ${d === 'call' ? '받아서 이겼다.' : '접어서 잃지 않았다.'}`, 'ok'); hi++; setTimeout(() => draw(false), 1300); return; }
           pzDone(E, o, `칼치의 패: ${h.his_desc}. 접었다. 칼치가 카드를 덮으며 웃었다. “……너 뭐 하던 놈이냐.”`, res); return;
         }
-        pzWrong(o, `칼치의 패: ${h.his_desc}. ${d === 'call' ? '받았다가 졌다.' : '접었는데, 칼치가 빈손이었다.'} 칼치: “처음부터 다시.”`);
+        pzWrong(o, `칼치의 패: ${h.his_desc}. ${d === 'call' ? '받았다가 졌다.' : '접었는데, 칼치가 빈손이었다.'} 칼치: “처음부터 다시.”` + E.penalty());
         hi = 0; setTimeout(() => draw(false), 1600);
       };
       o.querySelector('#call').addEventListener('click', () => decide('call'));
@@ -3628,6 +3669,9 @@ Object.assign(STORY.scenes, {
     CAST(),
     N('수용자 카드가 손에 쥐어졌다.'),
     CLUE('card'),
+    S('jang', '영치품. 딸이 넣었다더라.'),
+    RES('ramen', 2, '서호가 넣어 준 영치품. 여기선 이게 돈이고, 목숨이다.'),
+    T('라면 두 개. 이게 내 밑천이다.'),
   ],
 
   /* 1막. 13방 */
@@ -3656,7 +3700,7 @@ Object.assign(STORY.scenes, {
     S('gom', '판이 다 갈라져서 각자 제 땅에 갇히면 끝이다. 땅 넓은 놈이 이긴다. 이기면 라면 준다.', 'smile'),
     S('gom', '처음이면 한 판 연습부터 하자. 말 둘씩만 가지고.'),
     PZ('wallgo', 'practice'),
-    S('gom', '규칙은 알겠지. 이제 진짜다.'),
+    S('gom', '규칙은 알겠지. 이제 진짜다. 지면 네 라면은 내 거다.', 'smile'),
     T('결국 면적 싸움이다. 경계선을 어디에 긋느냐.'),
     PZ('wallgo'),
     RES('ramen', 3, '곰의 라면. 여기서는 돈보다 귀하다.'),
@@ -3685,7 +3729,7 @@ Object.assign(STORY.scenes, {
     S('noh', '영치금 있으면 구매 신청. 없으면…', 'normal'),
     S('noh', '방 안에서 바꿔야지. 여기선 라면이 돈이고, 담배가 금이야.'),
     S('gom', '내 편지지는 비싸다.', 'smile'),
-    T('가진 건 라면 세 개, 담배 두 갑. 순서를 잘 짜야 한다.'),
+    T('있는 걸 다 털고 외상까지 끌어와야 한다. 라면 세 개, 담배 두 갑어치. 순서를 잘 짜야 한다.'),
     PZ('barter'),
     RES('ramen', -3, '볼펜과 편지지로 바꿨다.'),
     RES('cig', -2),
