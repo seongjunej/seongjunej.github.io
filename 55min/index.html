@@ -1435,8 +1435,9 @@ const Art = (() => {
         for (let y = 40; y < 140; y++) { const k = (y - 40) / 100; for (let x = (130 - k * 40) | 0; x < 190 + k * 40; x++) if ((1 - k) * 0.5 * 16 > BAYER[y & 3][x & 3]) p.mix(x, y, '#c85aa8', 0.18); }
         // 벽바둑판 (비누로 그린 격자)
         p.rect(30, 30, 64, 64, '#3a3444');
-        for (let i = 0; i <= 8; i++) { p.rect(34 + i * 7, 34, 1, 56, '#d8d4e0'); p.rect(34, 34 + i * 7, 56, 1, '#d8d4e0'); }
-        [[2, 3, 1], [3, 4, 0], [4, 4, 1], [5, 2, 0], [2, 6, 0]].forEach(([r, c, w]) => p.ellipse(34 + c * 7 + 0.5, 34 + r * 7 + 0.5, 2.6, 2.6, w ? '#e8e4f0' : '#141018'));
+        for (let i = 0; i <= 7; i++) { p.rect(34 + i * 8, 34, 1, 56, '#8a8498'); p.rect(34, 34 + i * 8, 56, 1, '#8a8498'); }
+        [[34, 50, 16, 2], [58, 42, 2, 16], [42, 66, 16, 2], [66, 66, 2, 16], [50, 74, 2, 16]].forEach(([x, y, w, h]) => p.rect(x, y, w, h, '#f4f0fa'));
+        p.ellipse(46, 62, 3, 3, '#3ee0d0'); p.ellipse(78, 46, 3, 3, '#ff4fa3');
         // 화장실 칸막이
         p.rect(262, 30, 58, 110, '#4a4458'); p.rect(262, 30, 58, 3, '#6a6478'); p.rect(270, 60, 16, 4, '#8a8498');
         // TV
@@ -2654,45 +2655,111 @@ const Puzzles = {
     });
   },
 
-  /* 벽바둑: 오목 묘수풀이 3문제 */
-  gomoku(E) {
-    const PROB = [
-      { t: '첫 판 · 한 수로 다섯을 만들어라', b: [[4, 2], [4, 3], [4, 5], [4, 6], [2, 2], [6, 6]], w: [[3, 3], [5, 4], [2, 5], [5, 6], [3, 6], [6, 2]], step: [{ ans: [[4, 4]] }], win: '다섯. 곰이 코웃음을 쳤다. “몸풀기다.”' },
-      { t: '둘째 판 · 곰의 필승 수를 막아라', b: [[6, 6], [2, 3], [3, 2], [6, 1], [1, 6]], w: [[2, 5], [3, 5], [4, 5], [5, 2], [5, 3], [5, 4]], step: [{ ans: [[5, 5]] }], fail: '곰이 (교차점)에 둔다. 세로 넷과 가로 넷이 동시에 생겼다. 하나밖에 못 막는다.', win: '두 줄이 만나는 한 점. 양쪽을 한 번에 끊었다.' },
-      { t: '셋째 판 · 두 수 안에 이겨라', b: [[3, 1], [3, 2], [3, 3], [1, 4], [2, 4]], w: [[3, 0], [6, 5], [6, 6], [6, 7], [5, 3], [1, 2]], step: [{ ans: [[3, 4]], reply: [3, 5] }, { ans: [[4, 4]] }], fail: '곰의 열린 삼을 막는 동안, 곰은 다음 수를 준비했다. 막기만 해서는 진다.', win: '가로 넷으로 막게 만들고, 세로로 열린 넷. 이제 막을 수 없다.' },
-    ];
-    const N = 9, CS = 34, M = 22, SZ = M * 2 + CS * (N - 1);
-    let pi = 0, si = 0, stones;
+  /* 벽바둑: 이동 후 벽 치기, 넓은 영역을 차지한 쪽이 승리 */
+  wallgo(E) {
+    const N = 7, D = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+    const CS = 44, M = 16, SZ = M * 2 + CS * N;
+    let H, V, me, ai, phase, turn, over;
+    const reset = () => {
+      H = Array.from({ length: N - 1 }, () => Array(N).fill(0));   // (r,c)-(r+1,c) 사이
+      V = Array.from({ length: N }, () => Array(N - 1).fill(0));   // (r,c)-(r,c+1) 사이
+      me = [5, 1]; ai = [1, 5]; phase = 'move'; turn = 'me'; over = false;
+    };
+    const inb = (r, c) => r >= 0 && c >= 0 && r < N && c < N;
+    const wallAt = (r, c, d, h = H, v = V) => {
+      if (d === 0) return r === 0 || h[r - 1][c]; if (d === 2) return r === N - 1 || h[r][c];
+      if (d === 3) return c === 0 || v[r][c - 1]; return c === N - 1 || v[r][c];
+    };
+    const setWall = (r, c, d, h = H, v = V) => { if (d === 0) h[r - 1][c] = 1; if (d === 2) h[r][c] = 1; if (d === 3) v[r][c - 1] = 1; if (d === 1) v[r][c] = 1; };
+    const step = (r, c, d, h, v) => (wallAt(r, c, d, h, v) ? null : [r + D[d][0], c + D[d][1]]);
+    const moves = (p, q, h = H, v = V) => {
+      const out = [[p[0], p[1]]], free = x => x && !(x[0] === q[0] && x[1] === q[1]);
+      for (let d = 0; d < 4; d++) { const a = step(p[0], p[1], d, h, v); if (!free(a)) continue; out.push(a); const b = step(a[0], a[1], d, h, v); if (free(b)) out.push(b); }
+      for (const [d1, d2] of [[0, 1], [1, 2], [2, 3], [3, 0]]) {
+        const t = [p[0] + D[d1][0] + D[d2][0], p[1] + D[d1][1] + D[d2][1]]; if (!inb(...t) || !free(t)) continue;
+        const a = step(p[0], p[1], d1, h, v), b = step(p[0], p[1], d2, h, v);
+        if ((free(a) && step(a[0], a[1], d2, h, v)) || (free(b) && step(b[0], b[1], d1, h, v))) out.push(t);
+      }
+      return out;
+    };
+    const dist = (p, h, v) => { const dd = Array.from({ length: N }, () => Array(N).fill(99)); dd[p[0]][p[1]] = 0; const q = [p]; while (q.length) { const [r, c] = q.shift(); for (let d = 0; d < 4; d++) { const n = step(r, c, d, h, v); if (n && dd[n[0]][n[1]] === 99) { dd[n[0]][n[1]] = dd[r][c] + 1; q.push(n); } } } return dd; };
+    const evaluate = (a, b, h, v) => {          // a 관점 점수
+      const da = dist(a, h, v), db = dist(b, h, v);
+      if (da[b[0]][b[1]] === 99) { let sa = 0, sb = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (da[r][c] < 99) sa++; if (db[r][c] < 99) sb++; } return { sep: true, sa, sb, v: (sa - sb) * 100 }; }
+      let s = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (da[r][c] < db[r][c]) s++; else if (db[r][c] < da[r][c]) s--; }
+      return { sep: false, v: s };
+    };
+    const clone = a => a.map(r => r.slice());
+    const aiTurn = () => {
+      let best = null;
+      for (const m of moves(ai, me)) for (let d = 0; d < 4; d++) {
+        if (wallAt(m[0], m[1], d)) continue;
+        const h = clone(H), v = clone(V); setWall(m[0], m[1], d, h, v);
+        const e = evaluate(m, me, h, v), sc = e.v + Math.random() * 0.6;
+        if (!best || sc > best.sc) best = { m, d, sc };
+      }
+      ai = best.m; setWall(ai[0], ai[1], best.d); Sound.tap();
+    };
     return new Promise(res => {
       const o = pzPanel(E, {
-        title: '벽바둑 · 곰의 문제',
-        sub: '벽에 비누로 그린 판. 검은 돌이 나, 흰 돌이 곰. 다섯 개를 먼저 일렬로 놓으면 이긴다.',
-        body: `<div class="rule" id="pt"></div><canvas id="gc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
+        title: '벽바둑 · 곰과의 한 판',
+        sub: '감방 바닥에 비누로 그린 판. 곰이 말했다. “말 하나씩. 움직이고, 벽 하나. 더 넓게 먹는 놈이 이긴다.”',
+        body: `<div class="rule">· 내 차례: 말을 <em>직선 최대 2칸</em> 또는 <em>대각선 1칸</em> 이동 (제자리도 가능)<br>· 이동한 칸의 <em>네 변 중 하나에 벽</em>을 친다<br>· 두 말이 벽에 막혀 서로 닿을 수 없게 되면 끝. <em>더 넓은 영역</em>을 가진 쪽이 이긴다</div>
+          <div class="pzlab" id="wt" style="text-align:center"></div><canvas id="wg" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
+        foot: '<button class="btn" id="pr">다시 두기</button>',
       });
-      pzHints(o, ['첫 판: 가로줄에 빈칸이 하나 있다.', '둘째 판: 곰의 세로 셋과 가로 셋이 동시에 노리는 한 점이 있다.', '셋째 판: 곰의 열린 삼을 막지 마라. 먼저 “넷”을 만들어 곰이 막게 하고, 그 돌로 다른 줄을 이어라.']);
-      const cv = o.querySelector('#gc'), x = cv.getContext('2d');
-      const load = () => { const P = PROB[pi]; stones = {}; P.b.forEach(([r, c]) => stones[r + ',' + c] = 'b'); P.w.forEach(([r, c]) => stones[r + ',' + c] = 'w'); si = 0; o.querySelector('#pt').innerHTML = `<em>${pi + 1} / 3</em> · ${P.t}`; draw(); };
+      pzHints(o, ['처음엔 판 가운데로 나와서 넓은 쪽을 먼저 차지하자.', '벽은 내 쪽을 감싸는 게 아니라, 곰이 내 영역으로 들어오는 길목에 친다.', '곰과 나 사이를 한 줄로 가르는 “경계선”을 머릿속에 그리고, 그 선을 내 쪽에 유리하게 밀어붙이자. 화면 위 예상 영역 숫자를 보자.']);
+      const cv = o.querySelector('#wg'), x = cv.getContext('2d'), wt = o.querySelector('#wt');
+      const cellXY = (r, c) => [M + c * CS, M + r * CS];
       const draw = () => {
-        x.fillStyle = '#3a3444'; x.fillRect(0, 0, SZ, SZ);
-        for (let i = 0; i < 300; i++) { x.fillStyle = i % 2 ? '#342e3e' : '#40394c'; x.fillRect((i * 53) % SZ, (i * 97) % SZ, 3, 2); }
-        x.strokeStyle = '#d8d4e0'; x.lineWidth = 2;
-        for (let i = 0; i < N; i++) { x.beginPath(); x.moveTo(M, M + i * CS); x.lineTo(M + (N - 1) * CS, M + i * CS); x.stroke(); x.beginPath(); x.moveTo(M + i * CS, M); x.lineTo(M + i * CS, M + (N - 1) * CS); x.stroke(); }
-        Object.entries(stones).forEach(([k, v]) => { const [r, c] = k.split(',').map(Number); const cx = M + c * CS, cy = M + r * CS; x.fillStyle = v === 'b' ? '#141018' : '#ece8f4'; x.beginPath(); x.arc(cx, cy, CS * 0.4, 0, Math.PI * 2); x.fill(); x.fillStyle = v === 'b' ? '#4a4458' : '#ffffff'; x.fillRect(cx - 5, cy - 6, 4, 3); });
-      };
-      const tryMove = (r, c) => {
-        const P = PROB[pi], S = P.step[si];
-        if (stones[r + ',' + c]) return;
-        stones[r + ',' + c] = 'b'; Sound.tap(); draw();
-        if (S.ans.some(([a, b]) => a === r && b === c)) {
-          if (S.reply) { stones[S.reply.join(',')] = 'w'; draw(); pzMsg(o, '곰이 곧바로 막았다. 다음 수.'); si++; return; }
-          if (pi < 2) { Sound.clue(); pzMsg(o, P.win, 'ok'); pi++; setTimeout(load, 1200); return; }
-          cv.style.pointerEvents = 'none'; pzDone(E, o, P.win + '<br>곰: “……라면 세 개. 가져가.”', res); return;
+        x.fillStyle = '#2e2838'; x.fillRect(0, 0, SZ, SZ);
+        const dm = dist(me, H, V), da = dist(ai, H, V);
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+          const [px, py] = cellXY(r, c);
+          x.fillStyle = dm[r][c] < da[r][c] ? 'rgba(62,224,208,.16)' : da[r][c] < dm[r][c] ? 'rgba(255,79,163,.16)' : 'rgba(0,0,0,0)';
+          x.fillRect(px + 1, py + 1, CS - 2, CS - 2);
+          x.strokeStyle = 'rgba(216,212,224,.35)'; x.lineWidth = 1; x.strokeRect(px + 0.5, py + 0.5, CS, CS);
         }
-        pzWrong(o, P.fail || '그 자리는 아니다.'); setTimeout(load, 1400);
+        if (turn === 'me' && phase === 'move' && !over) moves(me, ai).forEach(([r, c]) => { const [px, py] = cellXY(r, c); x.fillStyle = 'rgba(255,209,102,.28)'; x.fillRect(px + 6, py + 6, CS - 12, CS - 12); });
+        x.fillStyle = '#f4f0fa';
+        for (let r = 0; r < N - 1; r++) for (let c = 0; c < N; c++) if (H[r][c]) { const [px, py] = cellXY(r + 1, c); x.fillRect(px - 2, py - 3, CS + 4, 6); }
+        for (let r = 0; r < N; r++) for (let c = 0; c < N - 1; c++) if (V[r][c]) { const [px, py] = cellXY(r, c + 1); x.fillRect(px - 3, py - 2, 6, CS + 4); }
+        x.strokeStyle = '#f4f0fa'; x.lineWidth = 4; x.strokeRect(M, M, CS * N, CS * N);
+        if (turn === 'me' && phase === 'wall' && !over) for (let d = 0; d < 4; d++) if (!wallAt(me[0], me[1], d)) {
+          const [px, py] = cellXY(me[0], me[1]); x.fillStyle = 'rgba(255,209,102,.75)';
+          if (d === 0) x.fillRect(px + 4, py - 3, CS - 8, 6); if (d === 2) x.fillRect(px + 4, py + CS - 3, CS - 8, 6);
+          if (d === 3) x.fillRect(px - 3, py + 4, 6, CS - 8); if (d === 1) x.fillRect(px + CS - 3, py + 4, 6, CS - 8);
+        }
+        [[me, '#3ee0d0', '도'], [ai, '#ff4fa3', '곰']].forEach(([p, col, t]) => { const [px, py] = cellXY(p[0], p[1]); x.fillStyle = '#000'; x.beginPath(); x.arc(px + CS / 2 + 2, py + CS / 2 + 2, CS * 0.34, 0, 7); x.fill(); x.fillStyle = col; x.beginPath(); x.arc(px + CS / 2, py + CS / 2, CS * 0.34, 0, 7); x.fill(); x.fillStyle = '#120a18'; x.font = 'bold 13px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, px + CS / 2, py + CS / 2 + 1); });
+        let a = 0, b = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (dm[r][c] < da[r][c]) a++; else if (da[r][c] < dm[r][c]) b++; }
+        wt.innerHTML = over ? '' : `${turn === 'me' ? (phase === 'move' ? '<em>내 차례 · 이동</em>' : '<em>내 차례 · 벽 치기</em>') : '곰의 차례…'} &nbsp; 예상 영역 <span style="color:#3ee0d0">나 ${a}</span> : <span style="color:#ff4fa3">곰 ${b}</span>`;
       };
-      canvasTap(cv, (px, py) => { const c = Math.round((px - M) / CS), r = Math.round((py - M) / CS); if (r < 0 || c < 0 || r >= N || c >= N) return; tryMove(r, c); });
-      window.__solve = () => { pi = 2; load(); tryMove(3, 4); tryMove(4, 4); };
-      load();
+      const finish = () => {
+        const e = evaluate(me, ai, H, V); if (!e.sep) return false;
+        over = true; draw();
+        wt.innerHTML = `최종 영역 <span style="color:#3ee0d0">나 ${e.sa}</span> : <span style="color:#ff4fa3">곰 ${e.sb}</span>`;
+        if (e.sa > e.sb) { cv.style.pointerEvents = 'none'; pzDone(E, o, `${e.sa} 대 ${e.sb}. 곰이 한참 판을 내려다봤다. “……라면 세 개. 가져가.”`, res); }
+        else pzWrong(o, e.sa === e.sb ? `${e.sa} 대 ${e.sb}, 무승부. 곰: “한 판 더.”` : `${e.sa} 대 ${e.sb}. 곰: “아직 멀었다. 다시.”`);
+        return true;
+      };
+      canvasTap(cv, (px, py) => {
+        if (turn !== 'me' || over) return;
+        const fc = (px - M) / CS, fr = (py - M) / CS, r = Math.floor(fr), c = Math.floor(fc);
+        if (phase === 'move') {
+          if (!moves(me, ai).some(([a, b]) => a === r && b === c)) return;
+          me = [r, c]; phase = 'wall'; Sound.tap(); draw(); return;
+        }
+        if (r !== me[0] || c !== me[1]) return;
+        const ox = fc - c, oy = fr - r, ds = [oy, 1 - ox, 1 - oy, ox];
+        const order = [0, 1, 2, 3].filter(d => !wallAt(r, c, d)).sort((a, b) => ds[a] - ds[b]);
+        if (!order.length) return;
+        setWall(r, c, order[0]); Sound.tap(); phase = 'move'; turn = 'ai'; draw();
+        if (finish()) return;
+        setTimeout(() => { aiTurn(); turn = 'me'; draw(); finish(); }, 450);
+      });
+      o.querySelector('#pr').addEventListener('click', () => { reset(); pzMsg(o, ''); draw(); });
+      window.__solve = () => { reset(); for (let c = 0; c < N; c++) H[1][c] = 1; me = [4, 3]; ai = [0, 3]; turn = 'me'; finish(); };
+      reset(); draw();
     });
   },
 
@@ -3217,10 +3284,12 @@ Object.assign(STORY.scenes, {
     S('gom', '변 교수 말 믿었으면 너 오늘 화장실 냄새 맡으면서 잤어.'),
     S('byun', '나는 거짓말을 한 적이 없소.', 'smile'),
     S('ttori', '……방금 또 했다.'),
-    S('gom', '너 머리 좀 쓰네. 바둑 둘 줄 아냐.'),
-    S('doyun', '오목이라면.'),
-    S('gom', '벽에 판 그려 놨다. 내 문제 세 개 풀면 라면 준다.'),
-    PZ('gomoku'),
+    S('gom', '너 머리 좀 쓰네. 벽바둑 둘 줄 아냐.'),
+    S('doyun', '처음 듣습니다.'),
+    S('gom', '여기서 제일 오래된 놀이다. 바닥에 칸 그리고, 말 하나씩. 움직이고 벽 하나 치고.'),
+    S('gom', '벽에 갇혀서 서로 못 가게 되면 끝이다. 땅 넓은 놈이 이긴다. 이기면 라면 준다.', 'smile'),
+    T('결국 면적 싸움이다. 경계선을 어디에 긋느냐.'),
+    PZ('wallgo'),
     RES('ramen', 3, '곰의 라면. 여기서는 돈보다 귀하다.'),
     BG('cell', '서울동부구치소 13방 · 오후 11:00', {}, true),
     N('소등. 어둠 속에서 곰이 낮게 물었다.'),
