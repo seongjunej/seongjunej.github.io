@@ -2913,6 +2913,92 @@ const Puzzles = {
       window.__solve = () => { pick = [...ANS].map((ch, i) => ({ k: 'x' + i, ch })); draw(); check(); };
     });
   },
+
+  /* 숫자야구 vs 변 교수 (스트라이크와 볼을 바꿔 말한다) */
+  baseball(E) {
+    let secret, asks, hist, g = [1, 2, 3];
+    const newGame = () => { const d = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5); secret = d.slice(0, 3); asks = 10; hist = []; };
+    const judge = (a) => { let s = 0, b = 0; a.forEach((v, i) => { if (v === secret[i]) s++; else if (secret.includes(v)) b++; }); return [s, b]; };
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '숫자야구 · 변 교수',
+        sub: '변 교수가 종이에 숫자 세 개를 적어 접었다. “1부터 9까지, 서로 다른 세 숫자요. 묻는 대로 아주 정직하게 답해 드리리다.”',
+        body: `<div class="rule">· 세 숫자를 불러 보면, 자리까지 맞으면 <em>스트라이크</em>, 숫자만 맞으면 <em>볼</em>.<br>· 질문은 <em>10번</em>. 답을 알면 <em>정답 선언</em> (틀리면 질문 2번이 사라진다)<br>· 선언하면 곰이 접힌 종이를 펼쳐 확인한다.</div>
+          <div class="numin">${g.map((v, i) => `<div class="wh"><button class="up" data-i="${i}">▲</button><span class="pd" id="g${i}">${v}</span><button class="dn" data-i="${i}">▼</button></div>`).join('')}</div>
+          <div style="display:flex;gap:6px;margin-top:8px"><button class="btn primary" id="ask">물어본다</button><button class="btn" id="dec">정답 선언</button></div>
+          <div class="pzlab" id="left" style="text-align:center"></div><div id="hs"></div>`,
+      });
+      pzHints(o, ['신고식을 떠올리자. 변 교수는 어떤 사람이었지?', '판정이 앞뒤가 안 맞는다면, 스트라이크와 볼 중 하나를 바꿔 말하고 있는 건 아닐까?', '변 교수가 말하는 “볼”은 스트라이크, “스트라이크”는 볼이다. 숫자 개수 자체는 정직하다.']);
+      const upd = () => { g.forEach((v, i) => o.querySelector('#g' + i).textContent = v); o.querySelector('#left').textContent = `남은 질문 ${asks}번`; o.querySelector('#hs').innerHTML = hist.map(h => `<div class="says"><div><b>${h.q.join(' ')}</b>${h.a}</div></div>`).reverse().join(''); };
+      o.querySelectorAll('.wh button').forEach(bt => bt.addEventListener('click', () => { const i = +bt.dataset.i; g[i] = ((g[i] - 1 + (bt.classList.contains('up') ? 1 : 8)) % 9) + 1; Sound.tap(); upd(); }));
+      const lose = () => { pzWrong(o, `질문이 바닥났다. 변 교수가 종이를 펼쳤다: <em>${secret.join(' ')}</em>. “한 판 더 하겠소?”`); newGame(); upd(); };
+      o.querySelector('#ask').addEventListener('click', () => {
+        if (new Set(g).size < 3) { pzMsg(o, '서로 다른 세 숫자여야 한다.'); return; }
+        const [s, b] = judge(g);
+        hist.push({ q: g.slice(), a: s === 3 ? '변 교수: “3볼이오.”' : `변 교수: “${b}스트라이크 ${s}볼이오.”` });   // 바꿔 말한다
+        asks--; Sound.tap(); upd(); pzMsg(o, '');
+        if (asks <= 0) lose();
+      });
+      const declare = (v) => {
+        if (v.join() === secret.join()) { pzDone(E, o, `곰이 종이를 펼쳤다. <em>${secret.join(' ')}</em>. 변 교수가 처음으로 말을 잃었다. 곰: “담배 두 갑, 신입 거다.”`, res); return; }
+        asks -= 2; pzWrong(o, `곰이 종이를 펼쳤다. 아니다. (남은 질문 ${Math.max(asks, 0)}번)`); upd(); if (asks <= 0) lose();
+      };
+      o.querySelector('#dec').addEventListener('click', () => { if (new Set(g).size < 3) { pzMsg(o, '서로 다른 세 숫자여야 한다.'); return; } declare(g.slice()); });
+      window.__solve = () => declare(secret.slice());
+      newGame(); upd();
+    });
+  },
+
+  /* 감방 물물교환: 볼펜과 편지지 구하기 */
+  barter(E) {
+    const K = [['ramen', '라면'], ['cig', '담배'], ['coffee', '믹스커피'], ['choco', '초코파이'], ['pen', '볼펜'], ['paper', '편지지']];
+    const T = [
+      { who: 'noh', give: { ramen: 1 }, get: { coffee: 2 } },
+      { who: 'ttori', give: { coffee: 3 }, get: { choco: 2 } },
+      { who: 'byun', give: { choco: 3 }, get: { pen: 1 } },
+      { who: 'gom', give: { coffee: 2, cig: 1 }, get: { paper: 1 } },
+      { who: 'ttori', give: { choco: 1 }, get: { coffee: 1 } },
+      { who: 'noh', give: { cig: 1 }, get: { ramen: 1 } },
+    ];
+    const START = { ramen: 3, cig: 2, coffee: 0, choco: 0, pen: 0, paper: 0 };
+    let inv, hist;
+    const nm = k => K.find(x => x[0] === k)[1];
+    const fmt = o => Object.entries(o).map(([k, v]) => `${nm(k)} ${v}`).join(' + ');
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '감방 경제 · 볼펜과 편지지',
+        sub: '영치금이 없으면 구매 신청도 못 한다. 서호에게 답장을 쓰려면 볼펜과 편지지를 방 안에서 구해야 한다.',
+        body: `<div class="rule">· 가진 것: <em>라면 3, 담배 2</em> · 목표: <em>볼펜 1 + 편지지 1</em><br>· 거래는 몇 번이든 할 수 있다. 단, 한 번 넘긴 물건은 돌려받을 수 없다.</div>
+          <div class="chips" id="iv" style="margin:8px 0"></div><div class="claims" id="tr"></div>`,
+        foot: '<button class="btn" id="un">한 번 무르기</button><button class="btn" id="pr">처음부터</button>',
+      });
+      pzHints(o, ['편지지에는 커피 2와 담배 1이 든다. 담배를 아무 데나 쓰면 안 된다.', '볼펜에는 초코파이 3이 들고, 초코파이는 커피 3으로 2개씩 나온다. 커피가 꽤 많이 필요하다.', '라면을 전부 커피로 바꾼 뒤 볼펜부터 만들고, 모자란 커피는 담배 1개를 라면으로 바꿔서 채운다.']);
+      const iv = o.querySelector('#iv'), tr = o.querySelector('#tr');
+      const can = t => Object.entries(t.give).every(([k, v]) => inv[k] >= v);
+      const draw = () => {
+        iv.innerHTML = K.map(([k, n]) => `<div class="chip" style="padding:3px 8px;${k === 'pen' || k === 'paper' ? 'border-color:#ffd166' : ''}">${n} <b style="color:var(--gold);margin-left:4px">${inv[k]}</b></div>`).join('');
+        tr.innerHTML = '';
+        T.forEach((t, i) => {
+          const d = document.createElement('div'); d.className = 'claim says'; d.style.opacity = can(t) ? 1 : 0.4;
+          d.append(portraitCanvas(CHARS[t.who].p));
+          d.insertAdjacentHTML('beforeend', `<div><b>${CHARS[t.who].short || CHARS[t.who].name}</b>${fmt(t.give)} → <em style="color:var(--gold);font-style:normal">${fmt(t.get)}</em></div>`);
+          d.addEventListener('click', () => trade(i)); tr.append(d);
+        });
+        const stuck = !T.some(can) && !(inv.pen && inv.paper);
+        if (stuck) pzMsg(o, '더 이상 할 수 있는 거래가 없다. 무르거나 처음부터 다시 하자.', 'bad');
+      };
+      const trade = (i) => {
+        const t = T[i]; if (!can(t)) { Sound.bad(); return; }
+        hist.push({ ...inv }); Object.entries(t.give).forEach(([k, v]) => inv[k] -= v); Object.entries(t.get).forEach(([k, v]) => inv[k] += v);
+        Sound.tap(); pzMsg(o, ''); draw();
+        if (inv.pen >= 1 && inv.paper >= 1) { tr.querySelectorAll('.claim').forEach(x => x.style.pointerEvents = 'none'); pzDone(E, o, `볼펜 한 자루와 편지지 한 장. ${hist.length}번의 거래 끝에 손에 쥐었다.`, res); }
+      };
+      o.querySelector('#un').addEventListener('click', () => { if (hist.length) { inv = hist.pop(); pzMsg(o, ''); draw(); } });
+      o.querySelector('#pr').addEventListener('click', () => { inv = { ...START }; hist = []; pzMsg(o, ''); draw(); });
+      window.__solve = () => { inv = { ...START }; hist = []; [0, 0, 0, 1, 1, 2, 5, 0].forEach(i => trade(i)); trade(3); };
+      inv = { ...START }; hist = []; draw();
+    });
+  },
 };
 
 </script>
@@ -3298,7 +3384,7 @@ STORY.ch2Start = {
   clues: ['report', 'lie', 'imo', 'rain', 'sms', 'distance', 'shoes', 'doorlock', 'suit', 'perfume', 'gap', 'car'],
   flags: { prison: true },
 };
-STORY.order.push('c2_bus', 'c2_cell', 'c2_court', 'c2_visit', 'c2_yard', 'c2_end');
+STORY.order.push('c2_bus', 'c2_cell', 'c2_court', 'c2_cell2', 'c2_visit', 'c2_yard', 'c2_end');
 
 Object.assign(STORY.scenes, {
   /* 1막. 호송버스 */
@@ -3353,6 +3439,13 @@ Object.assign(STORY.scenes, {
     T('결국 면적 싸움이다. 경계선을 어디에 긋느냐.'),
     PZ('wallgo'),
     RES('ramen', 3, '곰의 라면. 여기서는 돈보다 귀하다.'),
+    S('byun', '신입, 머리가 좀 돌아가는 모양이오. 숫자야구 아시오?', 'smile'),
+    S('byun', '내가 숫자 세 개를 적어 두겠소. 묻는 대로 아주 정직하게 답해 드리리다.', 'smile'),
+    S('ttori', '……형님, 저 양반이랑 내기해서 이긴 사람 없어요.'),
+    S('gom', '판은 내가 본다. 종이는 내가 들고 있지.'),
+    PZ('baseball'),
+    RES('cig', 2, '변 교수의 담배. 곰이 대신 받아 건넸다.'),
+    S('byun', '……운이 좋았소.', 'angry'),
     BG('cell', '서울동부구치소 13방 · 오후 11:00', {}, true),
     N('소등. 어둠 속에서 곰이 낮게 물었다.'),
     S('gom', '누굴 죽였다는 거냐.'),
@@ -3364,6 +3457,23 @@ Object.assign(STORY.scenes, {
   ],
 
   /* 2막. 첫 공판 */
+  c2_cell2: [
+    BG('cell', '서울동부구치소 13방 · 12월 14일 오후 8:00'), CAST('noh', 'gom'),
+    N('공판에서 돌아온 밤. 서호에게 답장을 쓰고 싶었다.'),
+    S('doyun', '볼펜하고 편지지는 어떻게 구합니까.'),
+    S('noh', '영치금 있으면 구매 신청. 없으면…', 'normal'),
+    S('noh', '방 안에서 바꿔야지. 여기선 라면이 돈이고, 담배가 금이야.'),
+    S('gom', '내 편지지는 비싸다.', 'smile'),
+    T('가진 건 라면 세 개, 담배 두 갑. 순서를 잘 짜야 한다.'),
+    PZ('barter'),
+    RES('ramen', -3, '볼펜과 편지지로 바꿨다.'),
+    RES('cig', -2),
+    CAST(),
+    N('밤새 편지를 썼다. 검열관이 읽을 걸 알기에, 안부만 적었다.'),
+    T('서호야. 아빠는 괜찮아. 밥 잘 먹고, 엄마 물건은 함부로 버리지 말고.'),
+    T('……서호라면, 그 말뜻을 알아들을 거다.'),
+  ],
+
   c2_court: [
     JOB('첫 공판', ['검사의 첫 번째 증거를 무너뜨려라', '목표: CCTV 속 남자']),
     BG('court', '서울동부지방법원 제3형사부 · 12월 14일 오전 10:00'), CAST('judge', 'dogeom', 'namgung'),
@@ -3448,7 +3558,7 @@ Object.assign(STORY.scenes, {
   ],
 
   c2_end: [
-    { t: 'chend', title: '제2장 「재판」 1~3막', sub: '여기까지가 공통 구간입니다.', puzzles: 4, next: '다음 ― *4막 · 선택의 순간*\n곰인가, 칼치인가. 선택에 따라 다른 이야기와 다른 퍼즐이 펼쳐집니다.\n\n(준비 중)', go: '타이틀로' },
+    { t: 'chend', title: '제2장 「재판」 1~3막', sub: '여기까지가 공통 구간입니다.', puzzles: 6, next: '다음 ― *4막 · 선택의 순간*\n곰인가, 칼치인가. 선택에 따라 다른 이야기와 다른 퍼즐이 펼쳐집니다.\n\n(준비 중)', go: '타이틀로' },
     { t: 'totitle' },
   ],
 });
