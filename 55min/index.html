@@ -1941,7 +1941,7 @@ const Engine = {
       case 'fx': await this.fx(cmd.kind); break;
       case 'wait': await sleep(cmd.ms); break;
       case 'clear': this.clearLine(); break;
-      case 'puzzle': this.clearLine(); { const r = await Puzzles[cmd.id](this, cmd); const k = this.st.theme === 'ch2' ? 'solved2' : 'solved'; if (r !== 'skip') this.st.flags[k] = (this.st.flags[k] || 0) + 1; } break;
+      case 'puzzle': this.clearLine(); { const r = await Puzzles[cmd.id](this, cmd); const k = this.st.theme === 'ch2' ? 'solved2' : 'solved'; if (r === 'ok') this.st.flags[k] = (this.st.flags[k] || 0) + 1; } break;
       case 'theme': this.setTheme(cmd.name); break;
       case 'res': await this.addRes(cmd.k, cmd.d, cmd.why); break;
       case 'intro': await this.introCard(cmd); break;
@@ -2731,19 +2731,22 @@ const Puzzles = {
   },
 
   /* 벽바둑 (2인 · 7x7 · 말 4개씩): 배치 → 이동(최대 2칸) + 벽 1개 → 구역이 모두 갈리면 넓은 쪽 승 */
-  wallgo(E) {
+  wallgo(E, cmd) {
+    const practice = !!(cmd && cmd.data === 'practice');
     const N = WG.N, CS = 44, M = 16, SZ = M * 2 + CS * N;
-    const ORDER = [0, 1, 1, 0, 0, 1, 1, 0];       // 배치 순서 (나=0, 곰=1)
+    const ORDER = practice ? [0, 1, 1, 0] : [0, 1, 1, 0, 0, 1, 1, 0];       // 배치 순서 (나=0, 곰=1)
+    let coached = {};
     let s, phase, placeIdx, sel, dest, busy, over;
     const reset = () => { s = WG.newState(); phase = 'place'; placeIdx = 0; sel = -1; dest = null; busy = false; over = false; };
     return new Promise(res => {
       const o = pzPanel(E, {
-        title: '벽바둑 · 곰과의 한 판',
-        sub: '감방 바닥에 비누로 그린 7×7 판. 곰이 말했다. “말 넷씩. 움직이고, 벽 하나. 땅 넓은 놈이 이긴다.”',
-        body: `<div class="rule">· <em>배치</em>: 말 4개씩 번갈아 놓는다 (나 → 곰 → 곰 → 나 …)<br>· <em>내 차례</em>: 내 말 하나를 골라 상하좌우로 <em>최대 2칸</em> (꺾기 가능, 제자리 가능) → 그 칸의 <em>네 변 중 하나에 벽</em><br>· 모든 구역이 한 사람의 말만 있게 갈리면 끝. <em>내 말만 있는 구역의 칸 수</em>가 많은 쪽이 승리 (같으면 가장 큰 구역)</div>
-          <div class="pzlab" id="wt" style="text-align:center"></div><canvas id="wg" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
-        foot: '<button class="btn" id="pr">새 판</button>',
+        title: practice ? '벽바둑 · 연습 한 판' : '벽바둑 · 곰과의 한 판',
+        sub: practice ? '곰: “처음이니까 말 둘씩만. 나도 대충 둔다. 규칙만 익혀.”' : '감방 바닥에 비누로 그린 7×7 판. 곰이 말했다. “이번엔 진짜다. 말 넷씩.”',
+        body: `<div class="rule">· <em>배치</em>: 말 ${practice ? 2 : 4}개씩 번갈아 놓는다 (나 → 곰 → 곰 → 나 …)<br>· <em>내 차례</em>: 내 말 하나를 골라 상하좌우로 <em>최대 2칸</em> (꺾기 가능, 제자리 가능) → 그 칸의 <em>네 변 중 하나에 벽</em><br>· 모든 구역이 한 사람의 말만 있게 갈리면 끝. <em>내 말만 있는 구역의 칸 수</em>가 많은 쪽이 승리 (같으면 가장 큰 구역)</div>
+          ${practice ? '<div class="msg ok" id="coach" style="margin:6px 0"></div>' : ''}<div class="pzlab" id="wt" style="text-align:center"></div><canvas id="wg" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
+        foot: practice ? '<button class="btn" id="pr">새 판</button><button class="btn" id="psk2">연습 건너뛰기</button>' : '<button class="btn" id="pr">새 판</button>',
       });
+      if (practice) o.querySelector('#psk2').addEventListener('click', () => { window.__solve = null; E.closeOverlay(); res('practice'); });
       pzHints(o, ['배치가 절반이다. 말을 너무 붙이지 말고, 판을 넓게 나눠 가질 수 있는 자리에 흩어 놓자.', '벽은 내 구역을 감싸기보다 곰이 들어오는 길목에 친다. 2칸짜리 통로 하나만 막아도 큰 땅이 내 것이 된다.', '확정된 구역(진하게 칠해진 곳)은 더 지킬 필요가 없다. 아직 다투는 곳에 있는 말을 움직이자.']);
       const cv = o.querySelector('#wg'), x = cv.getContext('2d'), wt = o.querySelector('#wt');
       const XY = (r, c) => [M + c * CS, M + r * CS];
@@ -2771,7 +2774,10 @@ const Puzzles = {
           if (d === 0) x.fillRect(px + 4, py - 3, CS - 8, 6); if (d === 2) x.fillRect(px + 4, py + CS - 3, CS - 8, 6);
           if (d === 3) x.fillRect(px - 3, py + 4, 6, CS - 8); if (d === 1) x.fillRect(px + CS - 3, py + 4, 6, CS - 8);
         }
-        [[0, '#3ee0d0'], [1, '#ff4fa3']].forEach(([w, col]) => s.P[w].forEach((p, i) => {
+        [[0, '#3ee0d0'], [1, '#ff4fa3']].forEach(([w, col]) => s.P[w].forEach((p0, i) => {
+          const moving = w === 0 && i === sel && phase === 'wall' && dest;
+          if (moving) { const [ox, oy] = XY(p0[0], p0[1]); x.strokeStyle = 'rgba(62,224,208,.5)'; x.setLineDash([3, 3]); x.lineWidth = 2; x.beginPath(); x.arc(ox + CS / 2, oy + CS / 2, CS * 0.3, 0, 7); x.stroke(); x.setLineDash([]); }
+          const p = moving ? dest : p0;
           const [px, py] = XY(p[0], p[1]), cx = px + CS / 2, cy = py + CS / 2;
           x.fillStyle = '#000'; x.beginPath(); x.arc(cx + 2, cy + 2, CS * 0.32, 0, 7); x.fill();
           x.fillStyle = col; x.beginPath(); x.arc(cx, cy, CS * 0.32, 0, 7); x.fill();
@@ -2779,6 +2785,16 @@ const Puzzles = {
           x.fillStyle = '#120a18'; x.font = 'bold 12px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(w ? '곰' : '도', cx, cy + 1);
         }));
         const turnTxt = over ? '' : phase === 'place' ? (ORDER[placeIdx] === 0 ? '<em>말을 놓을 칸을 고르자</em>' : '곰이 말을 놓는 중…') : busy ? '곰의 차례…' : phase === 'select' ? '<em>움직일 내 말을 고르자</em>' : phase === 'move' ? '<em>갈 칸을 고르자 (말을 다시 누르면 제자리)</em>' : '<em>벽을 칠 변을 고르자</em>';
+        if (practice && !over) {
+          const owned = R.some(g => g.own.size === 1 && [...g.own][0] === 0);
+          let tip = phase === 'place' ? '<b>① 배치</b> · 노란 칸 아무 데나 눌러 내 말(청록)을 놓자. 곰과 번갈아 2개씩 놓는다.'
+            : phase === 'select' ? '<b>② 이동</b> · 움직일 내 말을 누르자. 한 번에 말 하나만 움직인다.'
+            : phase === 'move' ? '<b>② 이동</b> · 노란 칸이 갈 수 있는 곳이다. 상하좌우로 최대 2칸, 꺾어도 되고, 같은 말을 다시 누르면 제자리.'
+            : '<b>③ 벽</b> · 말이 선 칸의 노란 변 중 하나를 누르자. 곰이 내 쪽으로 들어오는 길을 막는 변이 좋다.';
+          if (owned && phase === 'select') { tip = '<b>④ 확정 영역</b> · 진하게 칠해진 칸은 이제 <em>내 땅</em>이다. 벽으로 막혀 곰이 들어올 수 없다. 이제 다른 말로 땅을 더 넓히자.'; coached.owned = true; }
+          else if (coached.owned && phase === 'select') tip = '<b>⑤ 마무리</b> · 모든 구역이 한 사람 말만 있게 갈리면 끝. 확정 영역이 더 넓은 쪽이 이긴다.';
+          o.querySelector('#coach').innerHTML = tip;
+        }
         wt.innerHTML = `${turnTxt} &nbsp; 확정 영역 <span style="color:#3ee0d0">나 ${r.score[0]}</span> : <span style="color:#ff4fa3">곰 ${r.score[1]}</span>`;
       };
       const finish = () => {
@@ -2786,6 +2802,13 @@ const Puzzles = {
         over = true; busy = false; draw();
         const df = r.score[0] - r.score[1] || r.big[0] - r.big[1];
         wt.innerHTML = `최종 <span style="color:#3ee0d0">나 ${r.score[0]}</span> : <span style="color:#ff4fa3">곰 ${r.score[1]}</span>`;
+        if (practice) {
+          window.__solve = null; cv.style.pointerEvents = 'none';
+          o.querySelector('#coach').innerHTML = `연습 끝 · ${df > 0 ? '이겼다.' : df === 0 ? '비겼다.' : '졌다.'} 실전에서는 <em>말 4개씩</em>, 곰도 제대로 둔다. 배치할 때 판을 넓게 나눠 갖는 게 핵심이다.`;
+          const f = o.querySelector('.foot'); f.innerHTML = '<button class="btn primary" id="pc">실전으로</button>';
+          f.querySelector('#pc').addEventListener('click', () => { E.closeOverlay(); res('practice'); });
+          return true;
+        }
         if (df > 0) { cv.style.pointerEvents = 'none'; pzDone(E, o, `${r.score[0]} 대 ${r.score[1]}. 곰이 한참 판을 내려다봤다. “……라면 세 개. 가져가.”`, res); }
         else pzWrong(o, df === 0 ? '완전히 같은 땅. 곰: “한 판 더.”' : `${r.score[0]} 대 ${r.score[1]}. 곰: “아직 멀었다. 새 판.”`);
         return true;
@@ -2794,12 +2817,13 @@ const Puzzles = {
         busy = true; draw();
         setTimeout(() => {
           if (phase === 'place') {
-            s.P[1].push(WG.bestPlace(s, 1)); placeIdx++; Sound.tap();
+            if (practice) { const free = []; for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (WG.occ(s, a, b) < 0) free.push([a, b]); s.P[1].push(free[(Math.random() * free.length) | 0]); } else s.P[1].push(WG.bestPlace(s, 1));
+            placeIdx++; Sound.tap();
             if (placeIdx >= ORDER.length) { phase = 'select'; busy = false; draw(); return; }
             if (ORDER[placeIdx] === 1) return aiStep();
             busy = false; draw(); return;
           }
-          const act = WG.bestAction(s, 1, 0.5);
+          const act = WG.bestAction(s, 1, practice ? 40 : 0.5);
           if (act) { s = WG.apply(s, 1, act); Sound.tap(); }
           busy = false; phase = 'select'; draw();
           if (!finish() && WG.actions(s, 0).length === 0) { pzMsg(o, '둘 곳이 없다. 차례를 넘긴다.'); aiStep(); }
@@ -2832,7 +2856,7 @@ const Puzzles = {
         }
       });
       o.querySelector('#pr').addEventListener('click', () => { if (busy) return; reset(); pzMsg(o, ''); draw(); });
-      window.__solve = () => { reset(); s.P[0] = [[4, 0], [5, 2], [6, 4], [4, 6]]; s.P[1] = [[0, 0], [1, 2], [0, 4], [1, 6]]; for (let c = 0; c < N; c++) s.H[2][c] = 1; phase = 'select'; finish(); };
+      window.__solve = () => { reset(); s.P[0] = practice ? [[4, 0], [6, 4]] : [[4, 0], [5, 2], [6, 4], [4, 6]]; s.P[1] = practice ? [[0, 0], [1, 6]] : [[0, 0], [1, 2], [0, 4], [1, 6]]; for (let c = 0; c < N; c++) s.H[2][c] = 1; phase = 'select'; finish(); };
       reset(); draw();
     });
   },
@@ -3630,6 +3654,9 @@ Object.assign(STORY.scenes, {
     S('doyun', '처음 듣습니다.'),
     S('gom', '여기서 제일 오래된 놀이다. 바닥에 칸 그리고, 말 넷씩. 움직이고 벽 하나 치고.'),
     S('gom', '판이 다 갈라져서 각자 제 땅에 갇히면 끝이다. 땅 넓은 놈이 이긴다. 이기면 라면 준다.', 'smile'),
+    S('gom', '처음이면 한 판 연습부터 하자. 말 둘씩만 가지고.'),
+    PZ('wallgo', 'practice'),
+    S('gom', '규칙은 알겠지. 이제 진짜다.'),
     T('결국 면적 싸움이다. 경계선을 어디에 긋느냐.'),
     PZ('wallgo'),
     RES('ramen', 3, '곰의 라면. 여기서는 돈보다 귀하다.'),
