@@ -1992,6 +1992,7 @@ const Engine = {
       case 'sms': await this.sms(cmd); break;
       case 'end': await this.ending(); break;
       case 'jump': this.jumpTo = cmd.to; break;
+      case 'if': await this.runList((this.st.flags[cmd.k] === cmd.v ? cmd.then : cmd.else) || []); break;
       case 'totitle': Store.clear(); this.title(); await new Promise(() => {}); break;
     }
   },
@@ -3255,6 +3256,114 @@ const Puzzles = {
       draw();
     });
   },
+
+  /* 5막: 양복 얼룩 접기 */
+  suitfold(E) {
+    const W = 8, H = 10, CS = 28, M = 18;
+    const S = [[1, 2], [2, 3], [2, 4], [3, 5], [1, 4]];
+    const ST = []; S.forEach(([x, y]) => [[x, y], [7 - x, y], [x, 11 - y], [7 - x, 11 - y]].forEach(p => ST.push(p)));
+    let v = null, h = null, done = false;
+    const fold = () => ST.map(([x, y]) => [v != null && x >= v ? 2 * v - 1 - x : x, h != null && y >= h ? 2 * h - 1 - y : y]);
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '증거 2 · 피 묻은 양복',
+        sub: '안감에 내 이름이 수놓인 양복. 앞판에 핏자국이 흩어져 있다. 그런데 좌우 얼룩 모양이… 너무 닮았다.',
+        body: `<div class="rule">· 양복 위의 선을 눌러 <em>세로 접는 선 하나</em>와 <em>가로 접는 선 하나</em>를 고른다 (다시 누르면 해제)<br>· 접었을 때 얼룩이 전부 겹친다면, 피는 <em>접혀 있을 때</em> 묻은 것이다</div>
+          <canvas id="sf" width="${M * 2 + CS * W}" height="${M * 2 + CS * H}" class="pzc" style="max-width:280px;margin:0 auto"></canvas>
+          <div class="pzlab" id="fr" style="text-align:center"></div>`,
+      });
+      pzHints(o, ['양복을 보관함에 넣을 때처럼 접어 보자. 세로로 반, 그리고 가로로 한 번.', '세로는 단추가 있는 앞섶 가운데다.', '가로는 정가운데가 아니다. 단추 아래, 허리선에서 접힌다. 위에서 여섯 번째 선.']);
+      const cv = o.querySelector('#sf'), x = cv.getContext('2d'), fr = o.querySelector('#fr');
+      const draw = () => {
+        const SW = M * 2 + CS * W, SH = M * 2 + CS * H;
+        x.fillStyle = '#120a18'; x.fillRect(0, 0, SW, SH);
+        // 양복 앞판
+        x.fillStyle = '#2c2c38'; x.fillRect(M, M, CS * W, CS * H);
+        x.fillStyle = '#24242e'; for (let i = 0; i < W; i++) x.fillRect(M + i * CS + CS - 1, M, 1, CS * H);
+        x.fillStyle = '#3a3a48'; x.beginPath(); x.moveTo(M + CS * 2.5, M); x.lineTo(M + CS * 4, M + CS * 3.5); x.lineTo(M + CS * 5.5, M); x.fill();
+        x.fillStyle = '#e8e4dc'; x.beginPath(); x.moveTo(M + CS * 3.2, M); x.lineTo(M + CS * 4, M + CS * 2.2); x.lineTo(M + CS * 4.8, M); x.fill();
+        [4.6, 5.6].forEach(r => { x.fillStyle = '#8a7a5a'; x.beginPath(); x.arc(M + CS * 4, M + CS * r, 4, 0, 7); x.fill(); });
+        // 얼룩
+        ST.forEach(([a, b]) => { x.fillStyle = 'rgba(150,20,30,.9)'; x.fillRect(M + a * CS + 4, M + b * CS + 4, CS - 8, CS - 8); x.fillStyle = 'rgba(200,40,50,.6)'; x.fillRect(M + a * CS + 7, M + b * CS + 6, 6, 4); });
+        // 접는 선 후보
+        for (let i = 1; i < W; i++) { x.strokeStyle = v === i ? '#ffd166' : 'rgba(255,255,255,.12)'; x.lineWidth = v === i ? 3 : 1; x.setLineDash(v === i ? [6, 4] : []); x.beginPath(); x.moveTo(M + i * CS, M - 6); x.lineTo(M + i * CS, M + CS * H + 6); x.stroke(); }
+        for (let j = 1; j < H; j++) { x.strokeStyle = h === j ? '#ffd166' : 'rgba(255,255,255,.12)'; x.lineWidth = h === j ? 3 : 1; x.setLineDash(h === j ? [6, 4] : []); x.beginPath(); x.moveTo(M - 6, M + j * CS); x.lineTo(M + CS * W + 6, M + j * CS); x.stroke(); }
+        x.setLineDash([]);
+        const n = new Set(fold().map(p => p.join())).size;
+        fr.innerHTML = v == null && h == null ? '접는 선을 골라 보자.' : `접었을 때 얼룩이 놓이는 자리: <em style="color:#ffd166;font-style:normal">${n}곳</em> (얼룩 ${ST.length}칸)`;
+        return n;
+      };
+      const check = () => {
+        const n = draw();
+        if (v != null && h != null) {
+          if (n === S.length) { done = true; cv.style.pointerEvents = 'none'; pzDone(E, o, `세로는 앞섶 가운데, 가로는 허리선. 네 겹으로 접힌 자리마다 얼룩이 정확히 겹친다. <em>이 피는 양복이 접혀 있을 때 묻었다.</em>`, res); }
+          else pzWrong(o, n <= 10 ? '거의 겹치는데, 한 칸씩 어긋난다.' : '얼룩이 제각각이다. 이 선이 아니다.');
+        }
+      };
+      canvasTap(cv, (px, py) => {
+        if (done) return;
+        const gx = (px - M) / CS, gy = (py - M) / CS;
+        const dv = Math.abs(gx - Math.round(gx)), dh = Math.abs(gy - Math.round(gy));
+        if (dv < dh) { const i = Math.round(gx); if (i < 1 || i >= W) return; v = v === i ? null : i; }
+        else { const j = Math.round(gy); if (j < 1 || j >= H) return; h = h === j ? null : j; }
+        Sound.tap(); check();
+      });
+      window.__solve = () => { v = 4; h = 6; check(); };
+      draw();
+    });
+  },
+
+  /* 5막: 증언 대질 → 검사 반론에 증거 제시 */
+  testimony(E) {
+    const REC = [['park', '11월 28일 오후 2시, 3층 슬래브 위에서 기술사님이 한 대표한테 “죽여버리겠다”고 했습니다.'], ['park', '그 자리엔 저하고 김 반장도 같이 있었습니다.']];
+    const WIT = [
+      { id: 'K1', who: 'kim', t: '그날 오후엔 2층에서 거푸집 작업을 했습니다. 3층엔 안 올라갔어요.', bad: true },
+      { id: 'K2', who: 'kim', t: '한 대표는 오전에 잠깐 들렀다가 바로 갔습니다.', bad: true },
+      { id: 'L1', who: 'lee', t: '28일 3층 슬래브는 오후 1시부터 콘크리트 타설이었습니다. 굳기 전엔 아무도 그 위에 못 올라갑니다.', bad: true },
+      { id: 'C1', who: 'choi', t: '강 기술사는 그날 오후 1시 반부터 사무소에 있었습니다.', bad: false },
+    ];
+    const sel = new Set(); let stage = 1;
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '증언 대질',
+        sub: '죽은 박 반장의 녹취, 그리고 증인석의 세 사람. 하나씩 들으면 다 그럴듯하다.',
+        body: `<div class="rule" id="rr">녹취와 <em>함께 참일 수 없는</em> 증언을 <em>모두</em> 골라 제시하자.</div>
+          <div id="rc"></div><div class="claims" id="wl" style="margin-top:6px"></div>`,
+        foot: '<button class="btn primary" id="pg">이 증언들이다</button>',
+      });
+      pzHints(o, ['녹취의 내용을 쪼개 보자: 시각, 장소, 함께 있던 사람, 상대.', '상일동 사무소에서 고덕 현장까지는 차로 10분이다. 1시 반에 사무소에 있었다고 2시에 현장에 못 있는 건 아니다.', '모순되는 건 세 개: 김 반장이 3층에 없었다는 것, 한태오가 오전에 떠났다는 것, 2시엔 슬래브에 아무도 설 수 없었다는 것.']);
+      const rc = o.querySelector('#rc'), wl = o.querySelector('#wl');
+      rc.innerHTML = REC.map(([k, t]) => `<div class="says" style="background:rgba(255,79,163,.08)">${''}<div><b>박 반장 (녹취)</b>“${t}”</div></div>`).join('');
+      const draw = () => {
+        wl.innerHTML = '';
+        WIT.forEach(w => { const d = document.createElement('div'); d.className = 'claim says' + (sel.has(w.id) ? ' sel' : ''); d.append(portraitCanvas(CHARS[w.who].p)); d.insertAdjacentHTML('beforeend', `<div><b>${CHARS[w.who].name}</b>“${w.t}”</div>`); d.addEventListener('click', () => { if (stage !== 1) return; sel.has(w.id) ? sel.delete(w.id) : sel.add(w.id); Sound.tap(); draw(); }); wl.append(d); });
+      };
+      const stage2 = () => {
+        stage = 2; Sound.clue();
+        o.querySelector('#rr').innerHTML = '도 검사: “녹취가 몇 군데 틀렸다고 칩시다. 그런데 <em>박 반장이 왜 거짓말을 하겠습니까?</em> 죽은 사람이.”<br>반론할 증거를 수첩에서 고르자.';
+        pzMsg(o, '녹취의 세 군데가 무너졌다. 하지만 검사가 다시 묻는다.', 'ok');
+        const f = o.querySelector('.foot'); f.innerHTML = '<button class="btn primary" id="ev">증거 제시</button><button class="btn" id="ph">힌트</button><button class="btn" id="psk" hidden>건너뛰기</button>';
+        pzHints(o, ['박 반장이 녹취를 남긴 경위, 혹은 그날 밤 누가 무엇을 처리했는지. 4막에서 손에 넣은 정보를 보자.']);
+        f.querySelector('#psk').addEventListener('click', () => { o._skipped = true; window.__solve(); });
+        f.querySelector('#ev').addEventListener('click', async () => { const id = await E.openNotebook(true, '“박 반장이 왜 거짓말을 하겠습니까?”'); if (id) present(id); });
+        window.__solve = () => present(E.st.clues.includes('yun') ? 'yun' : 'park_dead');
+      };
+      const present = (id) => {
+        if (id === 'park_dead') return pzDone(E, o, '“박 반장은 죽기 전날 <em>검찰청</em>에 다녀갔습니다. 이 녹취는 그날 만들어졌죠. 누가 그를 불렀고, 무엇을 약속했습니까?” 도 검사의 펜이 멈췄다.', res);
+        if (id === 'yun') return pzDone(E, o, '“그날 밤 누군가 <em>옷 두 벌</em>을 처리했습니다. 하나는 이 양복, 하나는 CCTV 속 182센티 남자의 옷. 박 반장의 녹취는 그 그림에 맞춰 만들어진 겁니다.” 방청석이 술렁였다.', res);
+        pzWrong(o, `도 검사: “그게 박 반장이 거짓말할 이유가 됩니까?”`);
+      };
+      o.querySelector('#pg').addEventListener('click', () => {
+        const want = WIT.filter(w => w.bad).map(w => w.id);
+        if (sel.has('C1')) { pzWrong(o, '최 소장의 증언은 녹취와 충돌하지 않는다. 사무소에서 현장까지는 차로 10분이다.'); return; }
+        const miss = want.filter(i => !sel.has(i)).length;
+        if (miss) { pzWrong(o, `녹취와 부딪히는 증언이 아직 ${miss}개 남아 있다.`); return; }
+        stage2();
+      });
+      window.__solve = () => { sel.clear(); ['K1', 'K2', 'L1'].forEach(i => sel.add(i)); draw(); o.querySelector('#pg').click(); };
+      draw();
+    });
+  },
 };
 
 </script>
@@ -3631,6 +3740,9 @@ Object.assign(CLUES, {
   laptop:  { tag: '기억', name: '서호의 메시지', desc: '“노트북 비번은 기념일.” 지민의 노트북에 무언가가 남아 있다. *1128*.' },
   park_dead: { tag: '증언', name: '박 반장의 죽음', desc: '박 반장이 한강에서 발견됐다. 죽기 전날 *검찰청*에 다녀갔다. (황 씨)' },
   yun:     { tag: '서류', name: '천호파 장부', desc: '11월 28일: “*윤 실장* · 차 세탁 · *두 벌*.” 그날 밤 차를 세탁하고 옷 두 벌을 처리했다.' },
+  laptop2: { tag: '서류', name: '지민의 노트북', desc: '서호가 외할머니 댁에서 찾았다. 비번 1128로 열렸다. 안에 *“한빛”이라고 적힌 잠긴 파일*이 있다.' },
+  fold:    { tag: '물증', name: '접힌 채 묻은 피', desc: '양복의 핏자국은 앞섶 가운데와 허리선으로 *네 겹 접힌 상태*에서 묻었다. 입고 있던 사람에게 튄 피가 아니다.' },
+  record:  { tag: '증언', name: '녹취의 세 가지 모순', desc: '그날 오후 2시 3층 슬래브는 *타설 중*, 김 반장은 *2층*, 한태오는 *오전에 떠났다*. 박 반장의 녹취는 사실과 맞지 않는다.' },
   gang:    { tag: '증언', name: '38가 7351의 주인', desc: '천호파가 쓰는 *대포차*. 등록은 엉뚱한 사람 이름으로 되어 있다. (똘이)' },
 });
 
@@ -3643,7 +3755,7 @@ STORY.ch2Start = {
   clues: ['report', 'lie', 'imo', 'rain', 'sms', 'distance', 'shoes', 'doorlock', 'suit', 'perfume', 'gap', 'car'],
   flags: { prison: true },
 };
-STORY.order.push('c2_bus', 'c2_cell', 'c2_court', 'c2_cell2', 'c2_visit', 'c2_yard');
+STORY.order.push('c2_bus', 'c2_cell', 'c2_court', 'c2_cell2', 'c2_visit', 'c2_yard', 'c2_5visit', 'c2_5court', 'c2_5night');
 
 Object.assign(STORY.scenes, {
   /* 1막. 호송버스 */
@@ -3854,7 +3966,7 @@ Object.assign(STORY.scenes, {
     CLUE('park_dead'),
     T('박 반장은 검찰에 무엇을 말하러 갔을까. 그리고 누가 그걸 알았을까.'),
     T('검찰. ……도 검사.'),
-    { t: 'jump', to: 'c2_4end' },
+    { t: 'jump', to: 'c2_5visit' },
   ],
 
   /* 4막-B. 칼치 편 */
@@ -3884,13 +3996,96 @@ Object.assign(STORY.scenes, {
     S('kalchi', '4417. 너 이거 어디 가서 입 열면, 너도 나도 끝이다.', 'angry'),
     T('윤 실장. 빨간 우산. 낯선 향. 그날 밤 차를 세탁하고, 옷 두 벌을 처리했다.'),
     T('두 벌. 내 양복, 그리고… 그 양복을 입고 CCTV에 찍힌 남자의 옷.'),
-    { t: 'jump', to: 'c2_4end' },
+    { t: 'jump', to: 'c2_5visit' },
   ],
 
-  c2_4end: [
-    { t: 'chend', title: '제2장 「재판」 4막', sub: '선택에 따라 다른 진실의 조각을 손에 넣었다.', puzzles: 8, next: '다음 ― *5막 · 두 번째 공판*\n피 묻은 양복, 그리고 죽은 박 반장의 녹취.\n\n(준비 중) 다른 쪽을 골랐다면 무엇을 알게 됐을까?', go: '타이틀로' },
+  /* 5막. 서호 면회 */
+  c2_5visit: [
+    BG('visit', '서울동부구치소 접견실 · 12월 24일 오후 2:00'), CAST('seoho'),
+    N('크리스마스이브. 유리 너머에 서호가 앉아 있었다.'),
+    S('seoho', '아빠.'),
+    S('seoho', '편지 봤어. 엄마 물건 함부로 버리지 말라는 거.'),
+    S('seoho', '외할머니 집에 엄마 노트북이 있었어. 비번, 1128 맞았어.'),
+    S('doyun', '……그래서.'),
+    S('seoho', '이상한 파일이 하나 있어. 이름이 “한빛 정리”. 근데 그것도 비밀번호가 걸려 있어.', 'sad'),
+    S('doyun', '그 파일, 아무한테도 보여 주지 마. 남궁 변호사님한테만.'),
+    S('seoho', '……아빠. 엄마가 나쁜 사람이었어?', 'sad'),
+    S('doyun', '아니.'),
+    S('doyun', '엄마는… 뭔가를 바로잡으려고 했던 것 같아.', 'sad'),
+    CLUE('laptop2'),
+    CAST('jang'),
+    S('jang', '시간 끝.'),
+  ],
+
+  /* 5막. 두 번째 공판 */
+  c2_5court: [
+    JOB('두 번째 공판', ['피 묻은 양복', '그리고 죽은 자의 목소리']),
+    BG('court', '서울동부지방법원 제3형사부 · 12월 28일 오전 10:00'), CAST('judge', 'dogeom', 'namgung'),
+    S('dogeom', '검찰은 증거 2호를 제출합니다.'),
+    S('dogeom', '사건 현장 인근 의류수거함에서 발견된 양복. 안감에 피고인 이름 “강도윤”. 그리고 두 피해자의 혈흔.', 'smile'),
+    N('비닐에 싸인 내 양복이 증거물 탁자 위에 놓였다.'),
+    S('namgung', '……', 'shock'),
+    T('얼룩이 이상하다. 왼쪽과 오른쪽이… 똑같이 생겼다.'),
+    S('doyun', '재판장님. 그 양복, 펼쳐서 봐도 되겠습니까.'),
+    S('judge', '……허가합니다.'),
+    PZ('suitfold'),
+    CLUE('fold'),
+    S('doyun', '이 피는 양복이 네 겹으로 접혀 있을 때 묻었습니다. 앞섶 가운데, 그리고 허리선.'),
+    S('doyun', '입고 있던 사람에게 튄 피라면, 이렇게 접힌 모양대로 겹칠 수 없습니다.'),
+    S('namgung', '재판장님, 증거가 사후에 조작됐을 가능성을 제기합니다!', 'angry'),
+    S('dogeom', '흥미롭군요. 그럼 이건 어떻습니까.', 'smile'),
+    S('dogeom', '고덕 현장 작업반장 고(故) 박○○의 진술 녹취입니다. 사망 사흘 전에 작성됐습니다.'),
+    S('park', '11월 28일 오후 2시, 3층 슬래브 위에서 기술사님이 한 대표한테 “죽여버리겠다”고 했습니다.', 'sad', '박 반장 (녹취)'),
+    S('park', '그 자리엔 저하고 김 반장도 같이 있었습니다.', 'sad', '박 반장 (녹취)'),
+    T('……그런 말을 한 적이 없다. 그 시간에 3층에 간 적도 없다.'),
+    S('namgung', '변호인은 당일 현장 관계자들을 증인으로 신청합니다.'),
+    CAST('kim', 'lee', 'choi'),
+    N('증인석에 김 반장, 이 반장, 최 소장이 차례로 앉았다.'),
+    PZ('testimony'),
+    CLUE('record'),
+    CAST('judge', 'dogeom', 'namgung'),
+    { t: 'if', k: 'route', v: 'gom', then: [
+      S('dogeom', '……녹취 경위는 수사 기밀입니다.', 'angry'),
+      T('도 검사가 처음으로 서류에서 눈을 떼지 않았다. 박 반장을 부른 사람은, 저 사람이다.'),
+    ], else: [
+      S('dogeom', '윤 실장? 처음 듣는 이름이군요.', 'smile'),
+      T('웃고 있지만, 눈은 웃지 않는다. 저 사람은 그 이름을 안다.'),
+    ] },
+    S('judge', '검찰은 다음 기일까지 녹취의 작성 경위를 소명하세요. 다음 기일은 1월 11일, 결심 공판입니다.'),
+    S('judge', '휴정합니다.'),
+  ],
+
+  /* 5막. 그날 밤 */
+  c2_5night: [
+    BG('cell', '서울동부구치소 13방 · 12월 28일 오후 11:00'),
+    { t: 'if', k: 'route', v: 'gom', then: [
+      CAST('gom'),
+      N('소등 후. 곰이 등을 돌린 채 말했다.'),
+      S('gom', '마지막 공판이다. 어떻게 할 거냐.'),
+      S('gom', '법정에서 다 까면, 넌 바깥에선 영웅이고 안에선 표적이다. 천호파 애들이 가만있지 않아.'),
+      S('gom', '입 다물면… 내가 안에서 지켜 주지. 대신 네가 아는 거, 나한테 다 넘겨라. 쓸 데가 있다.'),
+    ], else: [
+      CAST('kalchi', 'ttori'),
+      N('소등 후. 똘이가 쪽지를 밀어 넣었다. 칼치가 운동장 구석에서 기다린다는 내용이었다.'),
+      S('kalchi', '윤 실장 얘기, 법정에서 꺼내면 너 여기서 못 나가. 나도 같이 끝이고.', 'angry'),
+      S('kalchi', '입 다물어. 그럼 윤 실장 얼굴, 내가 구해 줄게. 사진으로.'),
+      S('ttori', '형님… 저 진짜 무서워요.', 'sad'),
+    ] },
+    T('법정에서 진실을 외칠 것인가. 침묵하고, 그 대가를 받을 것인가.'),
+    { t: 'choice', q: '마지막 공판에서, 나는', opts: [
+      { t: '진실을 외친다 ― 지금까지 찾은 모든 것을 법정에 낸다', then: [{ t: 'flag', k: 'verdict', v: 'truth' }] },
+      { t: '침묵하고 거래한다 ― 법정에선 입을 닫고, 그 정보로 거래한다', then: [{ t: 'flag', k: 'verdict', v: 'deal' }] },
+    ] },
+    { t: 'if', k: 'verdict', v: 'truth', then: [
+      T('숨는 건 한 번으로 족하다. 그날 밤, 나는 이미 한 번 숨었다.'),
+      { t: 'chend', title: '제2장 「재판」 5막', sub: '선택: 진실을 외친다', puzzles: 10, next: '다음 ― *6막 · 결심 공판*\n도 검사와의 마지막 대질. 판결은 이미 정해져 있는 걸까.\n\n(준비 중)', go: '타이틀로' },
+    ], else: [
+      T('진실은 법정이 아니라 다른 곳에서 찾는다. 살아남아야 찾을 수 있다.'),
+      { t: 'chend', title: '제2장 「재판」 5막', sub: '선택: 침묵하고 거래한다', puzzles: 10, next: '다음 ― *6막 · 뒷거래*\n무엇을 내주고, 무엇을 얻을 것인가.\n\n(준비 중)', go: '타이틀로' },
+    ] },
     { t: 'totitle' },
   ],
+
 
 });
 
