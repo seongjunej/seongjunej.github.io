@@ -400,6 +400,11 @@ body.ch2 .tag { border-color: #ff4fa3; color: #ff8fc8; }
 .gover .gs { color: #e8c8d0; text-align: center; line-height: 1.8; margin-bottom: 18px; word-break: keep-all; }
 .gover .btn { width: 100%; max-width: 280px; flex: none; }
 
+/* 장면 선택 */
+.body.sel { display: flex; flex-direction: column; gap: 6px; }
+.body.sel .sg { color: var(--gold); font-size: 13px; margin: 8px 0 2px; letter-spacing: 1px; }
+.body.sel .opt { font-size: 14px; padding: 7px 10px; }
+
 </style>
 </head>
 <body>
@@ -1691,6 +1696,7 @@ const Engine = {
   async setBG(name, loc, opts = {}, instant = false) {
     const f = $('#fade');
     if (!instant) { f.style.opacity = 1; await sleep(380); }
+    if (!this.st) return;
     this.bgName = name; this.bgOpts = opts || {};
     this.st.bg = name; this.st.bgOpts = this.bgOpts;
     Sound.ambient(name === 'street' && this.bgOpts.rain ? 'rain' : AMB[name] || null);
@@ -2000,7 +2006,7 @@ const Engine = {
 
   async play() {
     const run = this.runId = (this.runId || 0) + 1;
-    while (this.st.scene && run === this.runId) {
+    while (this.st && this.st.scene && run === this.runId) {
       const cmds = STORY.scenes[this.st.scene];
       let jumped = false;
       if (this.st.ip === 0) this.sceneSnap = JSON.parse(JSON.stringify(this.st));
@@ -2008,6 +2014,7 @@ const Engine = {
         if (run !== this.runId) return;
         this.persist();
         await this.exec(cmds[this.st.ip]);
+        if (run !== this.runId || !this.st) return;
         if (this.jumpTo) { this.st.scene = this.jumpTo; this.st.ip = 0; this.jumpTo = null; jumped = true; break; }
         this.st.ip++;
       }
@@ -2022,6 +2029,7 @@ const Engine = {
     this.st = saved || this.newState();
     if (!this.st.log) this.st.log = [];
     $('#app').classList.remove('titlemode');
+    $('#toast').className = '';
     this.closeOverlay();
     this.setTheme(this.st.theme || '');
     if (saved) {
@@ -2041,16 +2049,31 @@ const Engine = {
     $('#app').classList.add('titlemode');
     this.bgName = 'title'; this.bgOpts = {}; Sound.ambient('rain');
     this.st = null; document.body.classList.remove('ch2'); this.drawRes();
+    $('#toast').className = ''; document.querySelectorAll('.nokey').forEach(n => n.remove()); this.call = null; $('#dialog').classList.remove('phone'); $('#stage').classList.remove('dimmed');
     this.setLoc(''); this.setCast([]); this.clearLine(); $('#chap').textContent = '';
     const has = !!Store.load();
     const o = this.overlay(`<div class="title"><div class="logo">55분</div><div class="en">FIFTY-FIVE MINUTES</div><div class="tagline">기억에 없는 밤, 나는 살인자가 되었다</div>
       ${has ? '<button class="btn primary" data-c>이어하기</button>' : ''}
       <button class="btn ${has ? '' : 'primary'}" data-n>처음부터</button>
-      <button class="btn" data-c2>제2장부터</button>
+      <button class="btn" data-sel>장면 선택</button>
       <div class="ver">제1장 · v0.4</div></div>`, false);
     o.querySelector('[data-n]').addEventListener('click', () => { Sound.init(); Store.clear(); this.start(false); });
     const cb = o.querySelector('[data-c]'); if (cb) cb.addEventListener('click', () => { Sound.init(); this.start(true); });
-    o.querySelector('[data-c2]').addEventListener('click', () => { Sound.init(); Store.save(Object.assign(this.newState(), STORY.ch2Start)); this.start(true); });
+    o.querySelector('[data-sel]').addEventListener('click', () => { Sound.init(); this.sceneSelect(); });
+  },
+
+  sceneSelect() {
+    const groups = {};
+    STORY.jumps.forEach((j, i) => { (groups[j.group] = groups[j.group] || []).push([j, i]); });
+    const html = Object.entries(groups).map(([g, list]) => `<div class="sg">${esc(g)}</div>` + list.map(([j, i]) => `<button class="opt" data-j="${i}">${esc(j.label)}</button>`).join('')).join('');
+    const host = this.sheet(`<div class="panel win"><h2>장면 선택</h2><div class="sub">그 장면까지 얻었을 단서와 상태를 채워서 시작합니다.</div><div class="body sel">${html}</div><div class="foot"><button class="btn" data-x>닫기</button></div></div>`);
+    host.querySelector('[data-x]').addEventListener('click', () => host.remove());
+    host.querySelectorAll('[data-j]').forEach(b => b.addEventListener('click', () => {
+      const j = STORY.jumps[+b.dataset.j];
+      const st = Object.assign(this.newState(), { scene: j.scene, ip: 0, clues: j.clues.slice(), flags: Object.assign({}, j.flags || {}), theme: j.theme || '', chap: j.chap || '', res: Object.assign({}, j.res || {}), lives: j.lives != null ? j.lives : (j.theme === 'ch2' ? 3 : undefined) });
+      if (j.bg) { st.bg = j.bg; st.loc = ''; }
+      host.remove(); Store.save(st); this.start(true);
+    }));
   },
 
   ending() {
@@ -3715,6 +3738,16 @@ const STORY = {
   },
 };
 
+/* 장면 선택(바로가기): 그 시점까지 얻었을 단서와 상태를 채워서 시작한다 */
+STORY.jumps = [
+  { group: '제1장 「그날 밤」', label: '처음부터 (취조실 프롤로그)', scene: 'prologue', chap: '', clues: [] },
+  { group: '제1장 「그날 밤」', label: '고덕 현장', scene: 'site', chap: '제1장 그날 밤', clues: [] },
+  { group: '제1장 「그날 밤」', label: '5호선 퇴근길', scene: 'subway', chap: '제1장 그날 밤', clues: ['report'] },
+  { group: '제1장 「그날 밤」', label: '포장마차', scene: 'pocha', chap: '제1장 그날 밤', clues: ['report', 'lie'] },
+  { group: '제1장 「그날 밤」', label: '다음 날 아침 · 방이동 집', scene: 'bedroom', chap: '제1장 그날 밤', clues: ['report', 'lie', 'imo'] },
+  { group: '제1장 「그날 밤」', label: '취조실 · 형사의 시나리오', scene: 'interrogation', chap: '제1장 그날 밤', clues: ['report', 'lie', 'imo', 'rain', 'sms', 'distance', 'shoes', 'doorlock', 'suit', 'perfume', 'gap', 'car'], flags: { pj: true } },
+];
+
 </script>
 <script>
 'use strict';
@@ -4088,6 +4121,24 @@ Object.assign(STORY.scenes, {
 
 
 });
+
+{
+  const C1 = ['report', 'lie', 'imo', 'rain', 'sms', 'distance', 'shoes', 'doorlock', 'suit', 'perfume', 'gap', 'car'];
+  const base = { theme: 'ch2', chap: '제2장 재판', lives: 3 };
+  const J = (label, scene, clues, res, flags, bg) => Object.assign({ group: '제2장 「재판」', label, scene, clues: C1.concat(clues), res, bg, flags: Object.assign({ prison: true }, flags || {}) }, base);
+  STORY.jumps.push(
+    J('1막 · 호송버스 (2장 처음)', 'c2_bus', [], { ramen: 0, cig: 0 }),
+    J('1막 · 13방 신고식 · 벽바둑 · 숫자야구', 'c2_cell', ['card'], { ramen: 2, cig: 0 }),
+    J('2막 · 첫 공판 (CCTV)', 'c2_court', ['card'], { ramen: 5, cig: 2 }),
+    J('3막 · 감방 경제 (물물교환)', 'c2_cell2', ['card', 'cctv'], { ramen: 5, cig: 2 }),
+    J('3막 · 접견 (서호의 편지)', 'c2_visit', ['card', 'cctv'], { ramen: 2, cig: 0 }),
+    J('3막 · 운동장 (선택 ①)', 'c2_yard', ['card', 'cctv', 'whistle', 'laptop'], { ramen: 2, cig: 0 }),
+    J('4막-A · 곰 편 (땅따먹기 · 탭 코드)', 'c2_4a', ['card', 'cctv', 'whistle', 'laptop', 'gang'], { ramen: 2, cig: 0 }, { route: 'gom' }, 'yard'),
+    J('4막-B · 칼치 편 (포커 · 라면 장부)', 'c2_4b', ['card', 'cctv', 'whistle', 'laptop', 'gang'], { ramen: 2, cig: 0 }, { route: 'kalchi' }, 'yard'),
+    J('5막 · 두 번째 공판 (곰 루트)', 'c2_5visit', ['card', 'cctv', 'whistle', 'laptop', 'gang', 'park_dead'], { ramen: 2, cig: 0 }, { route: 'gom' }),
+    J('5막 · 두 번째 공판 (칼치 루트)', 'c2_5visit', ['card', 'cctv', 'whistle', 'laptop', 'gang', 'yun'], { ramen: 2, cig: 5 }, { route: 'kalchi' }),
+  );
+}
 
 </script>
 <script>
