@@ -3582,6 +3582,7 @@ const Puzzles = {
       });
       pzHints(o, ['라운드마다 검사의 주장 한 가지만 노리자. 1라운드는 화면 속 남자, 2라운드는 양복.', '3라운드는 “다른 사람의 동기”다. 지민이 무엇을 하려 했는지 보여 주는 단서.', '4라운드는 4막에서 얻은 것: 박 반장이 죽기 전 검찰청에 간 일, 또는 천호파 장부.']);
       const draw = () => {
+        if (!o.isConnected || !o.querySelector('#rn')) return;
         o.querySelector('#rn').textContent = `라운드 ${ri + 1} / 4`;
         o.querySelector('#hh').textContent = '♥'.repeat(hearts) + '♡'.repeat(3 - hearts);
         o.querySelector('#cl').innerHTML = `<div><b>도 검사</b>“${R[ri].claim}”</div>`;
