@@ -405,6 +405,28 @@ body.ch2 .tag { border-color: #ff4fa3; color: #ff8fc8; }
 .body.sel .sg { color: var(--gold); font-size: 13px; margin: 8px 0 2px; letter-spacing: 1px; }
 .body.sel .opt { font-size: 14px; padding: 7px 10px; }
 
+/* ================= 3장: 교도소 (강철색 + 수용복 주황) ================= */
+body.ch3 { --win-top: #1c2430; --win-bot: #0e141c; --win-edge: #ff8a3a; --win-inner: #2a3442; --gold: #ffb066; --text: #e8eef4; --dim: #8a98a8; --think: #9fd0ff; }
+body.ch3 .win { box-shadow: inset 0 0 0 1px #000, inset 0 0 0 3px var(--win-inner), 0 0 0 2px #000; }
+body.ch3 #hud { background: #0c1218; border-bottom: 1px solid #ff8a3a; }
+body.ch3 #chap { color: #ffb066; }
+body.ch3 #dname { color: #9fd0ff; }
+body.ch3 #loc { border-color: #ff8a3a; color: #ffe8d0; background: rgba(8,12,18,.85); }
+body.ch3 .btn.primary { background: #4a2a10; border-color: #ff8a3a; color: #ffe8d0; }
+body.ch3 .tag { border-color: #ff8a3a; color: #ffb066; }
+body.ch3 .intro .ib { background: linear-gradient(90deg, #ff8a3a, #3a4a6a 60%, #9fd0ff); }
+body.ch3 .job .jl { color: #9fd0ff; } body.ch3 .job .jt { color: #ff8a3a; }
+body.ch3 .job { background: linear-gradient(160deg, rgba(10,16,24,.94), rgba(30,20,12,.94)); }
+
+/* 3장 퍼즐 */
+.pans { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-top: 8px; }
+.pan { width: 40%; min-height: 54px; border: 1px solid #ff8a3a; border-top: none; border-radius: 0 0 40px 40px; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; align-items: flex-end; padding: 4px 4px 8px; background: rgba(255,138,58,.06); }
+.beam { font-size: 26px; transition: transform .3s; }
+.chip.cig { width: 34px; justify-content: center; padding: 6px 0; font-weight: 700; color: #f4ecdc; background: linear-gradient(90deg, #f4efe4 0 70%, #d8823a 70%); color: #1a1208; }
+.chip.cig.out { opacity: .35; }
+.dpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 240px; margin: 8px auto 0; }
+.dpad .btn { padding: 8px 0; font-size: 14px; }
+
 </style>
 </head>
 <body>
@@ -683,6 +705,10 @@ const Art = (() => {
     dogeom:  { bg: ['#1a2040', '#141830', '#0e1022', '#080a16'], skin: SK.f, hair: HAIR.black, hairStyle: 'sidepart', body: 'suit', cloth: ['#2a2a34', '#1c1c24', '#121218', '#08080c'], tie: ['#6a2a3a', '#4a1a26', '#2a0e16'], smug: true },
     hwang:   { bg: ['#2a4a3a', '#1e3a2c', '#142a1e', '#0a1a12'], skin: SK.t, hair: HAIR.salt, hairStyle: 'buzz', body: 'prison', cloth: ['#9ab0a0', '#7a9484', '#5e7868', '#3e5446'], num: '7710', old: true, stubble: true },
     yun:     { bg: ['#3a1020', '#2a0a18', '#1c0610', '#100308'], skin: SK.f, hair: HAIR.black, hairStyle: 'long', female: true, body: 'trench', cloth: ['#3a3440', '#2a2630', '#1c1a22', '#100e14'], lip: '#c02040', shadow: true },
+    doyun_b: { bg: ['#2a3a4a', '#1e2c3a', '#141e2a', '#0a121c'], skin: SK.a, hair: HAIR.black, hairStyle: 'buzz', glasses: '#1a1a22', body: 'prison', cloth: ['#7a98b8', '#5e7c9c', '#46607e', '#30445c'], num: '4417', stubble: true },
+    doksa:   { bg: ['#3a4a2a', '#2c3a1e', '#1e2a14', '#121c0a'], skin: SK.t, hair: HAIR.black, hairStyle: 'buzz', body: 'prison', cloth: ['#7a98b8', '#5e7c9c', '#46607e', '#30445c'], num: '6611', smug: true, scar: true, snake: true },
+    an:      { bg: ['#4a3a2a', '#3a2c1e', '#2a1e14', '#1a120a'], skin: SK.o, hair: HAIR.gray, hairStyle: 'buzz', body: 'prison', cloth: ['#7a98b8', '#5e7c9c', '#46607e', '#30445c'], num: '0072', old: true, mustache: true },
+    min:     { bg: ['#2a3a5a', '#1e2c48', '#141e36', '#0a1224'], skin: SK.f, hair: HAIR.black, hairStyle: 'short', body: 'guard', cloth: ['#3a4a6a', '#2a3854', '#1e283e', '#121a2a'], tie: ['#2a2a3a', '#1a1a26', '#0c0c14'], young: true },
     judge:   { bg: ['#4a3a2a', '#3a2c1e', '#2a1e14', '#1a120a'], skin: SK.o, hair: HAIR.salt, hairStyle: 'receding', glasses: '#2a2a2a', body: 'robe', cloth: ['#3a3a44', '#26262e', '#18181e', '#0c0c10'], old: true },
   });
 
@@ -869,6 +895,7 @@ const Art = (() => {
     if (c.mustache) for (let x = 28; x <= 36; x++) { put(x, 40, H[1]); if (x > 28 && x < 36) put(x, 39 + (x === 32 ? 0 : 0), H[2]); }
     if (c.stubble) each(23, 39, 41, 47, (x, y) => { const [, , ok] = head(x, y); if (ok && mat[y * S + x] === 1 && (x * 3 + y * 5) % 6 === 0) put(x, y, sk[3], 1); });
     if (c.old) { put(23, 39, sk[2]); put(24, 40, sk[2]); put(41, 39, sk[3]); put(40, 40, sk[3]); for (let x = 28; x <= 36; x += 2) put(x, 22, sk[2]); }
+    if (c.snake) { [[16, 40], [17, 41], [18, 42], [17, 43], [16, 44], [17, 45], [18, 46]].forEach(([a, b]) => { put(a, b, '#2a6a4a', 1); put(a + 1, b, '#1a4a32', 1); }); }
     if (c.scar) { put(41, 25, '#b06060'); put(42, 26, '#b06060'); put(42, 27, '#b06060'); put(43, 28, '#b06060'); }
 
     // 5) 앞머리
@@ -1556,6 +1583,84 @@ const Art = (() => {
     },
   });
 
+  /* ---------- 3장 배경 (강철색 + 수용복 주황) ---------- */
+  Object.assign(scenes, {
+    gate: {
+      base(p) {
+        p.vgrad(0, 0, W, 110, ['#8aa4bc', '#7890a8', '#647c94', '#a8b4c0'], 0, 1);
+        for (let i = 0; i < 5; i++) p.ellipse(40 + i * 60, 24 + (i % 2) * 8, 26, 7, (x, y, dx, dy) => tone(['#c8d0d8', '#b0bac4', '#98a4b0'], 0.2 + dy * 0.5, x, y));
+        p.vgrad(0, 60, W, 90, ['#8a8a8a', '#747474', '#5e5e5e'], 0, 1);
+        for (let x = 0; x < W; x += 20) p.rect(x, 60, 1, 90, '#5a5a5a');
+        for (let x = 0; x < W; x += 3) { p.px(x, 56 + (x % 6 ? 2 : 0), '#2a2a2e'); p.px(x, 58, '#2a2a2e'); }
+        p.rect(110, 70, 100, 80, '#4a4e56'); p.rect(114, 74, 92, 76, '#3a3e46'); p.rect(158, 74, 4, 76, '#2a2e34');
+        p.rect(100, 62, 120, 10, '#5a5e66'); p.rect(124, 64, 72, 6, '#e8e4d8');
+        p.rect(20, 26, 28, 40, '#5a5a62'); p.rect(16, 22, 36, 6, '#6a6a72'); p.rect(24, 32, 20, 8, '#d8c890');
+        p.rect(272, 26, 28, 40, '#5a5a62'); p.rect(268, 22, 36, 6, '#6a6a72'); p.rect(276, 32, 20, 8, '#d8c890');
+        p.vgrad(0, 150, W, 50, ['#6a6458', '#56504a', '#403c36'], 0, 1);
+        p.poly([[60, 200], [140, 150], [180, 150], [260, 200]], '#4a4640');
+        p.rect(130, 130, 60, 30, '#e8e8ec'); p.rect(130, 152, 60, 4, '#2a2a34'); p.rect(134, 134, 18, 10, '#3a4a5a'); p.rect(166, 134, 20, 10, '#3a4a5a');
+      },
+      text(ctx) { ctx.font = '11px Galmuri11'; ctx.fillStyle = '#2a2a34'; ctx.fillText('대 전 교 도 소', 132, 65); },
+    },
+    workshop: {
+      base(p) {
+        p.vgrad(0, 0, W, 130, ['#4a5664', '#3e4856', '#343c48'], 0, 1);
+        for (let x = 10; x < W; x += 60) { p.rect(x, 10, 44, 30, '#2a3038'); p.vgrad(x + 2, 12, 40, 26, ['#9ab8d0', '#7a98b4'], 0, 1); for (let k = x + 6; k < x + 44; k += 8) p.rect(k, 12, 2, 26, '#2a3038'); }
+        // 공구 벽걸이
+        p.rect(20, 50, 120, 60, '#6a5a44'); for (let i = 0; i < 6; i++) { p.rect(28 + i * 18, 58, 3, 24, '#a8aab4'); p.rect(25 + i * 18, 56, 9, 5, i % 2 ? '#c84a2a' : '#3a5a8a'); }
+        for (let i = 0; i < 5; i++) p.rect(30 + i * 22, 90, 14, 4, '#8a8c96');
+        // 도면 선반
+        p.rect(180, 50, 120, 70, '#5a4a38'); for (let y = 58; y < 118; y += 14) { p.rect(184, y, 112, 2, '#3a2e22'); for (let k = 0; k < 6; k++) p.rect(188 + k * 18, y - 8, 14, 8, ['#d8d0b8', '#c8c0a8', '#b8d0e8'][k % 3]); }
+        p.vgrad(0, 130, W, 70, ['#5a5248', '#48423a', '#36302a'], 0, 1);
+        p.rect(40, 140, 240, 14, '#7a5a3a'); p.rect(40, 140, 240, 3, '#9a7a52'); p.rect(50, 154, 8, 36, '#5a4028'); p.rect(262, 154, 8, 36, '#5a4028');
+        p.rect(90, 132, 40, 8, '#c8c8d0'); p.rect(170, 134, 30, 6, '#d84a2a');
+        for (let y = 0; y < 130; y++) for (let x = 0; x < W; x++) if (((y - 40) / 90) * 0.4 * 16 > BAYER[y & 3][x & 3] && y > 40) p.mix(x, y, '#ffd8a0', 0.06);
+      },
+    },
+    block: {
+      base(p) {
+        p.vgrad(0, 0, W, H, ['#3a4250', '#2e3442', '#222834'], 0, 1);
+        // 복도 원근 + 철창 문들
+        p.poly([[0, 200], [W, 200], [200, 120], [120, 120]], (x, y) => tone(['#6a6458', '#56504a', '#403c36'], (y - 120) / 90, x, y));
+        p.poly([[0, 0], [120, 50], [120, 120], [0, 200]], (x, y) => tone(['#4a5260', '#3a4250', '#2e3442'], x / 160, x, y));
+        p.poly([[W, 0], [200, 50], [200, 120], [W, 200]], (x, y) => tone(['#4a5260', '#3a4250', '#2e3442'], (W - x) / 160, x, y));
+        p.rect(120, 50, 80, 70, '#1e2430');
+        for (let k = 0; k < 3; k++) { const x0 = 10 + k * 34, sc = 1 - k * 0.2; for (let i = 0; i < 6; i++) p.rect(x0 + i * 4 * sc, 40 + k * 10, 2, 110 - k * 30, '#14181e'); const x1 = W - 14 - k * 34; for (let i = 0; i < 6; i++) p.rect(x1 - i * 4 * sc, 40 + k * 10, 2, 110 - k * 30, '#14181e'); }
+        for (let k = 0; k < 4; k++) { const y = 10 + k * 12; p.rect(140 - k * 6, y, 40 + k * 12, 2, '#e8f0ff'); }
+        p.rect(150, 80, 20, 40, '#ff8a3a'); p.rect(152, 82, 16, 4, '#ffd8a0');
+      },
+      anim(p, t) { if (Math.floor(t / 1500) % 2) p.rect(140, 10, 40, 2, '#8a90a0'); },
+    },
+    tunnel: {
+      base(p) {
+        p.rect(0, 0, W, H, '#0e0c0a');
+        p.ellipse(160, 120, 150, 110, (x, y, dx, dy) => tone(['#6a5a48', '#54463a', '#3e342a', '#2a221c'], 0.3 + Math.hypot(dx, dy) * 0.6, x, y));
+        p.ellipse(160, 120, 110, 80, (x, y, dx, dy) => tone(['#2a241e', '#1e1a16', '#14100e'], 0.3 + Math.hypot(dx, dy) * 0.5, x, y));
+        for (let a = 0; a < 18; a++) { const ang = Math.PI + a * Math.PI / 17; p.line(160 + Math.cos(ang) * 112, 120 + Math.sin(ang) * 82, 160 + Math.cos(ang) * 148, 120 + Math.sin(ang) * 108, '#2a221c'); }
+        p.vgrad(0, 170, W, 30, ['#1a2a2a', '#0e1a1a'], 0, 1);
+        for (let x = 40; x < 280; x += 3) if ((x * 7) % 11 < 3) p.px(x, 176 + (x % 5), '#3a5a5a');
+        p.ellipse(160, 110, 18, 18, '#3a3020'); p.ellipse(160, 110, 10, 10, '#0a0806');
+      },
+      anim(p, t) { for (let k = 0; k < 6; k++) { const y = (t / 30 + k * 30) % 60; p.mix(100 + k * 24, 40 + y, '#8ab0c0', 0.5); } },
+    },
+    wallnight: {
+      base(p) {
+        p.vgrad(0, 0, W, 120, ['#05070e', '#0a0e1c', '#141a2e'], 0, 1);
+        const r = rng(33); for (let i = 0; i < 40; i++) p.px(r() * W, r() * 60, '#8a90b0');
+        p.vgrad(0, 60, W, 110, ['#3a3e48', '#2a2e36', '#1e2028'], 0, 1);
+        for (let x = 0; x < W; x += 3) { p.px(x, 56 + (x % 6 ? 2 : 0), '#0a0a0e'); p.px(x, 58, '#0a0a0e'); }
+        p.rect(240, 10, 30, 50, '#1a1c22'); p.rect(236, 6, 38, 6, '#2a2c34');
+        p.vgrad(0, 170, W, 30, ['#14161c', '#0a0b0e'], 0, 1);
+        p.rect(40, 160, 30, 20, '#1a1a20'); p.ellipse(55, 170, 10, 6, '#0a0a0c');
+      },
+      anim(p, t) {
+        const ang = Math.sin(t / 1400) * 0.9;
+        for (let k = 0; k < 140; k++) { const x = 255 - Math.sin(ang) * k * 1.6, y = 30 + Math.cos(ang) * k * 1.0; for (let w = -k * 0.25; w < k * 0.25; w++) p.mix(x + w, y, '#fff4c8', 0.08); }
+        rainOn(p, t, 60, '#8a9ac8', 0.35);
+      },
+    },
+  });
+
   // CCTV 화면 (160x190): 문틀 150px = 2.1m, 남자는 13px 높이 계단 위에 서 있음
   function cctvImage() {
     const p = Pix(160, 190);
@@ -1593,7 +1698,7 @@ const Art = (() => {
     },
   };
 
-  const CH2SCENES = ['bus', 'cell', 'court', 'visit', 'yard', 'parking'];
+  const CH2SCENES = ['bus', 'cell', 'court', 'visit', 'yard', 'parking', 'gate', 'workshop', 'block', 'tunnel', 'wallnight'];
   const baseCache = {};
   let frame = null;
   function render(cv, name, t, o = {}) {
@@ -1686,7 +1791,9 @@ const Sound = {
   },
   setMuted(m) { this.muted = m; const w = this.wantAmb; this.ambName = null; if (m) { const keep = this.wantAmb; this.ambient(null); this.wantAmb = keep; } else this.ambient(w); },
 };
-const AMB = { office: 'hum', interrogation: 'hum', hallway: 'hum', pocha: 'rain', subway: 'subway', site: 'wind', policecar: 'car', bedroom: 'room', news: 'room', title: 'rain', street: 'street', black: null };
+const PRISON = t => t === 'ch2' || t === 'ch3';
+const SOLVED_KEY = t => t === 'ch3' ? 'solved3' : t === 'ch2' ? 'solved2' : 'solved';
+const AMB = { gate: 'wind', workshop: 'hum', block: 'hum', tunnel: 'room', wallnight: 'rain', parking: 'rain', bus: 'car', cell: 'room', court: 'hum', visit: 'hum', yard: 'wind', office: 'hum', interrogation: 'hum', hallway: 'hum', pocha: 'rain', subway: 'subway', site: 'wind', policecar: 'car', bedroom: 'room', news: 'room', title: 'rain', street: 'street', black: null };
 
 const Engine = {
   st: null,
@@ -1713,7 +1820,7 @@ const Engine = {
     $('#btnSnd').addEventListener('click', () => { Sound.init(); Sound.setMuted(!Sound.muted); $('#btnSnd').textContent = Sound.muted ? '소리 끔' : '소리'; });
   },
   advance() { if (this.waiter) this.waiter(); },
-  doyunP() { const f = this.st.flags; return f.prison ? 'doyun_p' : f.pj ? 'doyun_pj' : 'doyun'; },
+  doyunP() { const f = this.st.flags; return f.blue ? 'doyun_b' : f.prison ? 'doyun_p' : f.pj ? 'doyun_pj' : 'doyun'; },
 
   newState() { return { scene: STORY.order[0], ip: 0, clues: [], flags: {}, bg: 'black', bgOpts: {}, loc: '', cast: [], chap: '', log: [] }; },
   persist() { Store.save(this.st); },
@@ -1766,14 +1873,14 @@ const Engine = {
 
   /* ---------- 2장 연출: 테마 · 자원 · 소개 카드 · 미션 카드 ---------- */
   setTheme(name) {
-    if (this.st) { this.st.theme = name || ''; if (name === 'ch2' && this.st.lives == null) this.st.lives = 3; }
-    document.body.classList.toggle('ch2', name === 'ch2');
+    if (this.st) { this.st.theme = name || ''; if (PRISON(name) && this.st.lives == null) this.st.lives = 3; }
+    document.body.classList.toggle('ch2', name === 'ch2'); document.body.classList.toggle('ch3', name === 'ch3');
     this.drawRes();
   },
   drawRes() {
     const el = $('#res'); if (!el) return;
     const r = (this.st && this.st.res) || {};
-    const on = this.st && this.st.theme === 'ch2';
+    const on = this.st && PRISON(this.st.theme);
     el.style.display = on ? 'inline-flex' : 'none';
     const lv = this.st && this.st.lives != null ? this.st.lives : 3;
     el.innerHTML = `<span>라면 <b>${r.ramen || 0}</b></span><span>담배 <b>${r.cig || 0}</b></span><span class="lives">${'♥'.repeat(lv)}${'♡'.repeat(3 - lv)}</span>`;
@@ -1790,7 +1897,7 @@ const Engine = {
   },
   // 내기에서 졌을 때: 라면 → 담배 → 생명 순으로 잃는다. 돌려주는 문구를 퍼즐 메시지에 붙인다.
   penalty() {
-    if (!this.st || this.st.theme !== 'ch2') return '';
+    if (!this.st || !PRISON(this.st.theme)) return '';
     const r = this.st.res = this.st.res || {};
     if (this.st.lives == null) this.st.lives = 3;
     let txt;
@@ -1808,7 +1915,7 @@ const Engine = {
     this.waiter = null; window.__solve = null;
     document.querySelectorAll('.nokey').forEach(n => n.remove());
     Sound.thud(); Sound.ambient(null);
-    const o = this.overlay(`<div class="gover"><div class="gt">GAME OVER</div><div class="gs">빈털터리에 몸까지 망가졌다.<br>13방에서 더는 버티지 못했다.</div>
+    const o = this.overlay(`<div class="gover"><div class="gt">GAME OVER</div><div class="gs">빈털터리에 몸까지 망가졌다.<br>여기서 더는 버티지 못했다.</div>
       <button class="btn primary" data-r>다시 도전 · 이 장면 처음부터</button><button class="btn" data-t>타이틀로</button></div>`, false);
     o.querySelector('[data-r]').addEventListener('click', () => {
       const snap = this.sceneSnap ? JSON.parse(JSON.stringify(this.sceneSnap)) : null;
@@ -1834,7 +1941,7 @@ const Engine = {
     const n = this.st.clues.length;
     const o = this.overlay(`<div class="panel win end"><h2>${esc(cmd.title)}</h2><div class="sub">${esc(cmd.sub || '')}</div>
       <div class="body"><div class="stat">모은 단서: <em style="color:var(--gold);font-style:normal">${n}</em></div>
-      <div class="stat">스스로 푼 퍼즐: <em style="color:var(--gold);font-style:normal">${this.st.flags[this.st.theme === 'ch2' ? 'solved2' : 'solved'] || 0} / ${cmd.puzzles}</em></div>
+      <div class="stat">스스로 푼 퍼즐: <em style="color:var(--gold);font-style:normal">${this.st.flags[SOLVED_KEY(this.st.theme)] || 0} / ${cmd.puzzles}</em></div>
       <div class="next">${markup(cmd.next || '').replace(/\n/g, '<br>')}</div></div>
       <div class="foot"><button class="btn" data-note>수첩</button><button class="btn primary" data-go>${esc(cmd.go || '계속')}</button></div></div>`);
     o.querySelector('[data-note]').addEventListener('click', () => this.openNotebook());
@@ -2013,7 +2120,7 @@ const Engine = {
       case 'fx': await this.fx(cmd.kind); break;
       case 'wait': await sleep(cmd.ms); break;
       case 'clear': this.clearLine(); break;
-      case 'puzzle': this.clearLine(); { const r = await Puzzles[cmd.id](this, cmd); const k = this.st.theme === 'ch2' ? 'solved2' : 'solved'; if (r === 'ok') this.st.flags[k] = (this.st.flags[k] || 0) + 1; } break;
+      case 'puzzle': this.clearLine(); { const r = await Puzzles[cmd.id](this, cmd); const k = SOLVED_KEY(this.st.theme); if (r === 'ok') this.st.flags[k] = (this.st.flags[k] || 0) + 1; } break;
       case 'theme': this.setTheme(cmd.name); break;
       case 'res': await this.addRes(cmd.k, cmd.d, cmd.why); break;
       case 'intro': await this.introCard(cmd); break;
@@ -2074,7 +2181,7 @@ const Engine = {
     this.waiter = null;
     $('#app').classList.add('titlemode');
     this.bgName = 'title'; this.bgOpts = {}; Sound.ambient('rain');
-    this.st = null; document.body.classList.remove('ch2'); this.drawRes();
+    this.st = null; document.body.classList.remove('ch2', 'ch3'); this.drawRes();
     $('#toast').className = ''; document.querySelectorAll('.nokey').forEach(n => n.remove()); this.call = null; $('#dialog').classList.remove('phone'); $('#stage').classList.remove('dimmed');
     this.setLoc(''); this.setCast([]); this.clearLine(); $('#chap').textContent = '';
     const has = !!Store.load();
@@ -2212,6 +2319,46 @@ const WG = (() => {
     return best.p;
   };
   return { N, D, newState, clone, wallAt, setWall, occ, reach, actions, apply, regions, result, evaluate, bestAction, bestPlace };
+})();
+
+/* 폭동 방어 (타워디펜스) 규칙 */
+const RIOT = (() => {
+  const COLS = 7, ROWS = 10;
+  const WP = [[0, 3], [2, 3], [2, 1], [5, 1], [5, 5], [7, 5], [7, 3], [9, 3]];   // [행, 열] 꺾이는 지점
+  const path = []; for (let i = 0; i < WP.length - 1; i++) { const [r0, c0] = WP[i], [r1, c1] = WP[i + 1]; const n = Math.max(Math.abs(r1 - r0), Math.abs(c1 - c0)); for (let k = 0; k < n; k++) path.push([r0 + Math.sign(r1 - r0) * k, c0 + Math.sign(c1 - c0) * k]); } path.push(WP[WP.length - 1]);
+  const onPath = new Set(path.map(p => p.join()));
+  const TOWER = { mate: { n: '동료', cost: 3, range: 1.6, dmg: 1, cd: 0.55 }, ext: { n: '소화기', cost: 2, range: 1.4, slow: 0.45, cd: 0 } };
+  const FOE = { rioter: { hp: 3, sp: 1.0, bounty: 1 }, runner: { hp: 3, sp: 1.8, bounty: 1 }, boss: { hp: 60, sp: 0.5, bounty: 0, dmg: 5 } };
+  const WAVES = [
+    [0, 0.9, 1.8, 2.7, 3.6, 4.5, 5.4, 6.3].map(t => ['rioter', t]),
+    [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5].map((t, i) => [i % 2 ? 'runner' : 'rioter', t]),
+    [...[0, 0.4, 0.8, 1.2, 1.6, 2, 2.4, 2.8, 3.2, 3.6, 4, 4.4, 4.8, 5.2].map((t, i) => [i % 3 ? 'runner' : 'rioter', t]), ['boss', 6.5]],
+  ];
+  const posAt = d => { const i = Math.min(Math.floor(d), path.length - 1), f = Math.min(d - i, 1), a = path[i], b = path[Math.min(i + 1, path.length - 1)]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+  function newGame() { return { money: 10, lives: 5, wave: 0, towers: [], foes: [], spawnT: 0, queue: [], running: false, fx: [], won: false, lost: false }; }
+  function canPlace(g, r, c) { return r >= 0 && c >= 0 && r < ROWS && c < COLS && !onPath.has(r + ',' + c) && !g.towers.some(t => t.r === r && t.c === c); }
+  function place(g, r, c, type) { const T = TOWER[type]; if (!canPlace(g, r, c) || g.money < T.cost) return false; g.money -= T.cost; g.towers.push({ r, c, type, cd: 0 }); return true; }
+  function startWave(g) { if (g.running || g.wave >= WAVES.length) return; g.queue = WAVES[g.wave].map(([k, t]) => ({ k, t })); g.spawnT = 0; g.running = true; }
+  function step(g, dt) {
+    if (!g.running) return;
+    g.spawnT += dt;
+    while (g.queue.length && g.queue[0].t <= g.spawnT) { const q = g.queue.shift(); const F = FOE[q.k]; g.foes.push({ k: q.k, hp: F.hp, max: F.hp, d: 0, slow: 1 }); }
+    for (const f of g.foes) f.slow = 1;
+    for (const t of g.towers) {
+      const T = TOWER[t.type];
+      if (t.type === 'ext') { for (const f of g.foes) { const [y, x] = posAt(f.d); if (Math.hypot(y - t.r, x - t.c) <= T.range) f.slow = Math.min(f.slow, T.slow); } continue; }
+      t.cd -= dt; if (t.cd > 0) continue;
+      let best = null; for (const f of g.foes) { if (f.hp <= 0) continue; const [y, x] = posAt(f.d); if (Math.hypot(y - t.r, x - t.c) <= T.range && (!best || f.d > best.d)) best = f; }
+      if (best) { best.hp -= T.dmg; t.cd = T.cd; g.fx.push({ from: [t.r, t.c], to: posAt(best.d), life: 0.15 }); }
+    }
+    for (const f of g.foes) { if (f.hp <= 0) continue; f.d += FOE[f.k].sp * f.slow * dt; if (f.d >= path.length - 1) { f.hp = 0; f.out = true; g.lives -= FOE[f.k].dmg || 1; } }
+    for (const f of g.foes) if (f.hp <= 0 && !f.out && !f.paid) { f.paid = true; g.money += FOE[f.k].bounty; }
+    g.foes = g.foes.filter(f => f.hp > 0);
+    g.fx.forEach(e => e.life -= dt); g.fx = g.fx.filter(e => e.life > 0);
+    if (g.lives <= 0) { g.lost = true; g.running = false; return; }
+    if (!g.queue.length && !g.foes.length) { g.running = false; g.wave++; g.money += 3; if (g.wave >= WAVES.length) g.won = true; }
+  }
+  return { COLS, ROWS, path, onPath, TOWER, FOE, WAVES, posAt, newGame, canPlace, place, startWave, step };
 })();
 
 const Puzzles = {
@@ -2667,24 +2814,25 @@ const Puzzles = {
 
   /* ---- 이후 장(교도소)에서 쓸 퍼즐 ---- */
 
-  fence(E) {
+  fence(E, cmd) {
+    const PT = !!(cmd && cmd.data === 'patrol');
     const N = 5;
-    const CL = ['.1.20', '2....', '21.1.', '.2102', '.....'].map(r => r.split('').map(ch => ch === '.' ? null : +ch));
-    const SOL = ['11100', '11110', '01110', '01111', '00011'].map(r => r.split('').map(Number));
+    const CL = (PT ? ['.22.0', '2....', '21.12', '....3', '02..2'] : ['.1.20', '2....', '21.1.', '.2102', '.....']).map(r => r.split('').map(ch => ch === '.' ? null : +ch));
+    const SOL = (PT ? ['11000', '11110', '01110', '01111', '00110'] : ['11100', '11110', '01110', '01111', '00011']).map(r => r.split('').map(Number));
     const H = Array.from({ length: N + 1 }, () => Array(N).fill(0)), V = Array.from({ length: N }, () => Array(N + 1).fill(0));
     const CS = 56, M = 22, SZ = M * 2 + CS * N;
     return new Promise(res => {
       const o = pzPanel(E, {
-        icon: '🚧', title: '울타리 퍼즐 ― 안전펜스 치기',
-        sub: '굴착 구역 둘레에 끊기지 않는 펜스 하나를 두르자.',
-        body: `<div class="rule">· 점과 점 사이를 누르면 펜스가 생기고, 한 번 더 누르면 ✕, 또 누르면 지워진다.<br>· 칸의 <em>숫자 = 그 칸을 둘러싼 펜스의 개수</em>.<br>· 펜스는 갈림길 없이 <em>하나의 고리</em>로 이어져야 한다.</div><canvas id="fc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
+        title: PT ? '순찰 고리 · 민 교위의 일지' : '울타리 퍼즐 ― 안전펜스 치기',
+        sub: PT ? '야간 순찰은 사동 블록 둘레를 끊김 없이 한 바퀴 돈다. 일지의 숫자는 그 칸 옆을 몇 번 지나갔는지다. 순찰이 닿지 않는 곳이 길이다.' : '굴착 구역 둘레에 끊기지 않는 펜스 하나를 두르자.',
+        body: `<div class="rule">· 점과 점 사이를 누르면 펜스가 생기고, 한 번 더 누르면 ✕, 또 누르면 지워진다.<br>· 칸의 <em>숫자 = 그 칸을 둘러싼 ${PT ? '순찰선' : '펜스'}의 개수</em>.<br>· ${PT ? '순찰선' : '펜스'}은 갈림길 없이 <em>하나의 고리</em>로 이어져야 한다.</div><canvas id="fc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
         foot: '<button class="btn" id="pr">다시</button>',
       });
       pzHints(o, ['숫자 0이 있는 칸 둘레에는 펜스가 하나도 없다. 먼저 ✕로 표시해 두자.', '모서리 칸의 숫자 2, 3은 꽤 많은 걸 알려준다. 꼭짓점에서 펜스는 반드시 0개 또는 2개만 만난다.', '오른쪽 아래(2가 있는 칸 근처)는 펜스 고리가 바깥으로 튀어나온 모양이다.']);
       const cv = o.querySelector('#fc'), ctx = cv.getContext('2d');
       const draw = () => {
-        ctx.fillStyle = '#c8a070'; ctx.fillRect(0, 0, SZ, SZ);
-        for (let i = 0; i < 400; i++) { ctx.fillStyle = i % 2 ? '#b8905e' : '#d4ae80'; ctx.fillRect((i * 97) % SZ, (i * 61) % SZ, 2, 2); }
+        ctx.fillStyle = PT ? '#6a707a' : '#c8a070'; ctx.fillRect(0, 0, SZ, SZ);
+        for (let i = 0; i < 400; i++) { ctx.fillStyle = PT ? (i % 2 ? '#606670' : '#747a84') : (i % 2 ? '#b8905e' : '#d4ae80'); ctx.fillRect((i * 97) % SZ, (i * 61) % SZ, 2, 2); }
         ctx.font = 'bold 24px Galmuri11'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (CL[r][c] !== null) {
           const n = [H[r][c], H[r + 1][c], V[r][c], V[r][c + 1]].filter(v => v === 1).length;
@@ -2710,7 +2858,7 @@ const Puzzles = {
         while (st.length) { const v = st.pop(); for (const w of adj[v]) if (!seen.has(String(w))) { seen.add(String(w)); st.push(String(w)); } }
         return seen.size === ks.length;
       };
-      const check = () => { draw(); if (solved()) { cv.style.pointerEvents = 'none'; pzDone(E, o, '펜스가 하나의 고리로 닫혔다. 김 반장: “역시 기술사님, 한 번에 딱이네요!”', res); } };
+      const check = () => { draw(); if (solved()) { cv.style.pointerEvents = 'none'; pzDone(E, o, PT ? '순찰 고리가 닫혔다. 고리 바깥, <em>영선반 창고 뒤편</em>은 순찰이 한 번도 지나가지 않는다.' : '펜스가 하나의 고리로 닫혔다. 김 반장: “역시 기술사님, 한 번에 딱이네요!”', res); } };
       canvasTap(cv, (x, y) => {
         const gx = (x - M) / CS, gy = (y - M) / CS;
         const fx = gx - Math.floor(gx), fy = gy - Math.floor(gy);
@@ -2726,8 +2874,9 @@ const Puzzles = {
     });
   },
 
-  bottles(E) {
-    const TYPES = [{ n: '소주', c: '#2e9a5a', h: '#7ad8a0' }, { n: '맥주', c: '#8a5020', h: '#d89850' }, { n: '막걸리', c: '#e8e4d8', h: '#ffffff' }];
+  bottles(E, cmd) {
+    const TL = !!(cmd && cmd.data === 'tools');
+    const TYPES = TL ? [{ n: '스패너', c: '#8a96a8', h: '#d8e0ec' }, { n: '망치', c: '#c84a2a', h: '#f08a6a' }, { n: '드라이버', c: '#e8b830', h: '#fff0a0' }] : [{ n: '소주', c: '#2e9a5a', h: '#7ad8a0' }, { n: '맥주', c: '#8a5020', h: '#d89850' }, { n: '막걸리', c: '#e8e4d8', h: '#ffffff' }];
     const CAP = 4, CR = 5;
     const key = s => s.map(c => c.join('')).join('|');
     const solvedS = s => s.every(c => c.length === 0 || (c.length === CAP && c.every(v => v === c[0])));
@@ -2743,9 +2892,9 @@ const Puzzles = {
     let sel = null, moves = 0;
     return new Promise(res => {
       const o = pzPanel(E, {
-        icon: '🍾', title: '술병 정리 ― 이모 일손 돕기',
-        sub: '“총각, 할 일 없으면 빈 병 좀 정리해 줘.” 상자마다 한 종류씩 모으자.',
-        body: `<div class="rule">· 상자를 누르면 맨 위 병을 들고, 다른 상자를 누르면 옮긴다.<br>· 병은 <em>빈 상자</em>나 <em>같은 종류의 병 위</em>에만 올릴 수 있다. 상자 하나에 최대 4병.</div><div class="crates" id="cr"></div><div class="pzlab" style="text-align:center">옮긴 횟수 <b id="mv">0</b></div>`,
+        title: TL ? '공구함 정리 · 영선반 첫날' : '술병 정리 ― 이모 일손 돕기',
+        sub: TL ? '반장 교도관: “공구함이 엉망이다. 함마다 한 종류씩. 출역 끝나기 전에.”' : '“총각, 할 일 없으면 빈 병 좀 정리해 줘.” 상자마다 한 종류씩 모으자.',
+        body: `<div class="rule">· ${TL ? '함' : '상자'}을 누르면 맨 위 것을 들고, 다른 ${TL ? '함' : '상자'}을 누르면 옮긴다.<br>· ${TL ? '공구' : '병'}은 <em>빈 ${TL ? '함' : '상자'}</em>나 <em>같은 종류 위</em>에만 올릴 수 있다. 하나에 최대 4개.</div><div class="crates" id="cr"></div><div class="pzlab" style="text-align:center">옮긴 횟수 <b id="mv">0</b></div>`,
         foot: '<button class="btn" id="pr">처음부터</button>',
       });
       pzHints(o, ['빈 상자 두 개를 아껴 쓰자. 빈 상자에 아무 병이나 올리면 금방 막힌다.', '먼저 한 종류를 정해서, 그 종류를 맨 위로 꺼내 모아 보자.']);
@@ -2762,7 +2911,7 @@ const Puzzles = {
         if (sel === null) { if (st[i].length) { sel = i; Sound.tap(); } draw(); return; }
         if (sel === i) { sel = null; draw(); return; }
         const a = st[sel], b = st[i], top = a[a.length - 1];
-        if (b.length < CAP && (!b.length || b[b.length - 1] === top)) { b.push(a.pop()); moves++; o.querySelector('#mv').textContent = moves; Sound.tap(); sel = null; draw(); if (solvedS(st)) pzDone(E, o, `정리 끝! (${moves}번) 이모: “어머, 총각 손이 야무지네. 한 잔 서비스!”`, res); }
+        if (b.length < CAP && (!b.length || b[b.length - 1] === top)) { b.push(a.pop()); moves++; o.querySelector('#mv').textContent = moves; Sound.tap(); sel = null; draw(); if (solvedS(st)) pzDone(E, o, TL ? `정리 끝 (${moves}번). 공구함 바닥에서 도면 창고 열쇠 번호가 적힌 쪽지가 나왔다.` : `정리 끝! (${moves}번) 이모: “어머, 총각 손이 야무지네. 한 잔 서비스!”`, res); }
         else { pzWrong(o, '거기엔 올릴 수 없다.'); sel = null; draw(); }
       };
       o.querySelector('#pr').addEventListener('click', () => { st = start.map(c => c.slice()); sel = null; moves = 0; o.querySelector('#mv').textContent = 0; draw(); });
@@ -2824,6 +2973,7 @@ const Puzzles = {
   /* 벽바둑 (2인 · 7x7 · 말 4개씩): 배치 → 이동(최대 2칸) + 벽 1개 → 구역이 모두 갈리면 넓은 쪽 승 */
   wallgo(E, cmd) {
     const practice = !!(cmd && cmd.data === 'practice');
+    const OP = cmd && cmd.data === 'doksa' ? { n: '독사', s: '독', win: '독사가 판을 발로 쓸어 버렸다. “……라면 가져가. 다음엔 판 말고 네 얼굴을 쓸어 줄 거다.”' } : { n: '곰', s: '곰', win: '곰이 한참 판을 내려다봤다. “……라면 세 개. 가져가.”' };
     const N = WG.N, CS = 44, M = 16, SZ = M * 2 + CS * N;
     const ORDER = practice ? [0, 1, 1, 0] : [0, 1, 1, 0, 0, 1, 1, 0];       // 배치 순서 (나=0, 곰=1)
     let coached = {};
@@ -2831,8 +2981,8 @@ const Puzzles = {
     const reset = () => { s = WG.newState(); phase = 'place'; placeIdx = 0; sel = -1; dest = null; busy = false; over = false; };
     return new Promise(res => {
       const o = pzPanel(E, {
-        title: practice ? '벽바둑 · 연습 한 판' : '벽바둑 · 곰과의 한 판',
-        sub: practice ? '곰: “처음이니까 말 둘씩만. 나도 대충 둔다. 규칙만 익혀.”' : '감방 바닥에 비누로 그린 7×7 판. 곰이 말했다. “이번엔 진짜다. 말 넷씩.”',
+        title: practice ? '벽바둑 · 연습 한 판' : `벽바둑 · ${OP.n}과의 한 판`,
+        sub: practice ? '곰: “처음이니까 말 둘씩만. 나도 대충 둔다. 규칙만 익혀.”' : (OP.n === '독사' ? '사동 바닥에 분필로 그린 판. 독사: “여기도 이건 다 해. 말 넷씩. 라면 걸고.”' : '감방 바닥에 비누로 그린 7×7 판. 곰이 말했다. “이번엔 진짜다. 말 넷씩.”'),
         body: `<div class="rule">· <em>배치</em>: 말 ${practice ? 2 : 4}개씩 번갈아 놓는다 (나 → 곰 → 곰 → 나 …)<br>· <em>내 차례</em>: 내 말 하나를 골라 상하좌우로 <em>최대 2칸</em> (꺾기 가능, 제자리 가능) → 그 칸의 <em>네 변 중 하나에 벽</em><br>· 모든 구역이 한 사람의 말만 있게 갈리면 끝. <em>내 말만 있는 구역의 칸 수</em>가 많은 쪽이 승리 (같으면 가장 큰 구역)${practice ? '' : '<br>· <em>지면 판돈을 잃는다</em> (라면 → 담배 → 몸)'}</div>
           ${practice ? '<div class="msg ok" id="coach" style="margin:6px 0"></div>' : ''}<div class="pzlab" id="wt" style="text-align:center"></div><canvas id="wg" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
         foot: practice ? '<button class="btn" id="pr">새 판</button><button class="btn" id="psk2">연습 건너뛰기</button>' : '<button class="btn" id="pr">새 판</button>',
@@ -2873,9 +3023,9 @@ const Puzzles = {
           x.fillStyle = '#000'; x.beginPath(); x.arc(cx + 2, cy + 2, CS * 0.32, 0, 7); x.fill();
           x.fillStyle = col; x.beginPath(); x.arc(cx, cy, CS * 0.32, 0, 7); x.fill();
           if (w === 0 && i === sel) { x.strokeStyle = '#ffd166'; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, CS * 0.42, 0, 7); x.stroke(); }
-          x.fillStyle = '#120a18'; x.font = 'bold 12px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(w ? '곰' : '도', cx, cy + 1);
+          x.fillStyle = '#120a18'; x.font = 'bold 12px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(w ? OP.s : '도', cx, cy + 1);
         }));
-        const turnTxt = over ? '' : phase === 'place' ? (ORDER[placeIdx] === 0 ? '<em>말을 놓을 칸을 고르자</em>' : '곰이 말을 놓는 중…') : busy ? '곰의 차례…' : phase === 'select' ? '<em>움직일 내 말을 고르자</em>' : phase === 'move' ? '<em>갈 칸을 고르자 (말을 다시 누르면 제자리)</em>' : '<em>벽을 칠 변을 고르자</em>';
+        const turnTxt = over ? '' : phase === 'place' ? (ORDER[placeIdx] === 0 ? '<em>말을 놓을 칸을 고르자</em>' : `${OP.n}이 말을 놓는 중…`) : busy ? `${OP.n}의 차례…` : phase === 'select' ? '<em>움직일 내 말을 고르자</em>' : phase === 'move' ? '<em>갈 칸을 고르자 (말을 다시 누르면 제자리)</em>' : '<em>벽을 칠 변을 고르자</em>';
         if (practice && !over) {
           const owned = R.some(g => g.own.size === 1 && [...g.own][0] === 0);
           let tip = phase === 'place' ? '<b>① 배치</b> · 노란 칸 아무 데나 눌러 내 말(청록)을 놓자. 곰과 번갈아 2개씩 놓는다.'
@@ -2886,13 +3036,13 @@ const Puzzles = {
           else if (coached.owned && phase === 'select') tip = '<b>⑤ 마무리</b> · 모든 구역이 한 사람 말만 있게 갈리면 끝. 확정 영역이 더 넓은 쪽이 이긴다.';
           o.querySelector('#coach').innerHTML = tip;
         }
-        wt.innerHTML = `${turnTxt} &nbsp; 확정 영역 <span style="color:#3ee0d0">나 ${r.score[0]}</span> : <span style="color:#ff4fa3">곰 ${r.score[1]}</span>`;
+        wt.innerHTML = `${turnTxt} &nbsp; 확정 영역 <span style="color:#3ee0d0">나 ${r.score[0]}</span> : <span style="color:#ff4fa3">${OP.n} ${r.score[1]}</span>`;
       };
       const finish = () => {
         const r = WG.result(s); if (!r.over) return false;
         over = true; busy = false; draw();
         const df = r.score[0] - r.score[1] || r.big[0] - r.big[1];
-        wt.innerHTML = `최종 <span style="color:#3ee0d0">나 ${r.score[0]}</span> : <span style="color:#ff4fa3">곰 ${r.score[1]}</span>`;
+        wt.innerHTML = `최종 <span style="color:#3ee0d0">나 ${r.score[0]}</span> : <span style="color:#ff4fa3">${OP.n} ${r.score[1]}</span>`;
         if (practice) {
           window.__solve = null; cv.style.pointerEvents = 'none';
           o.querySelector('#coach').innerHTML = `연습 끝 · ${df > 0 ? '이겼다.' : df === 0 ? '비겼다.' : '졌다.'} 실전에서는 <em>말 4개씩</em>, 곰도 제대로 둔다. 배치할 때 판을 넓게 나눠 갖는 게 핵심이다.`;
@@ -2900,8 +3050,8 @@ const Puzzles = {
           f.querySelector('#pc').addEventListener('click', () => { E.closeOverlay(); res('practice'); });
           return true;
         }
-        if (df > 0) { cv.style.pointerEvents = 'none'; pzDone(E, o, `${r.score[0]} 대 ${r.score[1]}. 곰이 한참 판을 내려다봤다. “……라면 세 개. 가져가.”`, res); }
-        else pzWrong(o, df === 0 ? '완전히 같은 땅. 곰: “한 판 더.”' : `${r.score[0]} 대 ${r.score[1]}. 곰: “아직 멀었다. 새 판.”` + E.penalty());
+        if (df > 0) { cv.style.pointerEvents = 'none'; pzDone(E, o, `${r.score[0]} 대 ${r.score[1]}. ${OP.win}`, res); }
+        else pzWrong(o, df === 0 ? `완전히 같은 땅. ${OP.n}: “한 판 더.”` : `${r.score[0]} 대 ${r.score[1]}. ${OP.n}: “아직 멀었다. 새 판.”` + E.penalty());
         return true;
       };
       const aiStep = () => {
@@ -3501,6 +3651,198 @@ const Puzzles = {
       o.querySelector('#go').addEventListener('click', go);
       window.__solve = () => { sel.clear(); (gom ? ['park_dead', 'whistle', 'car'] : ['yun', 'record', 'whistle']).filter(id => offer.includes(id)).forEach(id => sel.add(id)); if (score() < 6) ['whistle', 'car', 'record', 'gang'].forEach(id => offer.includes(id) && sel.add(id)); draw(); go(); };
       draw();
+    });
+  },
+
+  /* ===================== 3장 ===================== */
+
+  /* 안 할배의 저울: 9개 중 무거운 하나, 저울 두 번 (상대는 가장 애매한 결과를 고른다) */
+  scale(E) {
+    let loc, cand, left, log, pickMode;
+    const reset = () => { loc = Array(9).fill(0); cand = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]); left = 2; log = []; pickMode = false; };
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '안 할배의 저울',
+        sub: '할배가 담배 아홉 개비를 늘어놓았다. “이 중 하나엔 쪽지가 말려 있어. 조금 더 무겁지. 저울은 두 번만 써라.”',
+        body: `<div class="rule">· 담배를 누르면 <em>대기 → 왼쪽 접시 → 오른쪽 접시</em> 순으로 옮겨진다<br>· 양쪽 개수가 같아야 단다. 기회는 <em>두 번</em><br>· 다 달았으면 <em>“이거다”</em>를 누르고 담배를 고른다</div>
+          <div class="pans"><div class="pan" id="pl"></div><div class="beam" id="bm">⚖</div><div class="pan" id="pr2"></div></div>
+          <div class="chips" id="wait" style="justify-content:center;margin:8px 0"></div><div id="lg"></div>`,
+        foot: '<button class="btn primary" id="wg">단다</button><button class="btn" id="pk">이거다</button><button class="btn" id="rs">처음부터</button>',
+      });
+      pzHints(o, ['아홉 개를 세 묶음으로 나눠 생각하자.', '첫 번째엔 3개 대 3개. 기울면 무거운 쪽 셋, 평형이면 남은 셋 안에 있다.', '두 번째엔 그 셋 중 1개 대 1개. 기울면 그쪽, 평형이면 남은 하나다.']);
+      const item = (i) => `<div class="chip cig ${cand.has(i) || log.length === 0 ? '' : 'out'}" data-i="${i}">${i + 1}</div>`;
+      const draw = () => {
+        o.querySelector('#pl').innerHTML = loc.map((v, i) => v === 1 ? item(i) : '').join('');
+        o.querySelector('#pr2').innerHTML = loc.map((v, i) => v === 2 ? item(i) : '').join('');
+        o.querySelector('#wait').innerHTML = loc.map((v, i) => v === 0 ? item(i) : '').join('');
+        o.querySelector('#lg').innerHTML = log.map((l, k) => `<div class="says"><div><b>${k + 1}번째</b>${l}</div></div>`).join('') + `<div class="pzlab" style="text-align:center">남은 저울 ${left}번${pickMode ? ' · <em>고를 담배를 누르자</em>' : ''}</div>`;
+        o.querySelectorAll('.chip.cig').forEach(el => el.addEventListener('click', () => {
+          const i = +el.dataset.i;
+          if (pickMode) return pick(i);
+          loc[i] = (loc[i] + 1) % 3; Sound.tap(); draw();
+        }));
+      };
+      const pick = (i) => {
+        if (cand.size === 1 && cand.has(i)) { pzDone(E, o, `${i + 1}번. 할배가 담배를 갈라 쪽지를 꺼냈다. “……머리는 쓸 줄 아는구먼.”`, res); return; }
+        const other = [...cand].find(x => x !== i);
+        pzWrong(o, `할배가 ${i + 1}번을 갈랐다. 빈 담배다. 쪽지는 ${(other != null ? other : i) + 1}번에 있었다. “운에 맡겼구먼. 다시.”`); reset(); draw();
+      };
+      o.querySelector('#wg').addEventListener('click', () => {
+        const L = loc.map((v, i) => v === 1 ? i : -1).filter(i => i >= 0), R = loc.map((v, i) => v === 2 ? i : -1).filter(i => i >= 0);
+        if (!left) { pzMsg(o, '저울은 두 번뿐이다. 이제 골라야 한다.'); return; }
+        if (!L.length || L.length !== R.length) { pzMsg(o, '양쪽 접시에 같은 개수를 올려야 비교가 된다.'); return; }
+        const O = [...cand].filter(i => !L.includes(i) && !R.includes(i));
+        const outs = [['왼쪽이 내려갔다', [...cand].filter(i => L.includes(i))], ['오른쪽이 내려갔다', [...cand].filter(i => R.includes(i))], ['평형이다', O]];
+        let best = null; outs.forEach(oo => { if (!best || oo[1].length > best[1].length || (oo[1].length === best[1].length && Math.random() < 0.5)) best = oo; });
+        cand = new Set(best[1]); left--; Sound.tap();
+        log.push(`왼쪽 [${L.map(i => i + 1).join(' ')}] · 오른쪽 [${R.map(i => i + 1).join(' ')}] → <em>${best[0]}</em>`);
+        o.querySelector('#bm').style.transform = best[0].startsWith('왼') ? 'rotate(-12deg)' : best[0].startsWith('오') ? 'rotate(12deg)' : 'none';
+        loc.fill(0); draw();
+      });
+      o.querySelector('#pk').addEventListener('click', () => { pickMode = !pickMode; Sound.tap(); draw(); });
+      o.querySelector('#rs').addEventListener('click', () => { reset(); pzMsg(o, ''); o.querySelector('#bm').style.transform = 'none'; draw(); });
+      window.__solve = () => { reset(); cand = new Set([4]); left = 0; pick(4); };
+      reset(); draw();
+    });
+  },
+
+  /* 폭동 방어: 영선반 작업장 문을 지켜라 (타워디펜스) */
+  riot(E) {
+    const CS = 40, SZ_W = RIOT.COLS * CS, SZ_H = RIOT.ROWS * CS;
+    let g, sel = 'mate', raf = 0, last = 0;
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '폭동 · 영선반을 지켜라',
+        sub: '독사 패거리가 작업장으로 몰려온다. 안쪽엔 다친 민 교위와 동료들. 문이 뚫리면 끝이다.',
+        body: `<div class="rule">· 길 옆 빈칸을 눌러 배치: <em>동료</em>(자재 3, 가까이 온 폭도를 때린다) · <em>소화기</em>(자재 2, 주변을 느리게 만든다)<br>· 쓰러뜨리면 자재 +1, 웨이브를 막으면 +3. 세 번째 웨이브엔 <em>독사</em>가 직접 온다</div>
+          <div style="display:flex;gap:6px;margin:6px 0"><button class="btn primary" id="tm">동료 (3)</button><button class="btn" id="te">소화기 (2)</button><button class="btn" id="go">웨이브 시작</button></div>
+          <div class="pzlab" id="st" style="text-align:center"></div><canvas id="rc" width="${SZ_W}" height="${SZ_H}" class="pzc" style="max-width:300px;margin:0 auto"></canvas>`,
+      });
+      pzHints(o, ['길이 꺾이는 모서리 안쪽은 여러 칸의 길을 동시에 덮는다. 거기에 먼저 둔다.', '자재를 아끼지 말자. 웨이브가 끝날 때마다 받은 자재로 바로 보강한다.', '독사는 맷집이 세다. 마지막 구간(아래쪽 문 근처)에 동료를 몰고, 소화기로 발을 묶자.']);
+      const cv = o.querySelector('#rc'), x = cv.getContext('2d');
+      const setSel = t => { sel = t; o.querySelector('#tm').className = 'btn' + (t === 'mate' ? ' primary' : ''); o.querySelector('#te').className = 'btn' + (t === 'ext' ? ' primary' : ''); };
+      const draw = () => {
+        x.fillStyle = '#3a3630'; x.fillRect(0, 0, SZ_W, SZ_H);
+        for (let r = 0; r < RIOT.ROWS; r++) for (let c = 0; c < RIOT.COLS; c++) { x.fillStyle = RIOT.onPath.has(r + ',' + c) ? '#6a5e4e' : ((r + c) % 2 ? '#423d36' : '#3c3731'); x.fillRect(c * CS, r * CS, CS - 1, CS - 1); }
+        x.fillStyle = '#c84a2a'; x.fillRect(3 * CS + 4, 0, CS - 8, 4); x.fillStyle = '#9fd0ff'; x.fillRect(3 * CS + 4, SZ_H - 4, CS - 8, 4);
+        g.towers.forEach(t => { const cx = t.c * CS + CS / 2, cy = t.r * CS + CS / 2; const T = RIOT.TOWER[t.type]; x.strokeStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(cx, cy, T.range * CS, 0, 7); x.stroke(); x.fillStyle = t.type === 'mate' ? '#7a98b8' : '#e84a3a'; x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fill(); x.fillStyle = '#0c1218'; x.font = 'bold 12px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t.type === 'mate' ? '동' : '소', cx, cy + 1); });
+        g.foes.forEach(f => { const [y, xx] = RIOT.posAt(f.d); const cx = xx * CS + CS / 2, cy = y * CS + CS / 2, rad = f.k === 'boss' ? 15 : 10; x.fillStyle = f.k === 'boss' ? '#2a6a4a' : f.k === 'runner' ? '#d8a040' : '#b8a888'; x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fill(); x.fillStyle = '#000'; x.fillRect(cx - 12, cy - rad - 6, 24, 3); x.fillStyle = '#ff5a4a'; x.fillRect(cx - 12, cy - rad - 6, 24 * f.hp / f.max, 3); if (f.k === 'boss') { x.fillStyle = '#fff'; x.font = 'bold 11px Galmuri11'; x.textAlign = 'center'; x.fillText('독사', cx, cy + 1); } if (f.slow < 1) { x.strokeStyle = '#9fd0ff'; x.beginPath(); x.arc(cx, cy, rad + 2, 0, 7); x.stroke(); } });
+        g.fx.forEach(e => { x.strokeStyle = '#ffd166'; x.lineWidth = 2; x.beginPath(); x.moveTo(e.from[1] * CS + CS / 2, e.from[0] * CS + CS / 2); x.lineTo(e.to[1] * CS + CS / 2, e.to[0] * CS + CS / 2); x.stroke(); x.lineWidth = 1; });
+        o.querySelector('#st').innerHTML = `웨이브 <em>${Math.min(g.wave + 1, 3)} / 3</em> · 자재 <em>${g.money}</em> · 문 버팀 <span style="color:#ff6b8a">${'■'.repeat(Math.max(g.lives, 0))}${'□'.repeat(5 - Math.max(g.lives, 0))}</span>`;
+        o.querySelector('#go').disabled = g.running;
+      };
+      const loop = (t) => {
+        if (!cv.isConnected) return;
+        const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+        RIOT.step(g, dt); draw();
+        if (g.lost) { cancelAnimationFrame(raf); pzWrong(o, '문이 뚫렸다. 독사 패거리가 작업장으로 쏟아져 들어왔다…' + E.penalty()); g = RIOT.newGame(); draw(); return; }
+        if (g.won) { cancelAnimationFrame(raf); cv.style.pointerEvents = 'none'; pzDone(E, o, '독사가 소화기 거품 속에 쓰러졌다. 진압조가 들이닥쳤을 때, 작업장 문은 끝까지 닫혀 있었다.', res); return; }
+        if (g.running) raf = requestAnimationFrame(loop); else { draw(); pzMsg(o, g.wave < 3 ? `웨이브 ${g.wave} 막았다. 자재 +3. 보강하고 다음 웨이브를 시작하자.` : ''); }
+      };
+      o.querySelector('#tm').addEventListener('click', () => setSel('mate'));
+      o.querySelector('#te').addEventListener('click', () => setSel('ext'));
+      o.querySelector('#go').addEventListener('click', () => { if (g.running) return; RIOT.startWave(g); last = performance.now(); pzMsg(o, ''); raf = requestAnimationFrame(loop); });
+      canvasTap(cv, (px, py) => { if (g.running) return; const c = Math.floor(px / CS), r = Math.floor(py / CS); if (RIOT.place(g, r, c, sel)) { Sound.tap(); draw(); } else pzMsg(o, RIOT.canPlace(g, r, c) ? '자재가 모자란다.' : '거기엔 둘 수 없다.'); });
+      window.__solve = () => { cancelAnimationFrame(raf); g.won = true; g.running = false; loop(performance.now()); };
+      g = RIOT.newGame(); setSel('mate'); draw();
+    });
+  },
+
+  /* 뚫을 벽 찾기: 메모 여섯 개 중 정확히 하나가 틀렸다 */
+  walls(E) {
+    const NOTES = [
+      ['1962 원도면', 'A와 B 중 적어도 하나는 내력벽이 아니다.'],
+      ['1962 원도면', 'C는 내력벽이다.'],
+      ['1971 개축 메모', 'D는 내력벽이 아니다.'],
+      ['안 할배', 'E는 확실히 내력벽이다. 내가 직접 쌓았다.'],
+      ['1971 개축 메모', 'B는 내력벽이다.'],
+      ['안 할배', 'D 너머는 흙이다. D를 뚫으면 다 무너진다.'],
+    ];
+    let pick = null;
+    const ok = n => [n === 'A' || n === 'B', n !== 'C', n === 'D', n !== 'E', n !== 'B', n !== 'D'];
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '뚫을 벽 · 터널로 가는 길',
+        sub: '영선반 창고 지하. 1971년에 막아 버린 옛 하수 터널 입구 앞에 벽이 다섯 개. 하중을 받지 않는 벽은 딱 하나다.',
+        body: `<div class="rule">· 아래 여섯 개의 기록 가운데 <em>정확히 하나가 틀렸다</em><br>· 뚫어도 무너지지 않는 벽(비내력벽)은 <em>하나뿐</em>이다</div>
+          <canvas id="wc" width="300" height="150" class="pzc"></canvas><div id="nt"></div>`,
+        foot: '<button class="btn primary" id="go" disabled>이 벽을 뚫는다</button>',
+      });
+      pzHints(o, ['벽 하나씩 “이게 비내력벽이다”라고 가정하고, 그때 틀린 기록이 몇 개가 되는지 세자.', 'D라고 가정하면 원도면 기록과 할배의 말, 두 개가 틀린 셈이 된다.', '틀린 기록이 딱 하나가 되는 벽은 A다. 틀린 건 1971년 개축 메모.']);
+      const cv = o.querySelector('#wc'), x = cv.getContext('2d');
+      const WL = { A: [20, 40, 14, 90], B: [80, 20, 14, 110], C: [140, 40, 14, 90], D: [200, 20, 14, 110], E: [260, 40, 14, 90] };
+      const draw = () => {
+        x.fillStyle = '#1a1612'; x.fillRect(0, 0, 300, 150); x.fillStyle = '#2a241c'; x.fillRect(0, 130, 300, 20);
+        Object.entries(WL).forEach(([k, [a, b, w, h]]) => { x.fillStyle = pick === k ? '#ff8a3a' : '#7a6a58'; x.fillRect(a, b, w + 16, h); for (let y = b; y < b + h; y += 8) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(a, y, w + 16, 1); } x.fillStyle = '#fff'; x.font = 'bold 14px Galmuri11'; x.textAlign = 'center'; x.fillText(k, a + (w + 16) / 2, b - 6); });
+        x.fillStyle = '#5a4a3a'; x.fillRect(0, 10, 300, 8);
+      };
+      o.querySelector('#nt').innerHTML = NOTES.map(([s, t]) => `<div class="says"><div><b>${s}</b>“${t}”</div></div>`).join('');
+      canvasTap(cv, (px) => { const k = Object.entries(WL).find(([, [a, , w]]) => px >= a - 6 && px <= a + w + 22); if (!k) return; pick = k[0]; Sound.tap(); o.querySelector('#go').disabled = false; o.querySelector('#go').textContent = `${pick} 벽을 뚫는다`; draw(); });
+      const go = () => {
+        const f = ok(pick).filter(v => !v).length;
+        if (f === 1) { pzDone(E, o, 'A 벽. 정이 들어가자 벽돌이 힘없이 무너졌다. 위층은 꿈쩍도 하지 않았다. 틀린 건 1971년 개축 메모였다. 그 뒤로, 축축한 어둠.', res); return; }
+        pzWrong(o, `${pick} 벽이 비내력벽이라면, 틀린 기록이 <em>${f}개</em>가 된다. 하나여야 한다.`);
+      };
+      o.querySelector('#go').addEventListener('click', go);
+      window.__solve = () => { pick = 'A'; draw(); go(); };
+      draw();
+    });
+  },
+
+  /* 탈옥: 턴제 잠입 (간수의 순찰과 시야를 피해 배수구까지) */
+  stealth(E) {
+    const MAP = ['##...E#', '#.....#', '#.##..#', '#.....#', '###.###', '#.....#', '#..#..#', '#.....#', '#S#####'];
+    const DIR = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] };
+    const pp = a => a.concat(a.slice(1, -1).reverse());
+    const GUARDS = [
+      { path: pp([[5, 1], [5, 2], [5, 3], [5, 4], [5, 5]]) },
+      { path: [[1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [2, 5], [3, 5], [3, 4], [3, 3], [3, 2], [3, 1], [2, 1]] },
+      { path: [[7, 3]], spin: ['L', 'U', 'R', 'D'] },
+    ];
+    const H = MAP.length, Wd = MAP[0].length, CS = 40;
+    const wall = (r, c) => r < 0 || c < 0 || r >= H || c >= Wd || MAP[r][c] === '#';
+    const gp = (g, t) => g.path[((t % g.path.length) + g.path.length) % g.path.length];
+    const gf = (g, t) => { if (g.spin) return g.spin[Math.floor(t / 2) % g.spin.length]; const a = gp(g, t), b = gp(g, t + 1); const dr = b[0] - a[0], dc = b[1] - a[1]; if (dr || dc) return dr < 0 ? 'U' : dr > 0 ? 'D' : dc < 0 ? 'L' : 'R'; const p = gp(g, t - 1); const er = a[0] - p[0], ec = a[1] - p[1]; return er < 0 ? 'U' : er > 0 ? 'D' : ec < 0 ? 'L' : 'R'; };
+    const seen = t => { const s = new Set(); GUARDS.forEach(g => { const [r, c] = gp(g, t); s.add(r + ',' + c); const [dr, dc] = DIR[gf(g, t)]; for (let k = 1; k <= 2; k++) { const rr = r + dr * k, cc = c + dc * k; if (wall(rr, cc)) break; s.add(rr + ',' + cc); } }); return s; };
+    let pos, t, done;
+    const start = () => { pos = [8, 1]; t = 0; done = false; };
+    return new Promise(res => {
+      const o = pzPanel(E, {
+        title: '탈옥 · 배수구까지',
+        sub: '새벽 3시. 영선반 창고에서 담장 배수구(E)까지. 간수 셋이 정해진 대로 움직인다. 한 걸음 움직일 때마다 간수도 한 걸음.',
+        body: `<div class="rule">· 붉은 칸은 지금 간수가 보고 있는 곳(앞으로 두 칸, 벽 뒤는 못 본다)<br>· 간수가 움직인 뒤에 그 시야 안에 있거나, 간수와 자리가 엇갈리면 <em>발각</em><br>· <em>기다리기</em>로 타이밍을 맞추자</div>
+          <canvas id="sc" width="${Wd * CS}" height="${H * CS}" class="pzc" style="max-width:280px;margin:0 auto"></canvas>
+          <div class="pzlab" id="tt" style="text-align:center"></div>
+          <div class="dpad"><span></span><button class="btn" data-m="U">▲</button><span></span><button class="btn" data-m="L">◀</button><button class="btn" data-m="W">기다리기</button><button class="btn" data-m="R">▶</button><span></span><button class="btn" data-m="D">▼</button><span></span></div>`,
+      });
+      pzHints(o, ['첫 수는 기다리기. 아래쪽 회전 간수가 고개를 돌릴 때까지.', '가운데 통로(4행 가운데)를 지나면 가로로 오가는 간수가 있다. 그가 멀어질 때 지나가자.', '정답 예: 기다림, 위×3, 아래×2, 위, 오른쪽, 기다림, 위, 오른쪽, 위×2, 오른쪽, 위×3, 오른쪽.']);
+      const cv = o.querySelector('#sc'), x = cv.getContext('2d');
+      const draw = (caught) => {
+        const s = seen(t);
+        for (let r = 0; r < H; r++) for (let c = 0; c < Wd; c++) {
+          const ch = MAP[r][c];
+          x.fillStyle = ch === '#' ? '#1a1e26' : ch === 'E' ? '#3a6a5a' : '#3a3e48'; x.fillRect(c * CS, r * CS, CS - 1, CS - 1);
+          if (ch !== '#' && s.has(r + ',' + c)) { x.fillStyle = 'rgba(255,70,60,.35)'; x.fillRect(c * CS, r * CS, CS - 1, CS - 1); }
+          if (ch === 'E') { x.fillStyle = '#9fffd0'; x.font = 'bold 14px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('E', c * CS + CS / 2, r * CS + CS / 2); }
+        }
+        GUARDS.forEach(g => { const [r, c] = gp(g, t); const cx = c * CS + CS / 2, cy = r * CS + CS / 2; x.fillStyle = '#2a3a6a'; x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fill(); x.fillStyle = '#ffd166'; const [dr, dc] = DIR[gf(g, t)]; x.beginPath(); x.arc(cx + dc * 9, cy + dr * 9, 4, 0, 7); x.fill(); });
+        const [pr, pc] = pos; x.fillStyle = caught ? '#ff3b3b' : '#ff8a3a'; x.beginPath(); x.arc(pc * CS + CS / 2, pr * CS + CS / 2, 11, 0, 7); x.fill(); x.fillStyle = '#0c1218'; x.font = 'bold 11px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('도', pc * CS + CS / 2, pr * CS + CS / 2 + 1);
+        o.querySelector('#tt').textContent = `걸음 ${t}`;
+      };
+      const move = (m) => {
+        if (done) return;
+        const [dr, dc] = m === 'W' ? [0, 0] : DIR[m]; const n = [pos[0] + dr, pos[1] + dc];
+        if (wall(...n)) { Sound.bad(); return; }
+        const prev = GUARDS.map(g => gp(g, t).join()), t2 = t + 1, next = GUARDS.map(g => gp(g, t2).join());
+        const swap = GUARDS.some((g, i) => next[i] === pos.join() && prev[i] === n.join());
+        pos = n; t = t2; Sound.tap();
+        if (swap || seen(t).has(pos.join())) { done = true; draw(true); pzWrong(o, '“거기 누구야!” 손전등 불빛이 얼굴을 덮쳤다. 창고로 끌려가 처음부터…' + E.penalty()); setTimeout(() => { start(); draw(); }, 1200); return; }
+        draw();
+        if (MAP[pos[0]][pos[1]] === 'E') { done = true; pzDone(E, o, `${t}걸음. 배수구 철망이 소리 없이 열렸다. 담장 밖에서, 차가운 비 냄새가 났다.`, res); }
+      };
+      o.querySelectorAll('.dpad .btn').forEach(b => b.addEventListener('click', () => move(b.dataset.m)));
+      window.__solve = () => { start(); [...'WUUUDDURWURUURUUUR'].forEach(m => move(m)); };
+      start(); draw();
     });
   },
 };
@@ -4310,11 +4652,10 @@ Object.assign(STORY.scenes, {
     N('같은 시각. 한빛개발 지분 서류 한 장이 금고 안으로 들어갔다. 맨 아래 칸, “실소유주”.'),
     N('그리고 송파경찰서 지하 주차장. 반 형사가 누군가에게서 두툼한 봉투를 받았다.'),
     { t: 'if', k: 'ending', v: 'A', then: [
-      { t: 'chend', title: '제2장 「재판」 완료 · 결말 A', sub: '「유죄, 그러나」', puzzles: 11, next: '바깥에는 오 형사와 남궁 변호사가 남았다. 안에서는 천호파가 당신을 노린다.\n\n다음 ― *제3장 「교도소」* (준비 중)\n\n다른 선택을 했다면: 침묵의 대가로 무엇을 얻었을까?', go: '타이틀로' },
+      { t: 'chend', title: '제2장 「재판」 완료 · 결말 A', sub: '「유죄, 그러나」', puzzles: 11, next: '바깥에는 오 형사와 남궁 변호사가 남았다. 안에서는 천호파가 당신을 노린다.\n\n다음 ― *제3장 「교도소」*\n\n다른 선택을 했다면: 침묵의 대가로 무엇을 얻었을까?', go: '제3장으로' },
     ], else: [
-      { t: 'chend', title: '제2장 「재판」 완료 · 결말 B', sub: '「침묵의 거래」', puzzles: 11, next: '손에는 윤 실장의 얼굴이, 등 뒤에는 조직의 보호가 남았다. 그리고 서호와의 사이엔 금이 갔다.\n\n다음 ― *제3장 「교도소」* (준비 중)\n\n다른 선택을 했다면: 법정에서 끝까지 싸웠다면 어떻게 됐을까?', go: '타이틀로' },
+      { t: 'chend', title: '제2장 「재판」 완료 · 결말 B', sub: '「침묵의 거래」', puzzles: 11, next: '손에는 윤 실장의 얼굴이, 등 뒤에는 조직의 보호가 남았다. 그리고 서호와의 사이엔 금이 갔다.\n\n다음 ― *제3장 「교도소」*\n\n다른 선택을 했다면: 법정에서 끝까지 싸웠다면 어떻게 됐을까?', go: '제3장으로' },
     ] },
-    { t: 'totitle' },
   ],
 
 
@@ -4339,6 +4680,225 @@ Object.assign(STORY.scenes, {
     J('6막 · 결심 공판 · 결말 A (칼치 루트)', 'c2_6a', ['card', 'cctv', 'whistle', 'laptop', 'gang', 'yun', 'laptop2', 'fold', 'record'], { ramen: 2, cig: 5 }, { route: 'kalchi', verdict: 'truth' }),
     J('6막 · 뒷거래 · 결말 B (곰 루트)', 'c2_6b', ['card', 'cctv', 'whistle', 'laptop', 'gang', 'park_dead', 'laptop2', 'fold', 'record'], { ramen: 2, cig: 0 }, { route: 'gom', verdict: 'deal' }),
     J('6막 · 뒷거래 · 결말 B (칼치 루트)', 'c2_6b', ['card', 'cctv', 'whistle', 'laptop', 'gang', 'yun', 'laptop2', 'fold', 'record'], { ramen: 2, cig: 5 }, { route: 'kalchi', verdict: 'deal' }),
+  );
+}
+
+</script>
+<script>
+'use strict';
+/* 55분 · 제3장 「교도소」 */
+
+Object.assign(CHARS, {
+  doksa: { name: '독사', p: 'doksa' },
+  an:    { name: '안 할배', short: '할배', p: 'an' },
+  min:   { name: '민 교위', p: 'min' },
+});
+
+Object.assign(CLUES, {
+  plan62:  { tag: '서류', name: '1962년 원도면', desc: '대전교도소 옛 도면. 영선반 창고 지하에 *“배수 터널”*. 1971년 개축 때 *“폐쇄”*라고 적혀 있다.' },
+  slush:   { tag: '서류', name: '한빛 정리 파일', desc: '지민의 노트북 속 파일 일부. 한빛개발 *비자금 장부*. 수령인 칸에 *“백 회장”*.' },
+  threat:  { tag: '증언', name: '서호를 따라다니는 사람', desc: '서호의 학교 앞에 *빨간 우산을 든 여자*가 며칠째 서 있다.' },
+  patrol:  { tag: '기록', name: '순찰의 빈틈', desc: '야간 순찰은 사동 블록을 한 바퀴 돈다. *영선반 창고 뒤편*은 한 번도 지나가지 않는다.' },
+});
+
+STORY.order.push('c3_transfer', 'c3_block', 'c3_work', 'c3_visit', 'c3_trust', 'c3_riot', 'c3_plan', 'c3_escape');
+
+Object.assign(STORY.scenes, {
+  /* 1막. 이감 */
+  c3_transfer: [
+    { t: 'theme', name: 'ch3' }, { t: 'flag', k: 'blue' },
+    BG('black', '', {}, true), CAST(),
+    { t: 'chapter', no: '제3장', title: '교도소', sub: '대전교도소 · 무기수 4417' },
+    BG('gate', '대전교도소 정문 · 2월 3일 오전 10:00'),
+    N('철문 두 겹이 차례로 열렸다가 닫혔다. 뒤에서 닫히는 소리가 앞에서 열리는 소리보다 길었다.'),
+    CAST('min'),
+    INTRO('min', '대전교도소 4동 담당', '교위 · 근무 6년 차'),
+    S('min', '4417. 강도윤. 구조기술사.'),
+    { t: 'if', k: 'ending', v: 'B', then: [
+      S('min', '위에서 전화 한 통 왔더군. 네 뒤를 봐주라고.'),
+      S('min', '난 그런 거 싫어한다. 여기선 다 똑같은 번호다.', 'angry'),
+    ], else: [
+      S('min', '법정에서 꽤 떠들었다며. 신문에도 났더라.'),
+      S('min', '여기선 입 조심해. 떠드는 놈부터 다친다.'),
+    ] },
+    T('무기징역. 숫자로 바꾸면 끝이 없는 형기다.'),
+    T('그래도 셈은 할 수 있다. 하중을 계산하듯이. 버틸 수 있는 데까지.'),
+  ],
+
+  c3_block: [
+    BG('block', '대전교도소 4동 7방 · 오후 7:00'), CAST('an'),
+    N('7방의 가장 안쪽, 창 밑에 백발의 노인이 등을 대고 앉아 있었다.'),
+    INTRO('an', '4동 최고참 · 전직 석공', '살인 · 형기 31년째'),
+    S('an', '구조기술사라며. 건물 보는 사람.'),
+    S('doyun', '……네.'),
+    S('an', '이 건물은 내가 쌓았어. 1971년에. 들어오기 전엔 석공이었거든.', 'smile'),
+    S('an', '그러다 사람을 죽였지. 내 손으로. 그래서 여기 있는 거고.'),
+    T('담담했다. 변명도, 후회도 섞이지 않은 목소리였다.'),
+    BG('block', '대전교도소 4동 복도 · 오후 7:40', {}, true), CAST('doksa'),
+    N('세면장 가는 복도. 목에 뱀 문신을 한 남자가 길을 막았다.'),
+    INTRO('doksa', '천호파 행동대장', '살인미수 · 상해 · 6범'),
+    { t: 'if', k: 'ending', v: 'B', then: [
+      { t: 'if', k: 'route', v: 'kalchi', then: [S('doksa', '칼치 형님 얼굴 봐서 참는다. 근데 너무 편하게 지내진 마라.', 'smile')], else: [S('doksa', '곰 영감 이름 팔고 들어왔다며. 그 영감 끈, 여기까진 안 닿아.', 'smile')] },
+    ], else: [
+      S('doksa', '회장님이 안부 전하래. 법정에서 말이 많았다며.', 'smile'),
+      S('doksa', '여긴 법정이 아니야. 말 대신 뭘로 하는지 곧 알게 될 거다.', 'angry'),
+    ] },
+    S('doksa', '심심하면 한 판 하자. 벽바둑. 라면 걸고.', 'smile'),
+    T('피할 수 없다. 여기서 물러서면 끝까지 밀린다.'),
+    PZ('wallgo', 'doksa'),
+    RES('ramen', 3, '독사의 라면. 사동에 소문이 돌았다.'),
+    S('doksa', '……기억해 두지, 4417.', 'angry'),
+  ],
+
+  /* 2막. 영선반 */
+  c3_work: [
+    BG('workshop', '대전교도소 영선반 작업장 · 2월 5일 오전 9:00'), CAST('min'),
+    S('min', '구조기술사면 영선반이다. 낡은 건물 고치는 데. 손 놀리지 말고.'),
+    S('min', '첫날이니 공구함부터. 저 꼴로는 아무것도 못 찾는다.'),
+    PZ('bottles', 'tools'),
+    N('쪽지의 번호로 도면 창고가 열렸다. 누렇게 바랜 도면 뭉치가 선반을 채우고 있었다.'),
+    T('1962년. 이 교도소의 원도면이다.'),
+    T('영선반 창고 바로 밑. “배수 터널”. 그리고 붉은 글씨로, 1971년, “폐쇄”.'),
+    CLUE('plan62'),
+    CAST('an'),
+    N('돌아보니 안 할배가 창고 문가에 서 있었다.'),
+    S('an', '……그 도면, 오래 보지 마라. 보는 눈이 많다.'),
+  ],
+
+  /* 2막. 접견 */
+  c3_visit: [
+    BG('visit', '대전교도소 접견실 · 2월 14일 오후 2:00'),
+    { t: 'if', k: 'ending', v: 'B', then: [
+      CAST(),
+      N('서호는 오지 않았다. 대신 짧은 편지가 왔다.'),
+      SMS('seoho', '2월 10일 · 편지', ['아빠.', '왜 아무 말도 안 했는지 아직도 모르겠어.', '면회는 당분간 안 갈게.', '……그리고 요즘 학교 앞에 이상한 아줌마가 있어. 빨간 우산 들고.']),
+      T('빨간 우산.', 'shock'),
+      CAST('an'),
+      S('an', '바깥에서 소식 하나 왔다. 네 뒤 봐주는 쪽에서.'),
+      S('an', '그 여자, 윤 실장이라고 했나. 네 딸 학교 앞에 매일 나온단다.'),
+    ], else: [
+      CAST('namgung'),
+      S('namgung', '기술사님. 노트북 파일, 일부 풀었어요.'),
+      S('namgung', '한빛개발 비자금 장부예요. 돈이 마지막에 모이는 곳, 수령인 칸에 “백 회장”.'),
+      CLUE('slush'),
+      S('namgung', '오 형사님이 그 이름 쫓고 있어요. 그런데…', 'sad'),
+      S('namgung', '서호 학교 앞에 매일 같은 여자가 나타나요. 빨간 우산을 들고요.', 'sad'),
+      S('doyun', '……', 'shock'),
+    ] },
+    CLUE('threat'),
+    T('노트북. 그들은 노트북을 찾고 있다. 그리고 그게 서호 손에 있다는 걸 안다.'),
+    T('여기서 무기징역을 살며 기다리는 동안, 서호가 위험하다.', 'angry'),
+    T('……나가야 한다.'),
+  ],
+
+  /* 3막. 할배의 시험 */
+  c3_trust: [
+    BG('block', '대전교도소 4동 7방 · 2월 14일 오후 11:30', {}), CAST('an'),
+    N('소등 후. 할배가 먼저 입을 열었다.'),
+    S('an', '그 도면 본 눈빛, 나도 알아. 나가고 싶은 놈 눈이지.'),
+    S('doyun', '1971년에 그 터널을 막은 게, 어르신입니까.'),
+    S('an', '…….'),
+    S('an', '그래. 내가 막았다. 어디가 무르고 어디가 단단한지, 이 손이 다 기억해.'),
+    S('an', '근데 내가 왜 너를 믿어야 하지? 머리 나쁜 놈이랑 굴에 들어가면 같이 죽는다.'),
+    S('an', '시험 하나 하자.'),
+    PZ('scale'),
+    S('an', '……좋아.', 'smile'),
+    S('an', '나는 31년 동안 나갈 생각을 안 했다. 나갈 데가 없으니까. 죗값이 여기 있으니까.'),
+    S('an', '근데 너는 나갈 데가 있잖아. 딸이 있잖아.'),
+    S('an', '거기까진 같이 가 주지. 그 다음은 네 몫이다.'),
+  ],
+
+  /* 4막. 폭동 */
+  c3_riot: [
+    JOB('폭동', ['영선반 작업장 문을 지켜라', '안에는 다친 민 교위가 있다']),
+    BG('workshop', '대전교도소 영선반 작업장 · 2월 20일 오후 2:10'), CAST('min', 'doksa'),
+    N('사이렌. 운동장 쪽에서 고함과 쇠붙이 부딪히는 소리가 밀려왔다.'),
+    S('min', '폭동이다! 문 닫아! 다들 안으로!', 'angry'),
+    N('민 교위가 작업장 문을 닫는 순간, 날아온 쇠파이프에 어깨를 맞고 쓰러졌다.'),
+    S('doksa', '4417! 오늘이 그날이다. 회장님 선물이야!', 'angry'),
+    T('폭동은 핑계다. 목표는 나다.'),
+    CAST('an'),
+    S('an', '작업대 밀어! 소화기 다 꺼내! 문 안쪽 길목을 막아!'),
+    PZ('riot'),
+    CAST('min'),
+    N('진압조가 들이닥친 건 한참 뒤였다. 독사는 들것에 실려 독방으로 끌려갔다.'),
+    S('min', '……너, 날 두고 도망칠 수도 있었다.', 'sad'),
+    S('doyun', '교위님 열쇠로 문 열고 나가 봐야, 운동장은 폭동판이었습니다.'),
+    S('min', '……고맙다. 이건 기억해 두지.'),
+  ],
+
+  /* 5막. 설계 */
+  c3_plan: [
+    BG('workshop', '대전교도소 영선반 · 2월 27일 오후 4:00'), CAST('an'),
+    S('an', '터널은 창고 밑이야. 문제는 밤에 창고까지 가는 길이지. 야간 순찰이 어떻게 도는지 알아야 해.'),
+    CAST('min'),
+    N('그날 오후, 민 교위가 작업장 책상 위에 순찰 일지를 놓고 자리를 비웠다. 한참 동안.'),
+    T('……일부러인가. 아니면.'),
+    PZ('fence', 'patrol'),
+    CLUE('patrol'),
+    BG('tunnel', '영선반 창고 지하 · 3월 1일 오전 2:00', {}), CAST('an'),
+    N('창고 바닥의 맨홀 아래. 1971년의 벽 다섯 개가 터널 입구를 막고 있었다.'),
+    S('an', '하나는 그냥 칸막이야. 나머지 넷은 위층을 받치고 있어. 잘못 건드리면 우리 둘 다 여기 묻힌다.'),
+    S('an', '내 기억도 반은 흐려졌다. 도면이랑 메모를 같이 봐.'),
+    PZ('walls'),
+    S('an', '……역시 이 손보다 네 머리가 낫구먼.', 'smile'),
+    S('an', '오늘은 여기까지. 사흘 뒤, 비 오는 밤에 간다. 빗소리가 발소리를 덮어 줄 거다.'),
+  ],
+
+  /* 6막. 탈옥 */
+  c3_escape: [
+    JOB('탈옥', ['새벽 3시', '간수 셋의 순찰을 피해 담장 배수구까지']),
+    BG('wallnight', '대전교도소 · 3월 4일 오전 3:00'), CAST('an'),
+    S('an', '나는 여기까지다. 터널 끝까지는 혼자 가라.'),
+    S('doyun', '어르신은…'),
+    S('an', '나는 이 안에 갚을 게 남았어. 너는 바깥에 갚을 게 남았고.', 'smile'),
+    S('an', '가라. 딸 데리러.'),
+    CAST(),
+    PZ('stealth'),
+    BG('tunnel', '옛 배수 터널 · 오전 3:40', {}),
+    N('허리까지 차는 물. 60년 묵은 어둠. 할배가 그린 지도대로, 왼쪽 벽을 짚고 걸었다.'),
+    N('얼마나 걸었을까. 머리 위로 희미한 빛이 새어 들었다.'),
+    BG('wallnight', '대전천 하수구 출구 · 오전 4:30', {}),
+    N('철망을 밀어젖히자 비가 얼굴을 때렸다. 교도소 담장의 탐조등이 저 멀리서 돌고 있었다.'),
+    T('……나왔다.'),
+    { t: 'if', k: 'ending', v: 'B', then: [
+      N('둑 위에 검은 승용차 한 대가 시동을 켠 채 서 있었다.'),
+      { t: 'if', k: 'route', v: 'kalchi', then: [S('unknown', '칼치 형님 부탁이다. 타.', 'normal', '운전석의 남자')], else: [S('unknown', '곰 형님 부탁이다. 황 씨 영감님 연락 받았다. 타.', 'normal', '운전석의 남자')] },
+    ], else: [
+      N('둑 위 공중전화. 외워 둔 번호를 눌렀다.'),
+      CALL('oh'),
+      S('oh', '……강도윤 씨? 지금 어디…… 설마.', 'shock'),
+      S('oh', '탈옥은 무죄를 증명해 주지 않아요. 오히려 반대죠.', 'angry'),
+      S('oh', '……48시간 드리죠. 그 안에 증명 못 하면, 제가 직접 잡으러 갑니다.'),
+      HANG(),
+    ] },
+    FX('ring'),
+    N('주머니 속, 출소자 옷 보따리에서 챙긴 낡은 휴대폰이 울렸다. 서호의 번호였다.'),
+    CALL('yun'),
+    S('yun', '강도윤 씨. 탈옥이라니, 생각보다 대담하시네요.'),
+    S('yun', '따님은 저희가 잘 데리고 있어요. 다치진 않았어요. 아직은.'),
+    S('yun', '노트북 가지고 오세요. 혼자서. 장소는 다시 알려 드릴게요.'),
+    HANG(),
+    T('……서호.', 'angry'),
+    T('55분의 진실을 찾기 전에, 서호부터 찾는다.', 'angry'),
+    { t: 'chend', title: '제3장 「교도소」 완료', sub: '탈옥. 그리고 서호가 사라졌다.', puzzles: 7, next: '다음 ― *제4장 「무죄」* (준비 중)\\n48시간. 윤 실장, 백 회장, 그리고 그날 밤의 55분.', go: '타이틀로' },
+    { t: 'totitle' },
+  ],
+});
+
+{
+  const C = ['report', 'lie', 'imo', 'rain', 'sms', 'distance', 'shoes', 'doorlock', 'suit', 'perfume', 'gap', 'car', 'card', 'cctv', 'whistle', 'laptop', 'gang', 'park_dead', 'laptop2', 'fold', 'record'];
+  const J = (label, scene, extra, res, flags) => ({ group: '제3장 「교도소」', label, scene, clues: C.concat(extra), res, theme: 'ch3', chap: '제3장 교도소', lives: 3, flags: Object.assign({ prison: true, blue: true, route: 'gom', verdict: 'truth', ending: 'A' }, flags || {}) });
+  STORY.jumps.push(
+    J('1막 · 이감 (결말 A에서 이어서)', 'c3_transfer', [], { ramen: 2, cig: 0 }),
+    J('1막 · 이감 (결말 B에서 이어서)', 'c3_transfer', ['yun_photo'], { ramen: 2, cig: 0 }, { verdict: 'deal', ending: 'B' }),
+    J('1막 · 4동 7방 · 벽바둑 vs 독사', 'c3_block', [], { ramen: 2, cig: 0 }),
+    J('2막 · 영선반 (공구함)', 'c3_work', [], { ramen: 5, cig: 0 }),
+    J('2막 · 접견', 'c3_visit', ['plan62'], { ramen: 5, cig: 0 }),
+    J('3막 · 할배의 시험 (저울)', 'c3_trust', ['plan62', 'slush', 'threat'], { ramen: 5, cig: 0 }),
+    J('4막 · 폭동 (타워디펜스)', 'c3_riot', ['plan62', 'slush', 'threat'], { ramen: 5, cig: 0 }),
+    J('5막 · 탈옥 설계 (순찰 고리 · 뚫을 벽)', 'c3_plan', ['plan62', 'slush', 'threat'], { ramen: 5, cig: 0 }),
+    J('6막 · 탈옥 (잠입)', 'c3_escape', ['plan62', 'slush', 'threat', 'patrol'], { ramen: 5, cig: 0 }),
   );
 }
 
