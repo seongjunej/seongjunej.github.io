@@ -29,7 +29,7 @@
     start() {
       this.ready = false;
       setBusy(true, 'load');
-      this.w = new Worker('worker.js?v3', { type: 'module' });
+      this.w = new Worker('worker.js?v4', { type: 'module' });
       this.w.onmessage = (e) => this.onmsg(e.data);
       this.w.onerror = (e) => alertBox('Error', '엔진 오류: ' + (e.message || ''));
       renderHist();
@@ -1130,7 +1130,7 @@
   function keyEl(k) {
     if (!k) return Object.assign(document.createElement('div'), { className: 'kgap' });
     const w = document.createElement('div');
-    w.className = 'kw ' + (k.cls.split(' ').filter((c) => /^w\d$/.test(c)).join(' '));
+    w.className = 'kw ' + (k.cls.split(' ').filter((c) => /^w\d$/.test(c)).join(' ')) + (/\bn\b/.test(k.cls) || k.id === 'neg' || k.id === 'dot' ? ' kn' : '');
     const cl = document.createElement('div');
     cl.className = 'cl';
     cl.textContent = k.cl;
