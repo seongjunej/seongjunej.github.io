@@ -11,18 +11,21 @@
 <style>
 /* 손에 쥐는 음악 기계: 위에는 작은 화면, 아래에는 돌리고 누르는 동그란 휠 하나. */
 *{box-sizing:border-box;min-width:0}
-html{background:#5a3c24;height:100%}
+html{background:url(wood.jpg) center top/100% auto repeat,#4a3220;height:100%}
 html,body{margin:0;overflow:hidden}
-body{position:fixed;left:0;right:0;top:0;height:var(--fullh,100%);background:#5a3c24;overflow:hidden;
+body{position:fixed;left:0;right:0;top:0;height:var(--fullh,100%);background:none;overflow:hidden;
   font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 :focus{outline:none}
 /* 본체: 사진 한 장이 기기. 화면과 휠은 사진 속 자리에 정확히 겹친다 (사진 672×1455 기준 좌표) */
-.dev{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:672/1455;
-  height:max(100%,calc(100vw * 1455 / 672));container-type:inline-size;background:url(body.jpg) center/100% 100% no-repeat}
-@media (min-aspect-ratio:3/5){.dev{height:100%}}
-.bg{position:absolute;inset:0;background:radial-gradient(60% 80% at 50% 50%,#7a5435,#3e2a19)}
+.dev{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(100%,calc(var(--fullh,100dvh) * 672 / 1340));aspect-ratio:672/1455;
+  container-type:inline-size;background:url(body.jpg) center/100% 100% no-repeat;
+  -webkit-mask:linear-gradient(#000 92%,#0000 100%),linear-gradient(90deg,#0000,#000 2.2%,#000 97.8%,#0000);-webkit-mask-composite:source-in;
+  mask:linear-gradient(#000 92%,#0000 100%),linear-gradient(90deg,#0000,#000 2.2%,#000 97.8%,#0000);mask-composite:intersect}
+@media (min-aspect-ratio:3/5){.dev{top:50%;transform:translate(-50%,-50%);width:auto;height:100%;-webkit-mask:none;mask:none}}
+.bg{position:absolute;inset:0;background:url(wood.jpg) center top/100% auto repeat}
+@media (min-aspect-ratio:3/5){.bg{background:radial-gradient(60% 80% at 50% 50%,#0000,#0008),url(wood.jpg) center top/100% auto repeat}}
 /* 화면 */
 .screen{position:absolute;left:calc(77 / 672 * 100%);top:calc(333 / 1455 * 100%);width:calc(492 / 672 * 100%);height:calc(387 / 1455 * 100%);background:#f6f6fb;border-radius:.4cqw;overflow:hidden;display:flex;flex-direction:column;color:#111;font-size:4.6cqw}
 .bar{flex:0 0 11%;display:grid;grid-template-columns:12% 1fr 12%;align-items:center;padding:0 2cqw;
@@ -202,14 +205,14 @@ const delTrack = id => tx('readwrite', s => s.delete(id));
 let tracks = [];                 // {id,name,title,artist,album,dur,cover,blob}
 const byId = id => tracks.find(t => t.id === id);
 let curId = null, queue = [], order = [];
-let shuffle = false, repeat = 0, clickOn = true, color = 'silver';
+let shuffle = false, repeat = 0, clickOn = true, hapticOn = true, color = 'silver';
 let objURL = null;
 const urls = new Map();          // 표지 그림 주소
 const coverURL = t => t && t.cover ? (urls.get(t.id) || (urls.set(t.id, URL.createObjectURL(t.cover)), urls.get(t.id))) : null;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fmt = s => !isFinite(s) || s < 0 ? '0:00' : `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 const ko = (a, b) => a.localeCompare(b, 'ko');
-const saveState = () => localStorage.setItem('mp3state2', JSON.stringify({cur: curId, queue, shuffle, repeat, vol: audio.volume, clickOn, color}));
+const saveState = () => localStorage.setItem('mp3state2', JSON.stringify({cur: curId, queue, shuffle, repeat, vol: audio.volume, clickOn, hapticOn, color}));
 
 // 아이폰은 audio.volume을 바꿀 수 없다
 const volOK = (() => { const a = new Audio(); a.volume = .5; return a.volume === .5 })();
@@ -247,6 +250,7 @@ const settingsMenu = () => menu('설정', () => [
   {label: '무작위 재생', right: shuffle ? '켬' : '끔', act: toggleShuffle},
   {label: '반복', right: ['끔', '전체', '한 곡'][repeat], act: () => { repeat = (repeat + 1) % 3; saveState(); render() }},
   {label: '클릭음', right: clickOn ? '켬' : '끔', act: () => { clickOn = !clickOn; saveState(); render() }},
+  {label: '진동', right: hapticOn ? '켬' : '끔', act: () => { hapticOn = !hapticOn; saveState(); render() }},
   {label: '노래 지우기', arrow: true, sub: () => menu('노래 지우기', () => tracks.length ? tracks.map(t => ({label: t.title, act: () =>
     push(confirmMenu('지우기', `‘${t.title}’을(를) 지울까요?`, '지우기', () => { removeTrack(t.id); pop(); toast('지웠어요') }))})) : [{label: '노래 없음'}])},
   {label: '모두 지우기', arrow: true, sub: () => confirmMenu('모두 지우기', `노래 ${tracks.length}곡을 모두 지울까요?`, '모두 지우기', async () => { await clearAll(); toMain(); toast('모두 지웠어요') })},
@@ -412,18 +416,26 @@ addEventListener('wheel', e => { wAcc += e.deltaY; while (Math.abs(wAcc) >= 40) 
 /* 딸깍 소리 */
 let ac, clickBuf;
 function tick() {
-  if (!clickOn) return;
-  try {
+  if (clickOn) try {
+    // 아이폰 무음 모드에서도 딸깍 소리가 나도록 '음악 재생' 세션으로 둔다
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       clickBuf = ac.createBuffer(1, ac.sampleRate * .006 | 0, ac.sampleRate);
       const d = clickBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4) * .5;
     }
-    if (ac.state === 'suspended') ac.resume();
+    // 백그라운드에 다녀오면 iOS는 'interrupted' 상태로 멈춰 둔다
+    if (ac.state !== 'running') ac.resume();
     const s = ac.createBufferSource(); s.buffer = clickBuf; s.connect(ac.destination); s.start();
   } catch {}
-  navigator.vibrate?.(4);
+  if (hapticOn) buzz();
 }
+/* 진동: 안드로이드는 vibrate, 아이폰(iOS 18+)은 스위치 체크박스를 누를 때 나는 햅틱을 빌린다 */
+const hapLabel = document.createElement('label');
+hapLabel.innerHTML = '<input type="checkbox" switch>';
+hapLabel.style.cssText = 'position:fixed;left:-100px;top:0;opacity:0;pointer-events:none';
+document.body.append(hapLabel);
+function buzz() { if (navigator.vibrate) navigator.vibrate(5); else hapLabel.click() }
 
 /* ---------- 재생 ---------- */
 function rebuildOrder(keepFirst) {
@@ -530,7 +542,7 @@ addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; addFiles(e.da
 /* ---------- 시작 ---------- */
 (async () => {
   const st = JSON.parse(localStorage.getItem('mp3state2') || localStorage.getItem('mp3state') || '{}');
-  shuffle = !!st.shuffle; repeat = st.repeat || 0; clickOn = st.clickOn ?? true; color = st.color || 'silver';
+  shuffle = !!st.shuffle; repeat = st.repeat || 0; clickOn = st.clickOn ?? true; hapticOn = st.hapticOn ?? true; color = st.color || 'silver';
   audio.volume = typeof st.vol === 'number' ? st.vol : .8;
   stack.push(mainMenu());
   try {
