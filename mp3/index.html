@@ -23,10 +23,13 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 :focus{outline:none}
 /* 본체: 사진 한 장이 기기. 화면과 휠은 사진 속 자리에 정확히 겹친다 (사진 672×1455 기준 좌표) */
 .dev{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(100%,calc(var(--fullh,100dvh) * 672 / 1340));aspect-ratio:672/1455;
-  container-type:inline-size;background:url(body.jpg) center/100% 100% no-repeat;
+  container-type:inline-size}
+/* 사진은 따로 한 겹으로: 가장자리를 흐리게 하는 마스크가 화면 글자를 다시 그릴 때마다 함께 계산되지 않도록 */
+.dev::before{content:'';position:absolute;inset:0;background:url(body.jpg) center/100% 100% no-repeat;transform:translateZ(0);
   -webkit-mask:linear-gradient(#000 92%,#0000 100%),linear-gradient(90deg,#0000,#000 2.2%,#000 97.8%,#0000);-webkit-mask-composite:source-in;
   mask:linear-gradient(#000 92%,#0000 100%),linear-gradient(90deg,#0000,#000 2.2%,#000 97.8%,#0000);mask-composite:intersect}
-@media (min-aspect-ratio:3/5){.dev{top:50%;transform:translate(-50%,-50%);width:auto;height:100%;-webkit-mask:none;mask:none}}
+.screen{transform:translateZ(0)}
+@media (min-aspect-ratio:3/5){.dev{top:50%;transform:translate(-50%,-50%);width:auto;height:100%}.dev::before{-webkit-mask:none;mask:none}}
 .bg{position:absolute;inset:0;background:url(wood.jpg) center top/100% auto repeat}
 @media (min-aspect-ratio:3/5){.bg{background:radial-gradient(60% 80% at 50% 50%,#0000,#0008),url(wood.jpg) center top/100% auto repeat}}
 /* 화면 */
@@ -439,7 +442,13 @@ function rotate(n) {
   if (s.kind === 'menu') {
     const len = (s._items || s.items()).length;
     const ns = Math.max(0, Math.min(len - 1, s.sel + n));
-    if (ns !== s.sel) { s.sel = ns; tick(); render() }
+    if (ns !== s.sel) {
+      tick();
+      const rows = $('view').querySelectorAll('.list .row');
+      if (ns >= s.top && ns < s.top + 7 && rows.length && !s.note) {
+        rows[s.sel - s.top]?.classList.remove('sel'); rows[ns - s.top]?.classList.add('sel'); s.sel = ns;
+      } else { s.sel = ns; render() }
+    }
   } else if (s.kind === 'flow') {
     if (!s._al?.length) return;
     const ns = Math.max(0, Math.min(s._al.length - 1, s.sel + n));
@@ -486,7 +495,7 @@ function pressSkip(d) { tick(); step(d, true) }
 /* 손가락으로 휠 돌리기 */
 const wheel = $('wheel');
 let g = null;
-const STEP = Math.PI / 11;
+const STEP = Math.PI / 15;   // 12°마다 한 칸
 function geo(e) { const r = wheel.getBoundingClientRect(); const dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2; return {a: Math.atan2(dy, dx), dist: Math.hypot(dx, dy) / (r.width / 2)} }
 function zoneOf(a) { const deg = a * 180 / Math.PI; return deg >= -135 && deg < -45 ? 't' : deg >= -45 && deg < 45 ? 'r' : deg >= 45 && deg < 135 ? 'b' : 'l' }
 wheel.addEventListener('pointerdown', e => {
@@ -504,7 +513,9 @@ wheel.addEventListener('pointermove', e => {
   if (Math.abs(g.acc) >= STEP) {
     const n = Math.trunc(g.acc / STEP); g.acc -= n * STEP;
     if (!g.moved) { g.moved = true; clearTimeout(g.hold); wheel.classList.remove('press-' + g.zone) }
-    rotate(n);
+    const now = performance.now(), fast = now - (g.last || 0) < 35; g.last = now;
+    const len = cur().kind === 'menu' ? (cur()._items || []).length : 0;
+    rotate(fast && len > 25 ? n * (len > 100 ? 4 : 2) : n);
   }
 });
 function endPress(e, cancel) {
