@@ -5,7 +5,7 @@ html, body { margin: 0; height: 100%; background: #0d0e10; overflow: hidden; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
   -webkit-user-select: none; user-select: none; touch-action: manipulation; overscroll-behavior: none;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: env(safe-area-inset-top) 0 max(0px, calc(env(safe-area-inset-bottom) - 14px));
 }
 button { font: inherit; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; }
 
@@ -186,3 +186,22 @@ button { font: inherit; border: 0; padding: 0; margin: 0; cursor: pointer; touch
 @media (min-aspect-ratio: 3/4) {
   body { display: flex; align-items: flex-start; justify-content: center; }
 }
+
+/* ---------------- Home 화면 */
+.home { flex-direction: row; flex-wrap: wrap; align-content: stretch; background: linear-gradient(#fdfdfe, #eef1f5); padding: 6px 6px 0; gap: 6px; }
+.hcol { background: #fff; border: 1px solid #b8bec6; border-radius: 5px; padding: 0 0 4px; display: flex; flex-direction: column; height: 196px; overflow: hidden; }
+.hleft { width: 118px; }
+.hright { flex: 1; }
+.htitle { font-size: 10px; font-weight: 700; color: #fff; background: linear-gradient(#5b84c9, #3d67b0); padding: 3px 6px; margin-bottom: 4px; }
+.hbig { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2px 6px; border-radius: 4px; border: 1px solid transparent; font-size: 10px; gap: 2px; }
+.hbig svg { width: 44px; height: 44px; }
+.hitem { display: flex; align-items: center; gap: 5px; margin: 1px 5px; padding: 4px 5px; border-radius: 3px; border: 1px solid transparent; font-size: 11px; }
+.hitem b, .hbig b { color: #3d67b0; }
+.hbig.sel, .hitem.sel { background: #d6e4fb; border-color: #4f78c4; }
+.hic { width: 16px; height: 14px; border-radius: 2px; display: inline-block; flex: none; }
+.hic.new { background: #fff; border: 1px solid #6a7380; box-shadow: inset 0 3px 0 #3d6fc4; }
+.hic.fold { background: linear-gradient(#f3c54e, #e0a823); border-radius: 1px 4px 2px 2px; }
+.hic.rec { border-radius: 50%; width: 14px; border: 2px solid #4f78c4; background: conic-gradient(#4f78c4 0 25%, #fff 0); }
+.hic.cur { background: #fff; border: 1px solid #6a7380; box-shadow: inset 0 -4px 0 #3a9b4c; }
+.hic.set { border-radius: 50%; width: 14px; background: radial-gradient(#fff 30%, #6a7380 32%); }
+.hfoot { width: 100%; font-size: 8.5px; color: #59616c; text-align: center; height: 12px; line-height: 12px; }

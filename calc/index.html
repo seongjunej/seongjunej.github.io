@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="style.css?v2">
+<link rel="stylesheet" href="style.css?v3">
 </head>
 <body>
 <div id="device">
@@ -41,6 +41,28 @@
           <div class="gtrace" id="gtrace" hidden></div>
           <div class="gentry"><span id="glabel">f1(x)=</span><div id="gentry"></div></div>
         </div>
+        <div class="app home" id="homeApp" hidden>
+          <div class="hcol hleft">
+            <div class="htitle">Scratchpad</div>
+            <div class="hbig" data-i="0">
+              <svg viewBox="0 0 40 40"><rect x="7" y="3" width="26" height="34" rx="3" fill="#3d6fc4"/><rect x="10" y="6" width="20" height="9" rx="1" fill="#e8f0ff"/><g fill="#fff"><rect x="10" y="18" width="5" height="4" rx="1"/><rect x="17.5" y="18" width="5" height="4" rx="1"/><rect x="25" y="18" width="5" height="4" rx="1"/><rect x="10" y="24" width="5" height="4" rx="1"/><rect x="17.5" y="24" width="5" height="4" rx="1"/><rect x="25" y="24" width="5" height="4" rx="1"/><rect x="10" y="30" width="5" height="4" rx="1"/><rect x="17.5" y="30" width="5" height="4" rx="1"/><rect x="25" y="30" width="5" height="4" rx="1"/></g></svg>
+              <span><b>A</b> Calculate</span>
+            </div>
+            <div class="hbig" data-i="1">
+              <svg viewBox="0 0 40 40"><rect x="3" y="3" width="34" height="34" rx="3" fill="#fff" stroke="#8a9099"/><path d="M6 20h28M20 6v28" stroke="#9aa0a8" stroke-width="1"/><path d="M8 8C13 34 27 34 32 8" fill="none" stroke="#d23c2e" stroke-width="2.4"/><path d="M6 30L34 12" stroke="#1f5fd6" stroke-width="2.2"/></svg>
+              <span><b>B</b> Graph</span>
+            </div>
+          </div>
+          <div class="hcol hright">
+            <div class="htitle">Documents</div>
+            <div class="hitem" data-i="2"><i class="hic new"></i><b>1</b> New</div>
+            <div class="hitem" data-i="3"><i class="hic fold"></i><b>2</b> My Documents</div>
+            <div class="hitem" data-i="4"><i class="hic rec"></i><b>3</b> Recent</div>
+            <div class="hitem" data-i="5"><i class="hic cur"></i><b>4</b> Current</div>
+            <div class="hitem" data-i="6"><i class="hic set"></i><b>5</b> Settings</div>
+          </div>
+          <div class="hfoot" id="hfoot"></div>
+        </div>
         <div id="ovl"></div>
       </div>
     </div>
@@ -56,8 +78,8 @@
 </div>
 
 <script src="vendor/katex/katex.min.js"></script>
-<script src="formulas.js?v2"></script>
-<script src="editor.js?v2"></script>
-<script src="app.js?v2"></script>
+<script src="formulas.js?v3"></script>
+<script src="editor.js?v3"></script>
+<script src="app.js?v3"></script>
 </body>
 </html>

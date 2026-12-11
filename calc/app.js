@@ -29,7 +29,7 @@
     start() {
       this.ready = false;
       setBusy(true, 'load');
-      this.w = new Worker('worker.js?v2', { type: 'module' });
+      this.w = new Worker('worker.js?v3', { type: 'module' });
       this.w.onmessage = (e) => this.onmsg(e.data);
       this.w.onerror = (e) => alertBox('Error', '엔진 오류: ' + (e.message || ''));
       renderHist();
@@ -46,6 +46,7 @@
       this.ready = true;
       setBusy(false);
       renderHist();
+      if (S.mode === 'home') renderHome();
       const q = this.queue; this.queue = [];
       q.forEach((f) => f());
     },
@@ -648,14 +649,32 @@
       ['Help (키 안내)', openHelp],
     ]);
   }
-  function homeMenu() {
-    openMenu('home', [
-      ['Calculator', () => setMode('calc')],
-      ['Graphs', () => setMode('graph')],
-      ['Library (구조 공식)', () => openCatalog(S.mode === 'graph' ? ged : ed, 3)],
-      ['Settings...', openSettings],
-      ['Help (키 안내)', openHelp],
-    ]);
+  // ---------- Home 화면 (전원 켜면 처음 나오는 화면)
+  let homeSel = 0, lastMode = null;
+  const HOME_ACT = [
+    () => setMode('calc'),
+    () => setMode('graph'),
+    () => openMenu('New Document', [['Add Calculator', () => setMode('calc')], ['Add Graphs', () => setMode('graph')]]),
+    () => setMode(lastMode || 'calc'),
+    () => setMode(lastMode || 'calc'),
+    () => setMode(lastMode || 'calc'),
+    openSettings,
+  ];
+  function goHome() { closeAll(); setMode('home'); }
+  function renderHome() {
+    document.querySelectorAll('#homeApp [data-i]').forEach((el) => el.classList.toggle('sel', +el.dataset.i === homeSel));
+    $('#hfoot').textContent = engine.ready ? '' : '계산 엔진 준비 중…';
+  }
+  function homeKey(k) {
+    const L = homeSel < 2;
+    if (k === 'up') homeSel = L ? (homeSel + 1) % 2 : homeSel === 2 ? 6 : homeSel - 1;
+    else if (k === 'down') homeSel = L ? (homeSel + 1) % 2 : homeSel === 6 ? 2 : homeSel + 1;
+    else if (k === 'left' || k === 'right' || k === 'tab') homeSel = L ? 2 : 0;
+    else if (k === 'enter' || k === 'click') return HOME_ACT[homeSel]();
+    else if (k === 'a' || k === 'b') return HOME_ACT[k === 'a' ? 0 : 1]();
+    else if (/^[1-5]$/.test(k)) return HOME_ACT[+k + 1]();
+    else if (k === 'esc' && lastMode) return setMode(lastMode);
+    renderHome();
   }
 
   function openSettings() {
@@ -768,10 +787,15 @@
   const gdata = [];
   let trace = null;   // {f, i}
   function setMode(m) {
+    if (m !== 'home') lastMode = m;
     S.mode = m;
     $('#calcApp').hidden = m !== 'calc';
     $('#graphApp').hidden = m !== 'graph';
+    $('#homeApp').hidden = m !== 'home';
+    $('#ptab').hidden = m === 'home';
+    $('.dname').textContent = m === 'home' ? 'Home' : '*Unsaved';
     $('#ptab').textContent = m === 'calc' ? '1.1' : '1.2';
+    if (m === 'home') { renderHome(); return; }
     if (m === 'graph') { loadGraphEntry(); setTimeout(plotAll, 0); }
     refresh();
   }
@@ -983,7 +1007,7 @@
     M.ctrl = false; M.shift = false;
     renderStatus();
 
-    if (k === 'on') { closeAll(); homeMenu(); return; }
+    if (k === 'on') { if (S.mode === 'home' && lastMode) setMode(lastMode); else goHome(); return; }
     const o = top();
     if (o) {
       if (o.type === 'menu') menuKey(o, k);
@@ -995,6 +1019,7 @@
       refresh();
       return;
     }
+    if (S.mode === 'home') { homeKey(k); return; }
     if (k === 'doc') { docMenu(); return; }
     if (S.mode === 'graph') { graphKey(k, ctrl, shift); return; }
 
@@ -1018,7 +1043,8 @@
 
   function refresh() {
     renderOv();
-    if (S.mode === 'calc') renderEntry(); else renderEntry(ged, $('#gentry'));
+    if (S.mode === 'home') renderHome();
+    else if (S.mode === 'calc') renderEntry(); else renderEntry(ged, $('#gentry'));
   }
 
   function renderStatus() {
@@ -1115,6 +1141,12 @@
     ALPHA.forEach((row) => row.forEach((k) => A.appendChild(keyEl(k))));
   }
 
+  // Home 화면 터치
+  document.querySelectorAll('#homeApp [data-i]').forEach((el) => el.addEventListener('click', () => {
+    if (S.ov.length) return;
+    homeSel = +el.dataset.i; renderHome(); HOME_ACT[homeSel]();
+  }));
+
   // 컴퓨터 키보드 (확인용)
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.altKey) return;
@@ -1124,7 +1156,7 @@
     if (!k && /^[0-9a-z]$/.test(e.key)) k = e.key;
     if (!k && /^[A-Z]$/.test(e.key)) { S.mods.shift = true; k = e.key.toLowerCase(); }
     if (!k) {
-      if (e.key.length === 1 && !S.ov.length) { e.preventDefault(); (S.mode === 'calc' ? ed : ged).insertText(e.key); refresh(); }
+      if (e.key.length === 1 && !S.ov.length && S.mode !== 'home') { e.preventDefault(); (S.mode === 'calc' ? ed : ged).insertText(e.key); refresh(); }
       return;
     }
     e.preventDefault();
@@ -1142,19 +1174,26 @@
     const hU = dev.offsetHeight;     // u=1px 일 때 높이 = 단위 수
     const hK = $('.keypad').offsetHeight;
     const cs = getComputedStyle(document.body);
-    const availH = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const u = Math.min(window.innerWidth / 100, availH / hU);
+    const vh = Math.max(window.innerHeight, document.documentElement.clientHeight);
+    const availH = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const W = document.documentElement.clientWidth || window.innerWidth;
+    // 폭을 꽉 채우는 것이 우선. 세로가 모자라면 키 높이를 먼저 줄이고(최소 0.78), 그래도 모자랄 때만 전체를 축소
+    let u = W / 100;
+    let kh = 1 + (availH - hU * u) / (hK * u);
+    if (kh < 0.78) { kh = 0.78; u = availH / (hU - 0.22 * hK); }
+    kh = Math.min(1.45, kh);
     document.documentElement.style.setProperty('--u', u + 'px');
-    // 남는 세로 공간은 키 높이로 (실물처럼 화면 전체를 채움)
-    const spare = availH - hU * u;
-    const kh = spare > 0 ? Math.min(1.45, 1 + spare / (hK * u)) : 1;
     document.documentElement.style.setProperty('--kh', String(kh));
+    const over = dev.offsetHeight - availH;   // 키 사이 간격 등 비선형 부분 보정
+    if (over > 0.5) document.documentElement.style.setProperty('--u', (u * availH / dev.offsetHeight) + 'px');
     const scr = $('#scrwrap');
     SC = scr.clientWidth / 320;
     $('#scr').style.transform = `scale(${SC})`;
     if (S.mode === 'graph') drawGraph();
   }
   window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', () => setTimeout(fit, 300));
+  window.addEventListener('pageshow', () => setTimeout(fit, 100));
 
   // ================================================================ 시작
   buildKeypad();
@@ -1163,6 +1202,7 @@
   renderHist();
   renderEntry();
   setMode('calc');
+  setMode('home');
   engine.start();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); refresh(); });
 
