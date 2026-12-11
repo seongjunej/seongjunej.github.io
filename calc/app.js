@@ -29,7 +29,7 @@
     start() {
       this.ready = false;
       setBusy(true, 'load');
-      this.w = new Worker('worker.js?v5', { type: 'module' });
+      this.w = new Worker('worker.js?v6', { type: 'module' });
       this.w.onmessage = (e) => this.onmsg(e.data);
       this.w.onerror = (e) => alertBox('Error', '엔진 오류: ' + (e.message || ''));
       renderHist();
@@ -1289,7 +1289,8 @@
     const hU = dev.offsetHeight;     // u=1px 일 때 높이 = 단위 수
     const hK = $('.keypad').offsetHeight;
     const cs = getComputedStyle(document.body);
-    const vh = Math.max(window.innerHeight, document.documentElement.clientHeight);
+    // 실제로 배치된 body 높이를 잰다 (아이폰 홈 화면 앱은 innerHeight 와 CSS 높이가 다를 때가 있음)
+    const vh = document.body.getBoundingClientRect().height || window.innerHeight;
     const availH = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const W = document.documentElement.clientWidth || window.innerWidth;
     // 폭을 꽉 채우는 것이 우선. 세로가 모자라면 키 높이를 먼저 줄이고(최소 0.78), 그래도 모자랄 때만 전체를 축소

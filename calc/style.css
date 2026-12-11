@@ -2,6 +2,7 @@
 :root { --kh: 1; --fk: 1; --u: 3.9px; --body: #1b1d21; --body2: #24272c; --blue: #6cb4ff; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #0d0e10; overflow: hidden; }
+body { position: fixed; left: 0; right: 0; top: 0; bottom: 0; height: auto; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
   -webkit-user-select: none; user-select: none; touch-action: manipulation; overscroll-behavior: none;
