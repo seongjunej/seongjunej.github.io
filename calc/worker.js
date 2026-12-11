@@ -1,7 +1,7 @@
 /* 계산 엔진 워커: Pyodide(Python) + SymPy 를 별도 스레드에서 실행 */
 import { loadPyodide } from './vendor/pyodide/pyodide.mjs';
 
-const V = 'v4';
+const V = 'v5';
 let cas = null;
 
 async function boot() {

@@ -29,7 +29,7 @@
     start() {
       this.ready = false;
       setBusy(true, 'load');
-      this.w = new Worker('worker.js?v4', { type: 'module' });
+      this.w = new Worker('worker.js?v5', { type: 'module' });
       this.w.onmessage = (e) => this.onmsg(e.data);
       this.w.onerror = (e) => alertBox('Error', '엔진 오류: ' + (e.message || ''));
       renderHist();
@@ -454,7 +454,7 @@
       lp: () => { E.insertText('[]'); E.left(); }, rp: () => { E.insertText('{}'); E.left(); },
       neg: T('ans'), pi: T('▸'), ee: T('ⅈ'), space: T('_'), comma: T(':'),
       var: T('→'), del: () => E.clear(), esc: () => E.undo(),
-      eq: () => palRel(E), tmpl: () => palSym(E),
+      eq: () => palRel(E), tmpl: T(':='), cat: () => palSym(E), trig: () => openHelp(),
       enter: null,
     } : {
       pow: N('pow'), sq: N('pow', { fill: ['2'], after: true }),
@@ -796,12 +796,15 @@
       <tr><td>ctrl var</td><td>→ (저장, sto→)</td></tr>
       <tr><td>ctrl del</td><td>입력줄 지우기</td></tr>
       <tr><td>ctrl esc</td><td>되돌리기(undo)</td></tr>
-      <tr><td>ctrl ⊞</td><td>∞β° 기호/그리스 문자</td></tr>
+      <tr><td>ctrl ⊞ / ctrl 📖</td><td>:= / ∞β° 기호·그리스 문자</td></tr>
+      <tr><td>ctrl trig</td><td>이 키 안내 (?)</td></tr>
+      <tr><td>ctrl doc</td><td>페이지 추가 (+page)</td></tr>
       <tr><td>ctrl ( / ctrl )</td><td>[ ] / { }</td></tr>
       <tr><td>ctrl ␣</td><td>_ (단위 앞에 붙임)</td></tr>
       <tr><td>ctrl π▸</td><td>▸ 변환 (예: 식▸_mm, 식▸Decimal)</td></tr>
       <tr><td>ctrl EE</td><td>ⅈ (허수)</td></tr>
-      <tr><td>⚑</td><td>단위 팔레트 (kN, mm, MPa …)</td></tr>
+      <tr><td>⚑▸</td><td>단위 팔레트 (kN, mm, MPa …)</td></tr>
+      <tr><td>↵</td><td>enter 와 같음</td></tr>
       <tr><td>tab</td><td>틀의 다음 빈칸으로</td></tr>
       <tr><td>▲ (터치패드 위)</td><td>이전 기록 선택 → enter 로 붙여넣기</td></tr>
       <tr><td>menu</td><td>3 Algebra, 4 Calculus, 7 Matrix … (숫자키로 바로 선택)</td></tr>
@@ -835,7 +838,7 @@
     $('#homeApp').hidden = m !== 'home';
     $('.dname').textContent = m === 'home' ? 'Home' : S.scratch ? 'Scratchpad' : '*Unsaved';
     $('#ptab').hidden = m === 'home' || S.scratch;
-    $('#ptab').textContent = m === 'calc' ? '1.1' : '1.2';
+    document.querySelectorAll('#ptab .pt').forEach((t) => t.classList.toggle('on', t.dataset.p === m));
     if (m === 'home') { renderHome(); return; }
     if (m === 'graph') { loadGraphEntry(); setTimeout(plotAll, 0); }
     refresh();
@@ -1049,7 +1052,9 @@
     renderStatus();
 
     if (k !== 'click') hidePtr();
-    if (k === 'scratch') { toggleScratch(); return; }
+    if (k === 'ret') k = 'enter';
+    if (k === 'scratch') { if (!ctrl) toggleScratch(); return; }
+    if (ctrl && (k === 'on' || k === 'add' || k === 'sub' || k === 'dot' || k === 'mul')) return;   // off, 밝기, capture: 해당 없음
     if (k === 'on') { if (S.mode === 'home' && lastMode) setMode(lastMode); else goHome(); return; }
     const o = top();
     if (o) {
@@ -1063,7 +1068,7 @@
       return;
     }
     if (S.mode === 'home') { homeKey(k); return; }
-    if (k === 'doc') { docMenu(); return; }
+    if (k === 'doc') { if (ctrl) openMenu('Insert Page', [['Add Calculator', () => setMode('calc')], ['Add Graphs', () => setMode('graph')]]); else docMenu(); return; }
     if (ctrl && !S.scratch && (k === 'left' || k === 'right')) { setMode(S.mode === 'calc' ? 'graph' : 'calc'); return; }
     if (ctrl && k === 'up' && !S.scratch) { pageSorter(); return; }
     if (S.mode === 'graph') { graphKey(k, ctrl, shift); return; }
@@ -1107,24 +1112,29 @@
   // [id, 라벨, ctrl라벨, 클래스]
   const K = (id, label, cl, cls) => ({ id, label, cl: cl || '', cls: cls || '' });
   const KEYS_TOP = {
-    esc: K('esc', 'esc', 'undo', 'f'), tab: K('tab', 'tab', '', 'f'),
-    scratch: K('scratch', '<span class="ico-scr"></span>', '', 'f'),
-    on: K('on', '⌂ on', '', 'f'), doc: K('doc', 'doc ▸', '설정', 'f'), menu: K('menu', 'menu', '', 'f'),
-    ctrl: K('ctrl', 'ctrl', '', 'f ctrl'), shift: K('shift', 'shift', 'caps', 'f'),
-    var: K('var', 'var', 'sto→', 'f'), del: K('del', 'del', 'clear', 'f'),
+    esc: K('esc', 'esc', '↶', 'f'), tab: K('tab', 'tab', '', 'f'),
+    scratch: K('scratch', '<span class="ico-scr"></span>', 'save', 'f'),
+    on: K('on', '<span class="ico-home"></span>on', 'off', 'f'), doc: K('doc', 'doc<small>▾</small>', '+page', 'f'), menu: K('menu', 'menu', '<span class="ico-ctx"></span>', 'f'),
   };
+  // 실물 사진 기준 배치. 열: 1,2 = 왼쪽 쌍 / 4,6,8 = 숫자 / 10,11 = 오른쪽 쌍 (3,5,7,9 는 간격)
+  // [키, 시작열, 칸수, 쌍(L/R)]
   const MAIN = [
-    [K('eq', '=', '≠≥>', 'f'), K('trig', 'trig', '', 'f'), K('tmpl', '<span class="ico-tmpl"></span>', '∞β°', 'f w3'), K('cat', '<span class="ico-cat"></span>', '', 'f w3'), K('div', '÷', '□/□', 'f')],
-    [K('pow', '^', 'ⁿ√', 'f'), K('sq', 'x²', '√', 'f'), K('7', '7', '', 'n'), K('8', '8', '', 'n'), K('9', '9', '', 'n'), K('mul', '×', '', 'f')],
-    [K('exp', 'eˣ', 'ln', 'f'), K('tenx', '10ˣ', 'log', 'f'), K('4', '4', '', 'n'), K('5', '5', '', 'n'), K('6', '6', '', 'n'), K('sub', '−', '', 'f')],
-    [K('lp', '(', '[ ]', 'f'), K('rp', ')', '{ }', 'f'), K('1', '1', '', 'n'), K('2', '2', '', 'n'), K('3', '3', '', 'n'), K('add', '+', '', 'f')],
-    [null, null, K('0', '0', '', 'n'), K('dot', '.', '', 'n'), K('neg', '(−)', 'ans', 'n'), K('enter', 'enter', '≈', 'f enter')],
+    [[K('ctrl', 'ctrl', '', 'f ctrl'), 1, 2], [K('shift', '⇧shift', 'CAPS', 'f'), 4, 1], [K('var', 'var', 'sto→', 'f'), 8, 1], [K('del', 'del', 'clear', 'f'), 10, 2]],
+    [[K('eq', '=', '|≠≥▸', 'f pl'), 1], [K('trig', 'trig<small>▸</small>', '?', 'f pr'), 2], [K('7', '7', '', 'n'), 4], [K('8', '8', '', 'n'), 6], [K('9', '9', '', 'n'), 8],
+      [K('tmpl', '<span class="ico-tmpl"></span>', ':=', 'f pl'), 10], [K('cat', '<span class="ico-cat"></span>', '∞β°', 'f pr'), 11]],
+    [[K('pow', '^', 'ⁿ√x', 'f pl'), 1], [K('sq', 'x²', '√', 'f pr'), 2], [K('4', '4', '', 'n'), 4], [K('5', '5', '', 'n'), 6], [K('6', '6', '', 'n'), 8],
+      [K('mul', '×', '“□”', 'f pl'), 10], [K('div', '÷', '<span class="ico-frac"></span>', 'f pr'), 11]],
+    [[K('exp', 'eˣ', 'ln', 'f pl'), 1], [K('tenx', '10ˣ', 'log', 'f pr'), 2], [K('1', '1', '', 'n'), 4], [K('2', '2', '', 'n'), 6], [K('3', '3', '', 'n'), 8],
+      [K('add', '+', '◐▸', 'f pl'), 10], [K('sub', '−', '◂◐', 'f pr'), 11]],
+    [[K('lp', '(', '[ ]', 'f pl'), 1], [K('rp', ')', '{ }', 'f pr'), 2], [K('0', '0', '', 'n'), 4], [K('dot', '.', 'capture', 'n'), 6], [K('neg', '(−)', 'ans', 'n'), 8],
+      [K('enter', 'enter', '≈', 'f enter'), 10, 2]],
   ];
+  // 9열. [키, 시작열, 칸수]
   const ALPHA = [
-    [K('ee', 'EE', 'ⅈ', 'f'), ...'abcdefg'.split('').map((c) => K(c, c, '', 'a'))],
-    [K('pi', 'π▸', '▸', 'f'), ...'hijklmn'.split('').map((c) => K(c, c, '', 'a'))],
-    [K('qe', '?!▸', '', 'f'), ...'opqrstu'.split('').map((c) => K(c, c, '', 'a'))],
-    [K('flag', '⚑', '단위', 'f'), ...'vwxyz'.split('').map((c) => K(c, c, '', 'a')), K('space', '␣', '_', 'a'), K('comma', ',', ':', 'a')],
+    [[K('ee', 'EE', '', 'f'), 1], ...'abcdefg'.split('').map((c, i) => [K(c, c.toUpperCase(), '', 'a'), i + 2]), [K('qe', '?!▸', '', 'f'), 9]],
+    [[K('pi', 'π▸', '', 'f'), 1], ...'hijklmn'.split('').map((c, i) => [K(c, c.toUpperCase(), '', 'a'), i + 2]), [K('flag', '⚑▸', '', 'f'), 9]],
+    [[K('comma', ',', '', 'f'), 1], ...'opqrstu'.split('').map((c, i) => [K(c, c.toUpperCase(), '', 'a'), i + 2]), [K('ret', '↵', '', 'f'), 9]],
+    [...'vwxyz'.split('').map((c, i) => [K(c, c.toUpperCase(), '', 'a'), i + 2]), [K('space', '⎵', '', 'a'), 7, 2]],
   ];
 
   function keyEl(k) {
@@ -1133,7 +1143,7 @@
     w.className = 'kw ' + (k.cls.split(' ').filter((c) => /^w\d$/.test(c)).join(' ')) + (/\bn\b/.test(k.cls) || k.id === 'neg' || k.id === 'dot' ? ' kn' : '');
     const cl = document.createElement('div');
     cl.className = 'cl';
-    cl.textContent = k.cl;
+    cl.innerHTML = k.cl;
     const b = document.createElement('button');
     b.className = 'k ' + k.cls;
     b.dataset.k = k.id;
@@ -1189,7 +1199,6 @@
     const T = $('#topkeys');
     const place = (id, area) => { const e = keyEl(KEYS_TOP[id]); e.style.gridArea = area; T.appendChild(e); };
     place('esc', 'esc'); place('scratch', 'scr'); place('tab', 'tab'); place('on', 'on'); place('doc', 'doc'); place('menu', 'menu');
-    place('ctrl', 'ctrl'); place('shift', 'shift'); place('var', 'var'); place('del', 'del');
     // 터치패드
     const pad = $('#pad');
     pad.style.gridArea = 'pad';
@@ -1228,10 +1237,24 @@
     pad.addEventListener('pointercancel', () => { stop(); st = null; });
 
     const Mn = $('#mainkeys');
-    MAIN.forEach((row) => row.forEach((k) => Mn.appendChild(keyEl(k))));
+    MAIN.forEach((row, ri) => row.forEach(([k, c, n]) => {
+      const e = keyEl(k); e.style.gridColumn = `${c} / span ${n || 1}`; e.style.gridRow = String(ri + 1);
+      if (/\bp[lr]\b/.test(k.cls)) e.classList.add(k.cls.includes('pl') ? 'kpl' : 'kpr');
+      Mn.appendChild(e);
+    }));
     const A = $('#alphakeys');
-    ALPHA.forEach((row) => row.forEach((k) => A.appendChild(keyEl(k))));
+    ALPHA.forEach((row, ri) => row.forEach(([k, c, n]) => {
+      const e = keyEl(k); e.style.gridColumn = `${c} / span ${n || 1}`; e.style.gridRow = String(ri + 1);
+      A.appendChild(e);
+    }));
+    // 터치패드 둘레의 ctrl 기능 표시
+    [['u', '<span class="ico-pages"></span>'], ['l', '<span class="ico-pgl"></span>'], ['r', '<span class="ico-pgr"></span>']].forEach(([c, h]) => {
+      const d = document.createElement('div'); d.className = 'pcl ' + c; d.innerHTML = h; pad.appendChild(d);
+    });
   }
+
+  // 상태줄 페이지 탭 터치
+  document.querySelectorAll('#ptab .pt').forEach((t) => t.addEventListener('click', () => { if (!S.ov.length && !S.scratch) setMode(t.dataset.p); }));
 
   // Home 화면 터치
   document.querySelectorAll('#homeApp [data-i]').forEach((el) => el.addEventListener('click', () => {
@@ -1272,10 +1295,11 @@
     // 폭을 꽉 채우는 것이 우선. 세로가 모자라면 키 높이를 먼저 줄이고(최소 0.78), 그래도 모자랄 때만 전체를 축소
     let u = W / 100;
     let kh = 1 + (availH - hU * u) / (hK * u);
-    if (kh < 0.78) { kh = 0.78; u = availH / (hU - 0.22 * hK); }
+    if (kh < 0.6) { kh = 0.6; u = availH / (hU - 0.4 * hK); }
     kh = Math.min(1.45, kh);
     document.documentElement.style.setProperty('--u', u + 'px');
     document.documentElement.style.setProperty('--kh', String(kh));
+    document.documentElement.style.setProperty('--fk', String(Math.min(1, kh + 0.22)));
     const over = dev.offsetHeight - availH;   // 키 사이 간격 등 비선형 부분 보정
     if (over > 0.5) document.documentElement.style.setProperty('--u', (u * availH / dev.offsetHeight) + 'px');
     const scr = $('#scrwrap');
