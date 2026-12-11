@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1b1b1f">
+<meta name="theme-color" content="#111114">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MP3">
@@ -11,9 +11,9 @@
 <style>
 /* 손에 쥐는 음악 기계: 위에는 작은 화면, 아래에는 돌리고 누르는 동그란 휠 하나. */
 *{box-sizing:border-box;min-width:0}
-html{background:#151519;height:100%}
+html{background:#111114;height:100%}
 html,body{margin:0;overflow:hidden}
-body{position:fixed;inset:0;background:radial-gradient(90% 70% at 50% 30%,#3a3a44 0%,#151519 75%);display:grid;place-items:center;
+body{position:fixed;left:0;right:0;top:0;height:var(--fullh,100%);background:radial-gradient(75% 45% at 50% 52%,#2a2a31 0%,#111114 100%);display:grid;place-items:center;
   font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -21,7 +21,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 :focus{outline:none}
 /* 본체 */
 .dev{--face:linear-gradient(160deg,#f4f5f7 0%,#d9dbe0 45%,#c4c7cd 100%);--edge:#9a9da4;--wheel:#f7f7f8;--wheel2:#e4e5e8;--lbl:#9b9ea6;--btn:linear-gradient(180deg,#e9eaed,#d3d5d9);
-  width:min(94vw,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)/1.66),430px);aspect-ratio:1/1.66;container-type:inline-size;position:relative;
+  width:min(92vw,calc((var(--fullh,100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)/1.66),430px);aspect-ratio:1/1.66;container-type:inline-size;position:relative;
   border-radius:7cqw;background:var(--face);box-shadow:0 0 0 .6cqw var(--edge),0 3cqw 8cqw #000a,inset 0 .5cqw 1cqw #fff9,inset 0 -.6cqw 1.2cqw #0002}
 .dev[data-color=black]{--face:linear-gradient(160deg,#3a3b40 0%,#1f2024 50%,#141417 100%);--edge:#0a0a0c;--wheel:#2a2b2f;--wheel2:#1d1e21;--lbl:#8b8d94;--btn:linear-gradient(180deg,#303136,#222327)}
 .dev[data-color=black]{box-shadow:0 0 0 .6cqw #55575d,0 3cqw 8cqw #000c,inset 0 .5cqw 1cqw #fff2,inset 0 -.6cqw 1.2cqw #0006}
@@ -107,6 +107,15 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" multiple hidden>
 <audio id="audio" preload="metadata"></audio>
 <script>
+/* 아이폰 홈 화면 앱은 화면 높이를 실제보다 짧게 알려 줄 때가 있어 아래에 빈 띠가 생긴다 */
+function fitHeight() {
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const portrait = innerHeight > innerWidth;
+  const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  if (standalone && full > innerHeight) document.documentElement.style.setProperty('--fullh', full + 'px');
+  else document.documentElement.style.removeProperty('--fullh');
+}
+fitHeight(); addEventListener('resize', fitHeight); addEventListener('orientationchange', () => setTimeout(fitHeight, 300));
 const $ = id => document.getElementById(id);
 const audio = $('audio');
 let tt; function toast(m, ms = 1600) { $('msg').textContent = m; $('msg').classList.add('show'); clearTimeout(tt); tt = setTimeout(() => $('msg').classList.remove('show'), ms) }
