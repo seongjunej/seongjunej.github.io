@@ -16,7 +16,7 @@ from sympy.printing.str import StrPrinter
 from sympy.printing.latex import LatexPrinter
 
 # ---------------------------------------------------------------- 설정
-SETTINGS = {'deg': False, 'approx': False, 'digits': 10}
+SETTINGS = {'deg': False, 'approx': False, 'exact': False, 'digits': 10}
 USER = {}          # 사용자 변수/함수
 ANS = [sp.Integer(0)]
 
@@ -72,13 +72,19 @@ class CalcStr(StrPrinter):
     _print_MutableDenseMatrix = _print_MatrixBase
 
     def _print_ImaginaryUnit(self, e):
-        return 'i'
+        return 'ⅈ'
 
     def _print_Exp1(self, e):
-        return 'e'
+        return 'ℯ'
+
+    def _print_exp(self, e):
+        return 'ℯ^(%s)' % self._print(e.args[0])
 
     def _print_Infinity(self, e):
         return '∞'
+
+    def _print_Pi(self, e):
+        return 'π'
 
     def _print_ComplexInfinity(self, e):
         return 'undef'
@@ -262,15 +268,27 @@ def f_limit(f, x, a, d=None):
     return sp.limit(f, x, a, '+' if d in (1, '+', sp.Integer(1)) else '-')
 
 
-def f_sum(f, k, a, b):
+def f_sum(f, k=None, a=None, b=None):
+    if k is None:
+        return sp.Add(*_lst(f))
     return sp.summation(f, (k, a, b))
 
 
-def f_prod(f, k, a, b):
+def f_prod(f, k=None, a=None, b=None):
+    if k is None:
+        return sp.Mul(*_lst(f))
     return sp.product(f, (k, a, b))
 
 
-def f_taylor(f, x, a=0, n=6):
+def _lst(v):
+    if isinstance(v, sp.MatrixBase):
+        return list(v)
+    if isinstance(v, (list, tuple, sp.Tuple)):
+        return list(v)
+    return [v]
+
+
+def f_taylor(f, x, n=6, a=0):
     return sp.series(f, x, a, int(n) + 1).removeO()
 
 
@@ -337,8 +355,8 @@ def f_root(x, n=2):
     return sp.real_root(x, n) if (sp.sympify(x).is_number and sp.sympify(x).is_negative) else sp.root(x, n)
 
 
-def f_log(x, b=None):
-    return sp.log(x) if b is None else sp.log(x, b)
+def f_log(x, b=10):
+    return sp.log(x, b)
 
 
 def f_subs(e, *conds):
@@ -367,6 +385,164 @@ def _subs(e, d):
     return r
 
 
+# ---------------------------------------------------------------- Nspire 호환 함수
+def f_nsolve2(eq, var, lo=None, hi=None):
+    guess = 0
+    if isinstance(var, sp.Equality):
+        var, guess = var.lhs, var.rhs
+    if isinstance(eq, sp.Equality):
+        eq = eq.lhs - eq.rhs
+    if lo is not None and hi is not None:
+        v = sp.nsolve(eq, var, (lo, hi), solver='bisect')
+    else:
+        v = sp.nsolve(eq, var, guess)
+    return sp.Eq(var, sp.N(v, SETTINGS['digits']))
+
+
+def f_czeros(eq, var):
+    if isinstance(eq, sp.Equality):
+        eq = eq.lhs - eq.rhs
+    return [d[var] for d in sp.solve(eq, var, dict=True)]
+
+
+def f_eigvc(A):
+    M = _mat(A)
+    cols = []
+    for val, mult, vecs in sorted(M.eigenvects(), key=lambda t: float(sp.re(sp.N(t[0]))) if t[0].is_number else 0):
+        for v in vecs:
+            cols.append(sp.simplify(v.applyfunc(_clean_num)))
+    return sp.Matrix.hstack(*cols) if cols else sp.Matrix([])
+
+
+def f_propfrac(e):
+    e = sp.sympify(e)
+    if e.is_Rational and not e.is_Integer:
+        q = sp.Integer(int(e.p / e.q))
+        r = e - q
+        sg = '+' if r > 0 else '-'
+        return Text('%s%s%s' % (q, sg, to_str(abs(r))), '%s%s%s' % (q, sg, to_tex(abs(r))))
+    return sp.apart(e)
+
+
+def f_fminmax(f, x, lo=None, hi=None, kind='min'):
+    d = sp.diff(f, x)
+    cands = [c for c in sp.solve(d, x) if _is_real_or_symbolic(c)]
+    if lo is not None:
+        cands = [c for c in cands if not c.is_number or (lo <= c <= hi)] + [lo, hi]
+    if not cands:
+        return Text('해 없음', r'\text{해 없음}')
+    if all(sp.sympify(c).is_number for c in cands):
+        vals = [(sp.N(f.subs(x, c)), c) for c in cands]
+        best = (min if kind == 'min' else max)(vals, key=lambda t: float(t[0]))[1]
+        return sp.Eq(x, _clean_num(best))
+    s2 = sp.diff(f, x, 2)
+    pick = [c for c in cands if (s2.subs(x, c).is_positive if kind == 'min' else s2.subs(x, c).is_negative) is not False]
+    return sp.Eq(x, pick[0] if pick else cands[0])
+
+
+def f_tangent(f, x, a):
+    return sp.expand(f.subs(x, a) + sp.diff(f, x).subs(x, a) * (x - a))
+
+
+def f_normal(f, x, a):
+    m = sp.diff(f, x).subs(x, a)
+    return sp.expand(f.subs(x, a) - (x - a) / m)
+
+
+def f_arclen(f, x, a, b):
+    return sp.integrate(sp.sqrt(1 + sp.diff(f, x) ** 2), (x, a, b), conds='none')
+
+
+def f_impdif(eq, x, y, n=1):
+    if isinstance(eq, sp.Equality):
+        eq = eq.lhs - eq.rhs
+    return sp.simplify(sp.idiff(eq, y, x, int(n)))
+
+
+def f_nint(f, x, a, b):
+    return sp.N(sp.Integral(f, (x, a, b)), SETTINGS['digits'])
+
+
+def _stats(v):
+    return [sp.sympify(t) for t in _lst(v)]
+
+
+def f_mean(v):
+    L = _stats(v)
+    return sp.Add(*L) / len(L)
+
+
+def f_median(v):
+    L = sorted(_stats(v), key=lambda t: float(t))
+    n = len(L)
+    return L[n // 2] if n % 2 else (L[n // 2 - 1] + L[n // 2]) / 2
+
+
+def f_var(v, pop=False):
+    L = _stats(v)
+    m = f_mean(L)
+    return sp.Add(*[(t - m) ** 2 for t in L]) / (len(L) - (0 if pop else 1))
+
+
+def f_normcdf(lo, hi, mu=0, sd=1):
+    z = lambda t: (1 + sp.erf((t - mu) / (sd * sp.sqrt(2)))) / 2
+    return sp.N(z(hi) - z(lo), SETTINGS['digits'])
+
+
+def f_normpdf(x, mu=0, sd=1):
+    return sp.exp(-((x - mu) / sd) ** 2 / 2) / (sd * sp.sqrt(2 * sp.pi))
+
+
+def f_invnorm(p, mu=0, sd=1):
+    return sp.N(mu + sd * sp.sqrt(2) * sp.erfinv(2 * sp.sympify(p) - 1), SETTINGS['digits'])
+
+
+def f_binompdf(n, p, k):
+    return sp.binomial(n, k) * p ** k * (1 - p) ** (n - k)
+
+
+def f_binomcdf(n, p, lo, hi=None):
+    if hi is None:
+        lo, hi = 0, lo
+    return sp.Add(*[f_binompdf(n, p, k) for k in range(int(lo), int(hi) + 1)])
+
+
+def f_complete_square(e, x=None):
+    e = sp.expand(e)
+    if x is None:
+        x = _guess_var(e)
+    p = sp.Poly(e, x)
+    if p.degree() != 2:
+        raise ValueError('2차식이 아닙니다')
+    a, b, c = p.all_coeffs()
+    h = b / (2 * a)
+    k = c - b ** 2 / (4 * a)
+    sq = sp.Pow(x + h, 2, evaluate=False)
+    return sp.Add(sq if a == 1 else sp.Mul(a, sq, evaluate=False), k, evaluate=False)
+
+
+def _poly_var(p, q=None, x=None):
+    if x is None:
+        x = _guess_var(p if q is None else p + q)
+    return x
+
+
+def f_polyrem(p, q, x=None):
+    return sp.rem(p, q, _poly_var(p, q, x))
+
+
+def f_polyquo(p, q, x=None):
+    return sp.quo(p, q, _poly_var(p, q, x))
+
+
+def f_polycoeffs(p, x=None):
+    return sp.Poly(p, _poly_var(p, None, x)).all_coeffs()
+
+
+def f_polydeg(p, x=None):
+    return sp.degree(p, _poly_var(p, None, x))
+
+
 def _trig_deg():
     k = sp.pi / 180
     return {
@@ -383,7 +559,7 @@ def _trig_deg():
 def base_ns():
     ns = {
         # 상수
-        'pi': sp.pi, 'π': sp.pi, 'e': sp.E, 'i': sp.I, 'inf': sp.oo, 'oo': sp.oo,
+        'pi': sp.pi, 'π': sp.pi, '__E': sp.E, '__I': sp.I, 'inf': sp.oo, 'oo': sp.oo,
         'true': sp.true, 'false': sp.false,
         # 기본 함수
         'sin': sp.sin, 'cos': sp.cos, 'tan': sp.tan, 'cot': sp.cot, 'sec': sp.sec, 'csc': sp.csc,
@@ -419,6 +595,31 @@ def base_ns():
         'charpoly': lambda A, l=sp.Symbol('λ'): sp.factor(_mat(A).charpoly(l).as_expr()),
         # 단위
         'convert': f_convert,
+        # Nspire 이름
+        'completeSquare': f_complete_square, 'polyRemainder': f_polyrem, 'polyQuotient': f_polyquo,
+        'polyGcd': sp.gcd, 'polyCoeffs': f_polycoeffs, 'polyDegree': f_polydeg,
+        'acsc': sp.acsc, 'asec': sp.asec, 'acot': sp.acot, 'asinh': sp.asinh, 'acosh': sp.acosh, 'atanh': sp.atanh,
+        'nSolve': f_nsolve2, 'cSolve': f_csolve, 'cZeros': f_czeros, 'linSolve': f_solve,
+        'cFactor': lambda e, *a: sp.factor(e, gaussian=True),
+        'eigVl': f_eigvals, 'eigVc': f_eigvc, 'ref': lambda A: _mat(A).echelon_form(),
+        'simult': f_linsolve, 'dotP': lambda a, b: _mat(a).dot(_mat(b)),
+        'crossP': lambda a, b: _mat(a).cross(_mat(b)), 'unitV': lambda a: _mat(a) / _mat(a).norm(),
+        'dim': lambda A: [_mat(A).rows, _mat(A).cols], 'charPoly': lambda A, l=sp.Symbol('λ'): sp.expand(_mat(A).charpoly(l).as_expr()),
+        'newMat': lambda r, c: sp.zeros(r, c),
+        'comDenom': lambda e: sp.factor_terms(sp.together(e)), 'propFrac': f_propfrac,
+        'getNum': lambda e: sp.numer(sp.together(e)), 'getDenom': lambda e: sp.denom(sp.together(e)),
+        'tExpand': lambda e: sp.expand_trig(e), 'tCollect': lambda e: sp.trigsimp(sp.fu(e)),
+        'iPart': lambda x: sp.sign(x) * sp.floor(sp.Abs(x)), 'fPart': lambda x: x - sp.sign(x) * sp.floor(sp.Abs(x)),
+        'ceiling': sp.ceiling, 'remain': sp.Mod, 'real': sp.re, 'imag': sp.im, 'angle': sp.arg,
+        'exact': lambda e: sp.nsimplify(e, rational=True),
+        'fMin': lambda f, x, a=None, b=None: f_fminmax(f, x, a, b, 'min'),
+        'fMax': lambda f, x, a=None, b=None: f_fminmax(f, x, a, b, 'max'),
+        'tangentLine': f_tangent, 'normalLine': f_normal, 'arcLen': f_arclen, 'impDif': f_impdif,
+        'nInt': f_nint, 'derivative': f_diff,
+        'mean': f_mean, 'median': f_median, 'varSamp': f_var, 'varPop': lambda v: f_var(v, True),
+        'stDevSamp': lambda v: sp.sqrt(f_var(v)), 'stDevPop': lambda v: sp.sqrt(f_var(v, True)),
+        'normPdf': f_normpdf, 'normCdf': f_normcdf, 'invNorm': f_invnorm,
+        'binomPdf': f_binompdf, 'binomCdf': f_binomcdf,
         'Integer': sp.Integer, 'Float': sp.Float, 'Rational': sp.Rational, 'Symbol': sp.Symbol,
         'Function': sp.Function, 'Eq': sp.Eq, 'Subs': sp.Subs,
     }
@@ -526,17 +727,44 @@ def __ode(eq, y, x, ics):
     eq = eq.subs(pos)
     icd = {sp.sympify(k_).subs(pos): sp.sympify(v_).subs(pos) for k_, v_ in icd.items()}
     sol = sp.dsolve(eq, fy(x), ics=icd or None)
-    if isinstance(sol, list):
-        sol = [s_.subs(back) for s_ in sol]
-    else:
-        sol = sol.subs(back)
+    def tidy(e):
+        e = e.subs(back)
+        e = e.subs({c: sp.Symbol('c' + c.name[1:]) for c in e.free_symbols if re.match(r'^C\d+$', c.name)})
+        if isinstance(e, sp.Equality) and isinstance(e.lhs, sp.core.function.AppliedUndef):
+            e = sp.Eq(sp.Symbol(e.lhs.func.__name__), e.rhs)
+        return e
+    sol = [tidy(s_) for s_ in sol] if isinstance(sol, list) else tidy(sol)
     if isinstance(sol, list):
         return Text(' or '.join(to_str(s) for s in sol), r'\;\text{or}\;'.join(to_tex(s) for s in sol))
     return sol
 
 
+def rewrite_desolve(s):
+    """deSolve(y''+y=0 and y(0)=1, x, y)  →  ode(y''+y=0, y, x, y(0)=1)"""
+    while True:
+        fc = find_call(s, 'deSolve')
+        if not fc:
+            return s
+        start, inner, end = fc
+        args = [a.strip() for a in split_top(inner)]
+        if len(args) != 3:
+            raise SyntaxError('deSolve(방정식 and 조건, x, y) 형식입니다')
+        parts = [p.strip() for p in re.split(r'\band\b', args[0])]
+        new = 'ode(%s)' % ', '.join([parts[0], args[2], args[1]] + parts[1:])
+        s = s[:start] + new + s[end:]
+
+
 def preprocess(s):
     s = s.strip()
+    s = s.replace('ℯ', ' __E ').replace('ⅈ', ' __I ').replace('ᵀ', '.T')
+    s = s.replace('{', '[').replace('}', ']')
+    s = rewrite_desolve(s)
+    m = re.match(r'^Define\s+(.+)$', s)
+    if m:
+        body = m.group(1)
+        k = _eq_positions(body)
+        if k:
+            s = body[:k[0]] + ':=' + body[k[0] + 1:]
     # 유니코드 기호
     s = (s.replace('×', '*').replace('÷', '/').replace('−', '-').replace('√', 'sqrt')
          .replace('≤', '<=').replace('≥', '>=').replace('≠', '!=').replace('∞', 'oo')
@@ -663,10 +891,20 @@ def parse(s, local=None):
 
 
 # ---------------------------------------------------------------- 실행
+DELETED = []
+
+
 def evaluate(line):
     s = preprocess(line)
     if not s:
         return None
+    m = re.match(r'^DelVar\s+(.+)$', s)
+    if m:
+        names = [n.strip() for n in m.group(1).split(',') if n.strip()]
+        for n in names:
+            USER.pop(n, None)
+        DELETED[:] = names
+        return Text('Done', r'\text{Done}'), False
 
     # TI 식 저장:  expr -> a
     m = re.match(r'^(.*)->\s*([^\W\d]\w*)\s*$', s)
@@ -682,9 +920,7 @@ def evaluate(line):
         local = {a: sp.Symbol(a) for a in args}
         body = parse(m.group(3), local)
         USER[name] = sp.Lambda(tuple(syms), body)
-        res = Text('%s(%s) := %s' % (name, ','.join(args), to_str(body)),
-                   r'%s\left(%s\right) := %s' % (name, ','.join(to_tex(x) for x in syms), to_tex(body)))
-        return res, True
+        return Text('Done', r'\text{Done}'), True
 
     # 변수 저장:  a := expr
     m = re.match(r'^([^\W\d]\w*)\s*:=(.+)$', s)
@@ -706,6 +942,14 @@ def evaluate(line):
 
 
 def evaluate_expr(s):
+    # 변환:  expr ▸Decimal,  expr ▸_mm
+    conv = split_top(s, '▸')
+    if len(conv) > 1:
+        target = conv[-1].strip()
+        left = '▸'.join(conv[:-1])
+        if target.lower() == 'decimal':
+            return f_approx(evaluate_expr(left))
+        return convert_to(evaluate_expr(left), parse(target))
     # TI 식 조건 대입:  expr | x=1 and y=2
     parts = split_top(s, '|')
     if len(parts) > 1:
@@ -789,6 +1033,8 @@ def fmt(val, approx=False):
             val = val.evalf(SETTINGS['digits'])
         elif isinstance(val, sp.Basic):
             val = sp.N(val, SETTINGS['digits'])
+    elif SETTINGS['exact'] and isinstance(val, sp.Basic) and val.has(sp.Float):
+        val = sp.nsimplify(val, rational=True)
     elif isinstance(val, sp.Basic) and val.has(sp.Float):
         val = val.evalf(SETTINGS['digits'])
     if isinstance(val, sp.Mul) and val.has(U.Quantity):
@@ -822,6 +1068,9 @@ def run(line, approx=False):
         s = _clean_float_str(s)
         t = _clean_float_str(t)
         res = {'out': s, 'tex': t, 'stored': stored}
+        if DELETED:
+            res['deleted'] = list(DELETED)
+            DELETED.clear()
         if not approx and not SETTINGS['approx']:
             h = approx_hint(val)
             if h:

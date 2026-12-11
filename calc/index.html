@@ -4,74 +4,60 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>CAS 계산기</title>
-<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1b1d21">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CAS 계산기">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="style.css?v1">
+<link rel="stylesheet" href="style.css?v2">
 </head>
 <body>
-<div id="app">
-  <header class="top">
-    <div class="brand">CAS</div>
-    <div class="chips">
-      <button class="chip" id="chipAngle" aria-label="각도 단위">RAD</button>
-      <button class="chip" id="chipMode" aria-label="정확/근사">정확</button>
+<div id="device">
+  <div class="bezel">
+    <div id="scrwrap">
+      <div id="scr">
+        <div class="sbar">
+          <span class="ptab" id="ptab">1.1</span>
+          <span class="dname">*Unsaved</span>
+          <span class="sright">
+            <span id="modeInd" class="ind"></span>
+            <span id="mCtrl" class="ind m">ctrl</span>
+            <span id="mShift" class="ind m">⇧</span>
+            <span id="busy" class="busy"></span>
+            <span id="angInd" class="ind">RAD</span>
+            <span class="batt"><i></i></span>
+          </span>
+        </div>
+        <div class="app" id="calcApp">
+          <div class="hist" id="hist"></div>
+          <div class="entry" id="entry"></div>
+        </div>
+        <div class="app" id="graphApp" hidden>
+          <canvas id="gcv"></canvas>
+          <div class="gtrace" id="gtrace" hidden></div>
+          <div class="gentry"><span id="glabel">f1(x)=</span><div id="gentry"></div></div>
+        </div>
+        <div id="ovl"></div>
+      </div>
     </div>
-    <nav class="menu">
-      <button data-panel="formulas">공식</button>
-      <button data-panel="graph">그래프</button>
-      <button data-panel="vars">변수</button>
-      <button data-panel="help">도움말</button>
-      <button data-panel="settings" aria-label="설정">⚙︎</button>
-    </nav>
-  </header>
+  </div>
 
-  <main id="history" aria-live="polite">
-    <div class="empty" id="emptyMsg">
-      <p class="lead">문자 그대로 계산합니다</p>
-      <p>예시를 눌러 보세요</p>
-      <div class="examples" id="examples"></div>
+  <div class="keypad">
+    <div id="topkeys">
+      <div class="pad" id="pad"><span class="ar u">▲</span><span class="ar d">▼</span><span class="ar l">◀</span><span class="ar r">▶</span><span class="ctr"></span></div>
     </div>
-  </main>
-
-  <section class="entry">
-    <div class="status" id="status"><span class="dot"></span><span id="statusText">엔진 불러오는 중…</span></div>
-    <div class="line" id="line" role="textbox" aria-label="입력"><span class="ph">식을 입력하세요</span></div>
-    <input id="sysInput" class="sysinput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="텍스트 입력">
-    <div class="actions">
-      <button class="act" data-act="left" aria-label="왼쪽">◀</button>
-      <button class="act" data-act="right" aria-label="오른쪽">▶</button>
-      <button class="act" data-act="clear">AC</button>
-      <button class="act" data-act="back" aria-label="지우기">⌫</button>
-      <button class="act approx" data-act="approx" aria-label="근사값 계산">≈</button>
-      <button class="act enter" data-act="enter">실행</button>
-    </div>
-  </section>
-
-  <section class="kbd">
-    <div class="tabs" id="tabs"></div>
-    <div class="keys" id="keys"></div>
-  </section>
-</div>
-
-<!-- 패널(바텀시트) -->
-<div class="sheet" id="sheet" hidden>
-  <div class="sheet-bg" data-close></div>
-  <div class="sheet-card" role="dialog" aria-modal="true">
-    <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="x" data-close aria-label="닫기">✕</button></div>
-    <div class="sheet-body" id="sheetBody"></div>
+    <div id="mainkeys"></div>
+    <div id="alphakeys"></div>
   </div>
 </div>
 
 <script src="vendor/katex/katex.min.js"></script>
-<script src="formulas.js?v1"></script>
-<script src="app.js?v1"></script>
+<script src="formulas.js?v2"></script>
+<script src="editor.js?v2"></script>
+<script src="app.js?v2"></script>
 </body>
 </html>

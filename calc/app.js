@@ -1,54 +1,61 @@
-/* CAS 계산기 UI */
+/* 실물 계산기형 CAS (Nspire CX II CAS 키 배열/동작을 따름) */
 'use strict';
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const LS = {
-    get(k, d) { try { const v = localStorage.getItem('cas.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem('cas.' + k, JSON.stringify(v)); } catch (e) {} },
+    get(k, d) { try { const v = localStorage.getItem('cas2.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('cas2.' + k, JSON.stringify(v)); } catch (e) {} },
   };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  // ------------------------------------------------------------ 상태
-  const state = {
-    text: '', caret: 0,
-    history: LS.get('history', []),      // {in, out, tex, err, stored}
-    defs: LS.get('defs', []),            // 변수/함수 정의 줄 (재시작 시 재실행)
-    settings: Object.assign({ deg: false, approx: false, digits: 10 }, LS.get('settings', {})),
-    tab: LS.get('tab', '123'),
-    abc: false,
-    recall: -1,
+  // ================================================================ 상태
+  const S = {
+    mode: 'calc',
+    hist: LS.get('hist', []),            // {inJ, out, tex, err, approx, hint}
+    defs: LS.get('defs', []),
+    set: Object.assign({ deg: false, calc: 'auto', digits: 10 }, LS.get('settings', {})),
+    sel: null,                           // {idx, part:'in'|'out'}
+    ov: [],                              // 오버레이 스택
+    mods: { ctrl: false, shift: false, caps: false },
+    graph: Object.assign({ fs: [], win: { x0: -10, x1: 10, y0: -6.67, y1: 6.67 }, cur: 0 }, LS.get('graph', {})),
   };
+  const ed = new MathEditor();
+  const ged = new MathEditor();
+  const saveHist = () => LS.set('hist', S.hist.filter((h) => !h.pending).slice(-150));
 
-  // ------------------------------------------------------------ 엔진
+  // ================================================================ 엔진
   const engine = {
-    w: null, ready: false, seq: 0, pend: new Map(), queue: [], busyTimer: null,
+    w: null, ready: false, seq: 0, pend: new Map(), queue: [], _internal: false,
     start() {
       this.ready = false;
-      setStatus('load', '엔진 불러오는 중… (처음 한 번은 약 20MB 다운로드)');
-      this.w = new Worker('worker.js?v1', { type: 'module' });
+      setBusy(true, 'load');
+      this.w = new Worker('worker.js?v2', { type: 'module' });
       this.w.onmessage = (e) => this.onmsg(e.data);
-      this.w.onerror = (e) => setStatus('fail', '엔진 오류: ' + (e.message || ''));
+      this.w.onerror = (e) => alertBox('Error', '엔진 오류: ' + (e.message || ''));
+      renderHist();
     },
     async onready() {
-      // 설정과 저장된 정의를 먼저 복원한 뒤 대기열 실행
       this._internal = true;
       try {
-        await this.call('set_setting', ['deg', state.settings.deg]);
-        await this.call('set_setting', ['approx', state.settings.approx]);
-        await this.call('set_setting', ['digits', state.settings.digits]);
-        for (const d of state.defs) { try { await this.call('run', [d, false]); } catch (e) {} }
+        await this.call('set_setting', ['deg', S.set.deg]);
+        await this.call('set_setting', ['approx', S.set.calc === 'approx']);
+        await this.call('set_setting', ['exact', S.set.calc === 'exact']);
+        await this.call('set_setting', ['digits', S.set.digits]);
+        for (const d of S.defs) { try { await this.call('run', [d, false]); } catch (e) {} }
       } finally { this._internal = false; }
       this.ready = true;
-      setStatus('ready', '준비됨');
+      setBusy(false);
+      renderHist();
       const q = this.queue; this.queue = [];
       q.forEach((f) => f());
     },
     onmsg(m) {
-      if (m.type === 'ready') { this.onready(m.ms); return; }
-      if (m.type === 'fatal') { setStatus('fail', '엔진을 불러오지 못했습니다: ' + m.error); return; }
+      if (m.type === 'ready') { this.onready(); return; }
+      if (m.type === 'fatal') { setBusy(false); alertBox('Error', '엔진을 불러오지 못했습니다: ' + m.error); return; }
       const p = this.pend.get(m.id);
       if (!p) return;
       this.pend.delete(m.id);
-      if (!this.pend.size) this.idle();
+      if (!this.pend.size && this.ready) setBusy(false);
       m.error ? p.reject(new Error(m.error)) : p.resolve(m.out);
     },
     call(fn, args) {
@@ -57,738 +64,1107 @@
           const id = ++this.seq;
           this.pend.set(id, { resolve, reject });
           this.w.postMessage({ id, fn, args });
-          this.busy();
+          if (this.ready) setBusy(true);
         };
         if (this.ready || this._internal) go(); else this.queue.push(go);
       });
     },
-    busy() {
-      if (!this.ready) return;
-      setStatus('busy', '계산 중…');
-      clearTimeout(this.busyTimer);
-      this.busyTimer = setTimeout(() => {
-        setStatus('busy', '계산이 오래 걸립니다 ', '중단', () => this.restart());
-      }, 6000);
-    },
-    idle() { clearTimeout(this.busyTimer); if (this.ready) setStatus('ready', '준비됨'); },
     restart() {
-      clearTimeout(this.busyTimer);
       this.w.terminate();
       for (const p of this.pend.values()) p.reject(new Error('계산을 중단했습니다'));
       this.pend.clear();
       this.start();
     },
   };
-
-  function setStatus(kind, text, btnLabel, btnFn) {
-    const s = $('#status');
-    s.className = 'status ' + kind;
-    const t = $('#statusText');
-    t.textContent = text;
-    if (btnLabel) {
-      const b = document.createElement('button');
-      b.textContent = btnLabel;
-      b.onclick = btnFn;
-      t.appendChild(b);
+  let busyTimer = null;
+  function setBusy(on, kind) {
+    const b = $('#busy');
+    b.classList.toggle('on', !!on);
+    clearTimeout(busyTimer);
+    if (on && kind !== 'load') {
+      busyTimer = setTimeout(() => {
+        if (engine.pend.size) confirmBox('계산 중', '계산이 오래 걸립니다.\n중단할까요?', () => engine.restart());
+      }, 8000);
     }
   }
 
-  // ------------------------------------------------------------ 렌더링
+  // ================================================================ 렌더링 도우미
   function tex(el, src, display) {
+    src = src.replace(/\\left\[\\begin\{matrix\}/g, '\\begin{bmatrix}').replace(/\\end\{matrix\}\\right\]/g, '\\end{bmatrix}');
     try {
-      src = src.replace(/\\left\[\\begin\{matrix\}/g, '{\\def\\arraystretch{1.6}\\left[\\begin{matrix}').replace(/\\end\{matrix\}\\right\]/g, '\\end{matrix}\\right]}');
-      katex.render(src, el, { throwOnError: false, displayMode: !!display, strict: 'ignore', trust: false, output: 'html' });
-    } catch (e) {
-      el.textContent = src;
-    }
+      katex.render(src, el, {
+        throwOnError: false, displayMode: !!display, strict: 'ignore', output: 'html',
+        trust: (c) => c.command === '\\htmlClass',
+      });
+    } catch (e) { el.textContent = src; }
   }
 
-  function renderLine() {
-    const el = $('#line');
-    el.innerHTML = '';
-    if (!state.text) {
-      const c = document.createElement('span'); c.className = 'caret'; el.appendChild(c);
-      const p = document.createElement('span'); p.className = 'ph'; p.textContent = ' 식을 입력하세요'; el.appendChild(p);
-      return;
+  // ================================================================ 계산 화면
+  function renderHist() {
+    const H = $('#hist');
+    H.innerHTML = '';
+    if (!engine.ready) {
+      const d = document.createElement('div');
+      d.className = 'loading';
+      d.textContent = '엔진 불러오는 중… (처음 한 번은 약 20MB)';
+      H.appendChild(d);
     }
-    const chars = Array.from(state.text);
-    chars.forEach((ch, i) => {
-      if (i === state.caret) { const c = document.createElement('span'); c.className = 'caret'; el.appendChild(c); }
-      const s = document.createElement('span'); s.className = 'c'; s.textContent = ch; s.dataset.i = i;
-      el.appendChild(s);
+    S.hist.forEach((h, i) => {
+      const it = document.createElement('div');
+      it.className = 'hi';
+      const a = document.createElement('div');
+      a.className = 'hin' + (S.sel && S.sel.idx === i && S.sel.part === 'in' ? ' sel' : '');
+      tex(a, MathEditor.latexOf(h.inJ) + (h.approx ? '\\;\\htmlClass{apx}{\\approx}' : ''), false);
+      a.onclick = () => tapHist(i, 'in');
+      it.appendChild(a);
+      const b = document.createElement('div');
+      b.className = 'hout' + (S.sel && S.sel.idx === i && S.sel.part === 'out' ? ' sel' : '');
+      if (h.pending) b.textContent = '…';
+      else if (h.err) { b.textContent = 'Error: ' + h.err; b.classList.add('err'); }
+      else tex(b, h.tex || '', false);
+      b.onclick = () => tapHist(i, 'out');
+      it.appendChild(b);
+      H.appendChild(it);
     });
-    if (state.caret >= chars.length) { const c = document.createElement('span'); c.className = 'caret'; el.appendChild(c); }
-    const caret = el.querySelector('.caret');
-    if (caret) caret.scrollIntoView({ block: 'nearest' });
+    if (S.sel) {
+      const el = H.querySelector('.sel');
+      if (el) el.scrollIntoView({ block: 'nearest' });
+    } else H.scrollTop = H.scrollHeight;
   }
 
-  function itemEl(h, idx) {
-    const d = document.createElement('div');
-    d.className = 'item' + (h.pending ? ' pending' : '');
-    d.dataset.idx = idx;
-    const i = document.createElement('div'); i.className = 'in'; i.textContent = h.in;
-    if (h.approx) { const tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = '≈'; i.appendChild(tg); }
-    if (h.stored) { const tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = '저장됨'; i.appendChild(tg); }
-    d.appendChild(i);
-    if (h.pending) {
-      const o = document.createElement('div'); o.className = 'out'; o.textContent = '…'; d.appendChild(o);
-    } else if (h.err) {
-      const o = document.createElement('div'); o.className = 'err'; o.textContent = h.err; d.appendChild(o);
-    } else {
-      const o = document.createElement('div'); o.className = 'out';
-      tex(o, h.tex || '', true);
-      d.appendChild(o);
-      if (h.hint) { const hn = document.createElement('div'); hn.className = 'hint'; tex(hn, '\\approx ' + h.hint, false); d.appendChild(hn); }
-    }
-    const ops = document.createElement('div'); ops.className = 'ops';
-    const mk = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = (e) => { e.stopPropagation(); fn(); }; ops.appendChild(b); };
-    mk('입력 다시 쓰기', () => { setText(h.in); deselect(); });
-    if (!h.err && h.out) {
-      mk('결과 넣기', () => { insert(wrapIfNeeded(h.out)); deselect(); });
-      mk('≈ 근사값', () => { deselect(); submit(h.in, true); });
-      mk('복사', () => copy(h.out));
-    }
-    mk('삭제', () => { state.history.splice(idx, 1); saveHistory(); renderHistory(); });
-    d.appendChild(ops);
-    d.onclick = () => {
-      const was = d.classList.contains('sel');
-      deselect();
-      if (!was) d.classList.add('sel');
-    };
-    return d;
-  }
-
-  function wrapIfNeeded(s) {
-    if (/^[\w.]+$/.test(s)) return s;
-    if (/\b(or|and)\b|\n|:/.test(s)) return s;
-    return '(' + s + ')';
-  }
-
-  function deselect() { document.querySelectorAll('.item.sel').forEach((x) => x.classList.remove('sel')); }
-
-  function renderHistory() {
-    const H = $('#history');
-    H.querySelectorAll('.item').forEach((x) => x.remove());
-    $('#emptyMsg').style.display = state.history.length ? 'none' : '';
-    state.history.forEach((h, i) => H.appendChild(itemEl(h, i)));
-    H.scrollTop = H.scrollHeight;
-  }
-
-  function saveHistory() {
-    LS.set('history', state.history.filter((h) => !h.pending).slice(-200));
-  }
-
-  function copy(s) {
-    if (navigator.clipboard) navigator.clipboard.writeText(s).catch(() => {});
-  }
-
-  // ------------------------------------------------------------ 입력 편집
-  function setText(t, caret) {
-    state.text = t;
-    state.caret = caret == null ? Array.from(t).length : caret;
-    syncSys();
-    renderLine();
-  }
-
-  function needsStar(prev) { return /[0-9A-Za-z_)\]πͰ-Ͽ.]$/.test(prev); }
-
-  function insert(s) {
-    const chars = Array.from(state.text);
-    const before = chars.slice(0, state.caret).join('');
-    const after = chars.slice(state.caret).join('');
-    if (s.startsWith('*_') && !needsStar(before.trimEnd())) s = s.slice(1);
-    let pos = s.indexOf('¦');
-    if (pos < 0) pos = Array.from(s).length; else { pos = Array.from(s.slice(0, pos)).length; s = s.replace('¦', ''); }
-    state.text = before + s + after;
-    state.caret = Array.from(before).length + pos;
-    state.recall = -1;
-    syncSys();
-    renderLine();
-  }
-
-  function backspace() {
-    if (state.caret === 0) return;
-    const chars = Array.from(state.text);
-    // 함수 이름+괄호를 통째로 지우기
-    const before = chars.slice(0, state.caret).join('');
-    const m = before.match(/([A-Za-z_]\w*)\($/);
-    const n = m && m[1].length > 1 ? m[0].length : 1;
-    chars.splice(state.caret - n, n);
-    state.text = chars.join('');
-    state.caret -= n;
-    syncSys();
-    renderLine();
-  }
-
-  function move(d) {
-    const len = Array.from(state.text).length;
-    state.caret = Math.max(0, Math.min(len, state.caret + d));
-    syncSys();
-    renderLine();
-  }
-
-  $('#line').addEventListener('click', (e) => {
-    const c = e.target.closest('.c');
+  function renderEntry(edr, el) {
+    edr = edr || ed; el = el || $('#entry');
+    tex(el, edr.toLatex(!S.sel || el.id !== 'entry'), false);
+    const c = el.querySelector('.cur') || el.querySelector('.ph.on');
     if (c) {
-      const r = c.getBoundingClientRect();
-      state.caret = +c.dataset.i + (e.clientX > r.left + r.width / 2 ? 1 : 0);
-    } else {
-      state.caret = Array.from(state.text).length;
+      const er = el.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      const sc = scale();
+      if (cr.right > er.right - 4) el.scrollLeft += (cr.right - er.right) / sc + 12;
+      if (cr.left < er.left + 4) el.scrollLeft -= (er.left - cr.left) / sc + 12;
     }
-    renderLine();
-  });
-
-  // 시스템 키보드(ABC) 모드
-  const sys = $('#sysInput');
-  function syncSys() {
-    if (!state.abc) return;
-    if (sys.value !== state.text) sys.value = state.text;
-    try { const u = state.text.slice(0, caretToUnits(state.caret)); sys.setSelectionRange(u.length, u.length); } catch (e) {}
-  }
-  function caretToUnits(c) { return Array.from(state.text).slice(0, c).join('').length; }
-  sys.addEventListener('input', () => {
-    state.text = sys.value;
-    state.caret = Array.from(sys.value.slice(0, sys.selectionStart)).length;
-  });
-  sys.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); state.text = sys.value; doEnter(false); }
-  });
-  function setAbc(on) {
-    state.abc = on;
-    document.body.classList.toggle('abc', on);
-    if (on) { sys.value = state.text; sys.focus(); syncSys(); } else { sys.blur(); state.caret = Math.min(state.caret, Array.from(state.text).length); renderLine(); }
   }
 
-  // ------------------------------------------------------------ 실행
-  async function submit(line, approx) {
-    line = line.trim();
-    if (!line) return;
-    const h = { in: line, pending: true, approx: !!approx };
-    state.history.push(h);
-    renderHistory();
+  function tapHist(i, part) {
+    if (S.ov.length) return;
+    if (S.sel && S.sel.idx === i && S.sel.part === part) { pasteSel(); return; }
+    S.sel = { idx: i, part };
+    renderHist(); renderEntry();
+  }
+
+  function pasteSel() {
+    const h = S.hist[S.sel.idx];
+    if (S.sel.part === 'in') ed.insertJSON(h.inJ);
+    else if (!h.err && h.out) ed.insertLinear(h.out);
+    S.sel = null;
+    renderHist(); renderEntry();
+  }
+
+  function moveSel(dir) {
+    // 위로: 마지막 결과 → 그 입력 → 이전 결과 …
+    const list = [];
+    S.hist.forEach((h, i) => { list.push({ idx: i, part: 'in' }); list.push({ idx: i, part: 'out' }); });
+    if (!list.length) return false;
+    let pos = S.sel ? list.findIndex((x) => x.idx === S.sel.idx && x.part === S.sel.part) : list.length;
+    pos += dir;
+    if (pos >= list.length) { S.sel = null; }
+    else if (pos < 0) return true;
+    else S.sel = list[pos];
+    renderHist(); renderEntry();
+    return true;
+  }
+
+  async function evaluate(approx) {
+    if (ed.isEmpty()) return;
+    const text = ed.toText();
+    ed.closeParens();
+    const inJ = ed.toJSON();
+    const h = { inJ, pending: true, approx: !!approx };
+    S.hist.push(h);
+    renderHist();
     try {
-      const r = JSON.parse(await engine.call('run', [line, !!approx]));
+      const r = JSON.parse(await engine.call('run', [text, !!approx]));
       delete h.pending;
-      if (r.empty) { state.history.splice(state.history.indexOf(h), 1); }
-      else if (r.error) h.err = r.error;
-      else {
-        h.out = r.out; h.tex = r.tex; h.stored = r.stored; h.hint = r.hint;
-        if (r.stored) {
-          const name = definedName(line);
-          state.defs = state.defs.filter((d) => definedName(d) !== name);
-          state.defs.push(line);
-          LS.set('defs', state.defs);
-        }
+      if (r.empty) { S.hist.pop(); }
+      else if (r.error) {
+        S.hist.pop();
+        alertBox('Error', r.error);
+      } else {
+        h.out = r.out; h.tex = r.tex; h.hint = r.hint;
+        if (r.stored) rememberDef(text);
+        if (r.deleted) forgetDefs(r.deleted);
+        if (r.reset) { S.defs = []; LS.set('defs', []); }
+        ed.clear();
       }
     } catch (e) {
-      delete h.pending;
-      h.err = e.message;
+      S.hist.pop();
+      alertBox('Error', e.message);
     }
-    saveHistory();
-    renderHistory();
+    saveHist();
+    renderHist(); renderEntry();
   }
 
-  function definedName(line) {
-    let m = line.match(/^\s*([A-Za-z_Ͱ-Ͽ]\w*)\s*(\([^)]*\))?\s*:=/);
+  function defName(line) {
+    let m = line.match(/^\s*(?:Define\s+)?([^\W\d][\w]*)\s*(\([^)]*\))?\s*(:=|=)/u);
     if (m) return m[1];
-    m = line.match(/(?:->|→)\s*([A-Za-z_Ͱ-Ͽ]\w*)\s*$/);
+    m = line.match(/(?:->|→)\s*([^\W\d]\w*)\s*$/u);
     return m ? m[1] : line;
   }
+  function rememberDef(line) {
+    const n = defName(line);
+    S.defs = S.defs.filter((d) => defName(d) !== n);
+    S.defs.push(line);
+    LS.set('defs', S.defs);
+  }
+  function forgetDefs(names) {
+    S.defs = S.defs.filter((d) => !names.includes(defName(d)));
+    LS.set('defs', S.defs);
+  }
 
-  function doEnter(approx) {
-    if (!state.text.trim()) {
-      // 빈 입력에서 실행 → 직전 입력 다시 계산
-      const last = state.history[state.history.length - 1];
-      if (last && approx) submit(last.in, true);
+  // ================================================================ 오버레이 (메뉴/팔레트/대화상자)
+  const top = () => S.ov[S.ov.length - 1];
+  function openOv(o) { S.ov.push(o); renderOv(); }
+  function closeOv() { S.ov.pop(); renderOv(); }
+  function closeAll() { S.ov = []; renderOv(); }
+  function alertBox(title, msg) { openOv({ type: 'alert', title, msg }); }
+  function confirmBox(title, msg, yes) { openOv({ type: 'alert', title, msg, yes }); }
+
+  const LBL = '123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  function renderOv() {
+    const O = $('#ovl');
+    O.innerHTML = '';
+    S.ov.forEach((o, oi) => {
+      const box = document.createElement('div');
+      if (o.type === 'menu') {
+        o.levels.forEach((lv, li) => {
+          const m = document.createElement('div');
+          m.className = 'menu';
+          m.style.left = (6 + li * 34) + 'px';
+          m.style.top = (6 + li * 14) + 'px';
+          lv.items.forEach((it, ii) => {
+            const r = document.createElement('div');
+            r.className = 'mi' + (ii === lv.sel ? ' sel' : '');
+            r.innerHTML = `<span class="mk">${LBL[ii]}</span><span class="ml">${esc(it[0])}</span>${Array.isArray(it[1]) ? '<span class="ma">▸</span>' : ''}`;
+            r.onclick = () => { if (li !== o.levels.length - 1) o.levels.length = li + 1; lv.sel = ii; menuPick(o); };
+            m.appendChild(r);
+          });
+          O.appendChild(m);
+          const s = m.querySelector('.sel');
+          if (s) s.scrollIntoView({ block: 'nearest' });
+        });
+        return;
+      }
+      if (o.type === 'pal') {
+        box.className = 'pal';
+        box.innerHTML = `<div class="ttl">${esc(o.title)}</div>`;
+        const g = document.createElement('div');
+        g.className = 'pgrid';
+        g.style.gridTemplateColumns = `repeat(${o.cols}, 1fr)`;
+        o.items.forEach((it, ii) => {
+          const c = document.createElement('div');
+          c.className = 'pc' + (ii === o.sel ? ' sel' : '');
+          if (it.tex) tex(c, it.tex, false); else c.textContent = it.label;
+          c.onclick = () => { o.sel = ii; palPick(o); };
+          g.appendChild(c);
+        });
+        box.appendChild(g);
+        if (o.items[o.sel] && o.items[o.sel].hint) box.appendChild(Object.assign(document.createElement('div'), { className: 'phint', textContent: o.items[o.sel].hint }));
+      } else if (o.type === 'list') {
+        box.className = 'lst';
+        let h = `<div class="ttl">${esc(o.title)}</div>`;
+        if (o.tabs) h += '<div class="ltabs">' + o.tabs.map((t, ti) => `<span class="lt${ti === o.tab ? ' on' : ''}" data-t="${ti}">${esc(t.name)}</span>`).join('') + '</div>';
+        box.innerHTML = h;
+        const L = document.createElement('div');
+        L.className = 'lbody';
+        const items = listItems(o);
+        items.forEach((it, ii) => {
+          const r = document.createElement('div');
+          r.className = 'li' + (ii === o.sel ? ' sel' : '') + (it.head ? ' head' : '');
+          if (it.tex) { const a = document.createElement('span'); a.className = 'lname'; a.textContent = it.label; r.appendChild(a); const b = document.createElement('span'); b.className = 'ltex'; tex(b, it.tex, false); r.appendChild(b); }
+          else r.textContent = it.label;
+          r.onclick = () => { o.sel = ii; listPick(o); };
+          L.appendChild(r);
+        });
+        box.appendChild(L);
+        const cur = items[o.sel];
+        if (cur && cur.hint) box.appendChild(Object.assign(document.createElement('div'), { className: 'phint', textContent: cur.hint }));
+        box.querySelectorAll('.lt').forEach((t) => { t.onclick = () => { o.tab = +t.dataset.t; o.sel = 0; renderOv(); }; });
+        setTimeout(() => { const s = L.querySelector('.sel'); if (s) s.scrollIntoView({ block: 'nearest' }); }, 0);
+      } else if (o.type === 'alert') {
+        box.className = 'dlg';
+        box.innerHTML = `<div class="dtt">${esc(o.title)}</div><div class="dmsg">${esc(o.msg).replace(/\n/g, '<br>')}</div>
+          <div class="dbtn">${o.yes ? '<span class="b" data-a="no">Cancel</span>' : ''}<span class="b sel" data-a="ok">OK</span></div>`;
+        box.querySelectorAll('.b').forEach((b) => { b.onclick = () => { closeOv(); if (b.dataset.a === 'ok' && o.yes) o.yes(); refresh(); }; });
+      } else if (o.type === 'dlg') {
+        box.className = 'dlg';
+        let h = `<div class="dtt">${esc(o.title)}</div><div class="dform">`;
+        o.fields.forEach((f, fi) => {
+          let v = f.kind === 'choice' ? f.opts[f.value][1] : f.value;
+          h += `<div class="drow"><span class="dl">${esc(f.label)}</span><span class="dv${fi === o.focus ? ' foc' : ''}" data-f="${fi}">${f.kind !== 'text' ? '◂ ' : ''}${esc(v)}${f.kind !== 'text' ? ' ▸' : (fi === o.focus ? '<i class="tc"></i>' : '')}</span></div>`;
+        });
+        h += `</div><div class="dbtn"><span class="b${o.focus === o.fields.length ? ' sel' : ''}" data-a="ok">OK</span><span class="b${o.focus === o.fields.length + 1 ? ' sel' : ''}" data-a="no">Cancel</span></div>`;
+        box.innerHTML = h;
+        box.querySelectorAll('.dv').forEach((d) => { d.onclick = () => { const fi = +d.dataset.f; if (o.focus === fi) dlgAdjust(o, 1); o.focus = fi; renderOv(); }; });
+        box.querySelectorAll('.b').forEach((b) => { b.onclick = () => { if (b.dataset.a === 'ok') dlgOK(o); else closeOv(); }; });
+      } else if (o.type === 'help') {
+        box.className = 'lst help';
+        box.innerHTML = `<div class="ttl">${esc(o.title)}</div><div class="lbody">${o.html}</div>`;
+      }
+      if (oi === S.ov.length - 1 || o.type !== 'menu') O.appendChild(box);
+    });
+    O.classList.toggle('on', S.ov.length > 0);
+  }
+
+  // ---------- 메뉴
+  function openMenu(title, items) { openOv({ type: 'menu', title, levels: [{ items, sel: 0 }] }); }
+  function menuKey(o, k) {
+    const lv = o.levels[o.levels.length - 1];
+    if (k === 'up') lv.sel = (lv.sel - 1 + lv.items.length) % lv.items.length;
+    else if (k === 'down') lv.sel = (lv.sel + 1) % lv.items.length;
+    else if (k === 'right' || k === 'enter' || k === 'click') { if (k !== 'right' || Array.isArray(lv.items[lv.sel][1])) return menuPick(o); }
+    else if (k === 'left' || k === 'esc') { if (o.levels.length > 1) o.levels.pop(); else return closeOv(); }
+    else {
+      const ch = keyChar(k, false, true);
+      const idx = ch ? LBL.indexOf(ch.toUpperCase()) : -1;
+      if (idx >= 0 && idx < lv.items.length) { lv.sel = idx; return menuPick(o); }
       return;
     }
-    const line = state.text;
-    setText('');
-    submit(line, approx);
+    renderOv();
+  }
+  function menuPick(o) {
+    const lv = o.levels[o.levels.length - 1];
+    const it = lv.items[lv.sel];
+    if (Array.isArray(it[1])) { o.levels.push({ items: it[1], sel: 0 }); renderOv(); return; }
+    closeAll();
+    it[1]();
+    refresh();
   }
 
-  // ------------------------------------------------------------ 키보드 정의
-  // [라벨, 삽입문자열(¦=커서), 클래스]
-  const K = (label, ins, cls) => ({ label, ins: ins == null ? label : ins, cls: cls || '' });
-  const TABS = {
-    '123': { name: '123', keys: [
-      K('x'), K('y'), K('='), K('('), K(')'), K('÷', '/', 'op'),
-      K('7'), K('8'), K('9'), K('x<sup>□</sup>', '^', 'op'), K('√', 'sqrt(¦)', 'op'), K('×', '*', 'op'),
-      K('4'), K('5'), K('6'), K('x²', '^2', 'op'), K('π', 'π', 'op'), K('−', '-', 'op'),
-      K('1'), K('2'), K('3'), K(',', ',', 'op'), K('ans', 'ans', 'fn'), K('+', '+', 'op'),
-      K('0'), K('.'), K('×10<sup>n</sup>', '*10^', 'sm op'), K('|', ' | ', 'op'), K(':=', ':=', 'op'), K('a/b', '(¦)/()', 'op'),
-    ]},
-    'cas': { name: '대수', keys: [
-      K('solve', 'solve(¦, x)', 'fn'), K('factor', 'factor(¦)', 'fn'), K('expand', 'expand(¦)', 'fn'),
-      K('simplify', 'simplify(¦)', 'fn sm'), K('nsolve', 'nsolve(¦, x, 1)', 'fn'), K('csolve', 'csolve(¦, x)', 'fn'),
-      K('{x,y} 연립', 'solve([¦, ], [x, y])', 'fn sm'), K('zeros', 'zeros(¦, x)', 'fn'), K('partfrac', 'partfrac(¦)', 'fn sm'),
-      K('cancel', 'cancel(¦)', 'fn'), K('collect', 'collect(¦, x)', 'fn sm'), K('approx', 'approx(¦)', 'fn'),
-      K('f(x):=', 'f(x):=', 'fn'), K('→ 저장', '->', 'fn sm'), K('| 대입', ' | x=', 'fn sm'), K('and', ' and ', 'fn'),
-      K('numer', 'numer(¦)', 'fn'), K('denom', 'denom(¦)', 'fn'),
-      K('<', '<', 'op'), K('>', '>', 'op'), K('≤', '<=', 'op'), K('≥', '>=', 'op'), K('[', '[', 'op'), K(']', ']', 'op'),
-      K('a'), K('b'), K('c'), K('L'), K('P'), K('w'),
-    ]},
-    'fn': { name: '함수', keys: [
-      K('sin', 'sin(¦)', 'fn'), K('cos', 'cos(¦)', 'fn'), K('tan', 'tan(¦)', 'fn'),
-      K('sin⁻¹', 'asin(¦)', 'fn'), K('cos⁻¹', 'acos(¦)', 'fn'), K('tan⁻¹', 'atan(¦)', 'fn'),
-      K('ln', 'ln(¦)', 'fn'), K('log₁₀', 'log10(¦)', 'fn'), K('log<sub>b</sub>', 'log(¦, b)', 'fn'),
-      K('e<sup>x</sup>', 'exp(¦)', 'fn'), K('<sup>n</sup>√', 'root(¦, 3)', 'fn'), K('|x|', 'abs(¦)', 'fn'),
-      K('sinh', 'sinh(¦)', 'fn'), K('cosh', 'cosh(¦)', 'fn'), K('tanh', 'tanh(¦)', 'fn'),
-      K('°', '°', 'op'), K('e', 'e', 'op'), K('i', 'i', 'op'),
-      K('n!', 'factorial(¦)', 'fn'), K('nCr', 'nCr(¦, )', 'fn'), K('nPr', 'nPr(¦, )', 'fn'),
-      K('round', 'round(¦, 2)', 'fn sm'), K('floor', 'floor(¦)', 'fn sm'), K('mod', 'mod(¦, )', 'fn'),
-      K('min', 'min(¦, )', 'fn'), K('max', 'max(¦, )', 'fn'), K('∞', 'oo', 'op'), K('atan2', 'atan2(¦, )', 'fn sm'),
-      K('re', 're(¦)', 'fn'), K('im', 'im(¦)', 'fn'),
-    ]},
-    'calc': { name: '미적분', keys: [
-      K('d/dx', 'diff(¦, x)', 'fn'), K('d²/dx²', 'diff(¦, x, 2)', 'fn sm'), K('∂/∂', 'diff(¦, )', 'fn'),
-      K('∫dx', 'int(¦, x)', 'fn'), K('∫<sub>a</sub><sup>b</sup>', 'int(¦, x, 0, L)', 'fn'), K('lim', 'limit(¦, x, 0)', 'fn'),
-      K('Σ', 'sum(¦, k, 1, n)', 'fn'), K('Π', 'product(¦, k, 1, n)', 'fn'), K('taylor', 'taylor(¦, x, 0, 5)', 'fn sm'),
-      K('ode', "ode(¦, y, x)", 'fn'), K("y′", "y'", 'op'), K("y″", "y''", 'op'),
-      K("y‴", "y'''", 'op'), K("y⁗", "y''''", 'op'), K('y(0)=', ', y(0)=', 'fn sm'),
-      K("y′(0)=", ", y'(0)=", 'fn sm'), K("y″(L)=", ", y''(L)=", 'fn sm'), K('∞', 'oo', 'op'),
-      K('ode t', "ode(¦, u, t)", 'fn sm'), K("u′", "u'", 'op'), K("u″", "u''", 'op'),
-      K('x'), K('t'), K('L'), K('E'), K('I'), K('w'), K('(', '(', 'op'), K(')', ')', 'op'), K('=', '=', 'op'),
-    ]},
-    'mat': { name: '행렬', keys: [
-      K('편집기', '', 'acc wide'), K('[[ ]]', '[[¦]]', 'op'), K('2×2', '[[¦,],[,]]', 'op sm'), K('3×3', '[[¦,,],[,,],[,,]]', 'op sm'), K('[', '[', 'op'),
-      K('det', 'det(¦)', 'fn'), K('inv', 'inv(¦)', 'fn'), K('A⁻¹', '^-1', 'op'),
-      K('trn', 'trn(¦)', 'fn'), K('eigvals', 'eigvals(¦)', 'fn sm'), K('eigvects', 'eigvects(¦)', 'fn sm'),
-      K('rref', 'rref(¦)', 'fn'), K('rank', 'rank(¦)', 'fn'), K('linsolve', 'linsolve(¦, )', 'fn sm'),
-      K('identity', 'identity(¦)', 'fn sm'), K('charpoly', 'charpoly(¦)', 'fn sm'), K('trace', 'trace(¦)', 'fn sm'),
-      K('dot', 'dot(¦, )', 'fn'), K('cross', 'cross(¦, )', 'fn'), K('norm', 'norm(¦)', 'fn'),
-      K(']', ']', 'op'), K(',', ',', 'op'), K('A'), K('K'), K('k'), K('M'),
-      K('E'), K('I'), K('L'), K('c'), K('s'),
-    ]},
-    'unit': { name: '단위', keys: [
-      K('kN', '*_kN', 'fn'), K('N', '*_N', 'fn'), K('MN', '*_MN', 'fn'), K('tf', '*_tf', 'fn'), K('kgf', '*_kgf', 'fn'), K('kN·m', '*_kN*_m', 'fn sm'),
-      K('m', '*_m', 'fn'), K('cm', '*_cm', 'fn'), K('mm', '*_mm', 'fn'), K('mm²', '*_mm^2', 'fn'), K('mm⁴', '*_mm^4', 'fn'), K('m⁴', '*_m^4', 'fn'),
-      K('Pa', '*_Pa', 'fn'), K('kPa', '*_kPa', 'fn'), K('MPa', '*_MPa', 'fn'), K('GPa', '*_GPa', 'fn'), K('kN/m', '*_kN/_m', 'fn sm'), K('kN/m²', '*_kN/_m^2', 'fn sm'),
-      K('kg', '*_kg', 'fn'), K('t', '*_t', 'fn'), K('s', '*_s', 'fn'), K('Hz', '*_Hz', 'fn'), K('N/mm²', '*_N/_mm^2', 'fn sm'), K('kN·m²', '*_kN*_m^2', 'fn sm'),
-      K('변환 ▸', 'convert(¦, _)', 'acc wide'), K('_kN', '_kN', 'op sm'), K('_m', '_m', 'op sm'), K('_mm', '_mm', 'op sm'), K('_MPa', '_MPa', 'op sm'),
-    ]},
-    'greek': { name: 'αβ', keys: 'α β γ δ ε ζ θ λ μ ν ξ ρ σ τ φ χ ψ ω Δ Σ Φ Ω η κ'.split(' ').map((g) => K(g, g, 'op'))
-      .concat([K('₁', '1', 'op'), K('₂', '2', 'op'), K('′', "'", 'op'), K('_', '_', 'op'), K('ABC', '', 'acc wide')]) },
-  };
-  const TAB_ORDER = ['123', 'cas', 'fn', 'calc', 'mat', 'unit', 'greek'];
+  // ---------- 팔레트
+  function openPal(title, items, cols) { openOv({ type: 'pal', title, items, cols: cols || 6, sel: 0 }); }
+  function palKey(o, k) {
+    const n = o.items.length, c = o.cols;
+    if (k === 'left') o.sel = (o.sel - 1 + n) % n;
+    else if (k === 'right') o.sel = (o.sel + 1) % n;
+    else if (k === 'up') o.sel = (o.sel - c + n * c) % n;
+    else if (k === 'down') o.sel = (o.sel + c) % n;
+    else if (k === 'enter' || k === 'click') return palPick(o);
+    else if (k === 'esc') return closeOv();
+    renderOv();
+  }
+  function palPick(o) {
+    const it = o.items[o.sel];
+    closeOv();
+    it.act();
+    refresh();
+  }
 
-  function renderTabs() {
-    const T = $('#tabs');
-    T.innerHTML = '';
-    TAB_ORDER.forEach((k) => {
-      const b = document.createElement('button');
-      b.className = 'tab' + (state.tab === k ? ' on' : '');
-      b.textContent = TABS[k].name;
-      b.onclick = () => { state.tab = k; LS.set('tab', k); if (state.abc) setAbc(false); renderTabs(); renderKeys(); };
-      T.appendChild(b);
+  // ---------- 목록 (카탈로그, 변수)
+  function listItems(o) { return o.tabs ? o.tabs[o.tab].items : o.items; }
+  function listKey(o, k, shift) {
+    const items = listItems(o);
+    const n = items.length;
+    if (k === 'up') o.sel = Math.max(0, o.sel - 1);
+    else if (k === 'down') o.sel = Math.min(n - 1, o.sel + 1);
+    else if (k === 'left' && o.tabs) { o.tab = (o.tab - 1 + o.tabs.length) % o.tabs.length; o.sel = 0; }
+    else if ((k === 'right' || k === 'tab') && o.tabs) { o.tab = (o.tab + 1) % o.tabs.length; o.sel = 0; }
+    else if (k === 'enter' || k === 'click') return listPick(o);
+    else if (k === 'esc') return closeOv();
+    else {
+      const ch = keyChar(k, shift, true);
+      if (ch && /\d/.test(ch) && o.tabs) {
+        const ti = o.tabs.findIndex((t) => t.key === ch);
+        if (ti >= 0) { o.tab = ti; o.sel = 0; }
+      } else if (ch && /[a-z]/i.test(ch)) {
+        const i = items.findIndex((it) => !it.head && it.label.toLowerCase().startsWith(ch.toLowerCase()));
+        if (i >= 0) o.sel = i;
+      }
+    }
+    renderOv();
+  }
+  function listPick(o) {
+    const it = listItems(o)[o.sel];
+    if (!it || it.head) return;
+    closeAll();
+    it.act();
+    refresh();
+  }
+
+  // ---------- 대화상자
+  function openDlg(title, fields, onOK) { openOv({ type: 'dlg', title, fields, focus: 0, onOK }); }
+  function dlgAdjust(o, d) {
+    const f = o.fields[o.focus];
+    if (!f) return;
+    if (f.kind === 'num') f.value = Math.max(f.min, Math.min(f.max, f.value + d));
+    else if (f.kind === 'choice') f.value = (f.value + d + f.opts.length) % f.opts.length;
+  }
+  function dlgOK(o) {
+    closeOv();
+    o.onOK(o.fields.map((f) => (f.kind === 'choice' ? f.opts[f.value][0] : f.value)));
+    refresh();
+  }
+  function dlgKey(o, k, ctrl, shift) {
+    const n = o.fields.length + 2;
+    const f = o.fields[o.focus];
+    if (k === 'tab' || k === 'down') o.focus = (o.focus + 1) % n;
+    else if (k === 'up') o.focus = (o.focus - 1 + n) % n;
+    else if (k === 'left' && f && f.kind !== 'text') dlgAdjust(o, -1);
+    else if (k === 'right' && f && f.kind !== 'text') dlgAdjust(o, 1);
+    else if (k === 'esc') return closeOv();
+    else if (k === 'enter' || k === 'click') { if (o.focus === o.fields.length + 1) return closeOv(); return dlgOK(o); }
+    else if (k === 'del' && f && f.kind === 'text') f.value = Array.from(f.value).slice(0, -1).join('');
+    else {
+      const ch = keyChar(k, shift, false, ctrl);
+      if (ch && f) {
+        if (f.kind === 'text') f.value += ch;
+        else if (f.kind === 'num' && /\d/.test(ch)) f.value = Math.max(f.min, Math.min(f.max, +ch));
+      }
+    }
+    renderOv();
+  }
+
+  function alertKey(o, k) {
+    if (k === 'enter' || k === 'click') { closeOv(); if (o.yes) o.yes(); }
+    else if (k === 'esc') closeOv();
+  }
+
+  function helpKey(o, k) {
+    const b = $('#ovl .lbody');
+    if (k === 'down') b.scrollTop += 24; else if (k === 'up') b.scrollTop -= 24;
+    else if (k === 'esc' || k === 'enter' || k === 'click') closeOv();
+  }
+
+  // ================================================================ 키 입력 → 문자
+  function keyChar(k, shift, plain, ctrl) {
+    if (/^[0-9]$/.test(k)) return k;
+    if (/^[a-z]$/.test(k)) return shift ? k.toUpperCase() : k;
+    const m = { dot: '.', comma: ',', add: '+', sub: '−', mul: '×', div: '÷', eq: '=', lp: '(', rp: ')', space: ' ', neg: '-' };
+    if (ctrl && k === 'space') return '_';
+    if (m[k]) return plain && k === 'sub' ? '-' : m[k];
+    return null;
+  }
+
+  // 편집기에 대한 키 동작 (계산 입력줄/그래프 입력줄 공용)
+  function editKey(E, k, ctrl, shift) {
+    const T = (s) => () => E.insertText(s);
+    const N = (t, o) => () => E.insertNode(t, o);
+    const map = ctrl ? {
+      div: N('frac'), pow: N('root'), sq: N('sqrt'), exp: T('ln('), tenx: T('log('),
+      lp: () => { E.insertText('[]'); E.left(); }, rp: () => { E.insertText('{}'); E.left(); },
+      neg: T('ans'), pi: T('▸'), ee: T('ⅈ'), space: T('_'), comma: T(':'),
+      var: T('→'), del: () => E.clear(), esc: () => E.undo(),
+      eq: () => palRel(E), tmpl: () => palSym(E),
+      enter: null,
+    } : {
+      pow: N('pow'), sq: N('pow', { fill: ['2'], after: true }),
+      exp: () => { E.insertText('ℯ'); E.insertNode('pow'); }, tenx: () => { E.insertText('10'); E.insertNode('pow'); },
+      pi: T('π'), ee: T('ᴇ'), del: () => E.backspace(), tab: () => E.tab(),
+      left: () => E.left(), right: () => E.right(),
+      trig: () => palTrig(E), tmpl: () => palTmpl(E), qe: () => palPunct(E), flag: () => palUnits(E),
+      cat: () => openCatalog(E),
+    };
+    if (map[k]) { map[k](); return true; }
+    if (k === 'var' && !ctrl) { openVars(E); return true; }
+    const ch = keyChar(k, shift, false, ctrl);
+    if (ch) { E.insertText(ch); return true; }
+    return false;
+  }
+
+  // ================================================================ 팔레트 정의
+  function palRel(E) {
+    const I = (s) => ({ label: s, act: () => E.insertText(s) });
+    openPal('≠≥>', [I('='), I('≠'), I('<'), I('≤'), I('>'), I('≥'), { label: '|', hint: 'with (대입)', act: () => E.insertText('|') },
+      { label: 'and', act: () => E.insertText(' and ') }, { label: ':=', act: () => E.insertText(':=') }, I('→'), I('▸'), I('°')], 6);
+  }
+  function palTrig(E) {
+    const fs = ['sin', 'cos', 'tan', 'csc', 'sec', 'cot', 'sin⁻¹', 'cos⁻¹', 'tan⁻¹', 'csc⁻¹', 'sec⁻¹', 'cot⁻¹', 'sinh', 'cosh', 'tanh', 'sinh⁻¹', 'cosh⁻¹', 'tanh⁻¹'];
+    openPal('trig', fs.map((f) => ({ label: f, act: () => E.insertText(f + '(') })), 6);
+  }
+  function palTmpl(E) {
+    const N = (t, o) => () => E.insertNode(t, o);
+    openPal('템플릿', [
+      { tex: '\\frac{\\square}{\\square}', act: N('frac') },
+      { tex: '\\square^{\\square}', act: N('pow') },
+      { tex: '\\sqrt{\\square}', act: N('sqrt') },
+      { tex: '\\sqrt[\\square]{\\square}', act: N('root') },
+      { tex: 'e^{\\square}', act: () => { E.insertText('ℯ'); E.insertNode('pow'); } },
+      { tex: '\\log_{\\square}\\square', act: N('logb') },
+      { tex: '\\begin{cases}\\square\\\\\\square\\end{cases}', act: N('sys', { r: 2 }), hint: '연립방정식 2개' },
+      { tex: '\\begin{cases}\\square\\\\[-2pt]\\vdots\\end{cases}', act: () => dlgSys(E, null), hint: '연립방정식 n개' },
+      { tex: '\\left|\\square\\right|', act: N('abs') },
+      { tex: '\\begin{bmatrix}\\square&\\square\\\\\\square&\\square\\end{bmatrix}', act: N('mat', { r: 2, c: 2 }) },
+      { tex: '\\begin{bmatrix}\\square&\\square\\end{bmatrix}', act: N('mat', { r: 1, c: 2 }) },
+      { tex: '\\begin{bmatrix}\\square\\\\\\square\\end{bmatrix}', act: N('mat', { r: 2, c: 1 }) },
+      { tex: '\\begin{bmatrix}\\square&\\cdot\\\\\\cdot&\\square\\end{bmatrix}', act: () => dlgMat(E), hint: '행렬 m×n' },
+      { tex: '\\sum_{\\square}^{\\square}\\square', act: N('sum') },
+      { tex: '\\prod_{\\square}^{\\square}\\square', act: N('prod') },
+      { tex: '\\tfrac{d}{d\\square}(\\square)', act: N('dd') },
+      { tex: '\\tfrac{d^{\\square}}{d\\square^{\\square}}', act: N('ddn') },
+      { tex: '\\int_{\\square}^{\\square}\\square', act: N('intd') },
+      { tex: '\\int\\square', act: N('inti') },
+      { tex: '\\lim_{\\square\\to\\square}', act: N('lim') },
+    ], 5);
+  }
+  function palSym(E) {
+    const syms = '∞ ° ′ ᵀ ▸ → π ℯ ⅈ _ ! ≠ α β γ δ ε ζ η θ κ λ μ ν ξ ρ σ τ φ χ ψ ω Γ Δ Θ Λ Σ Φ Ψ Ω'.split(' ');
+    openPal('∞β°', syms.map((s) => ({ label: s, act: () => E.insertText(s === '′' ? "'" : s) })), 8);
+  }
+  function palPunct(E) {
+    const syms = ['?', '!', "'", '"', ':', ';', '#', '%', '&', '@', '$', '~', '\\', '_'];
+    openPal('?!▸', syms.map((s) => ({ label: s, act: () => E.insertText(s) })), 7);
+  }
+  const UNITS = [
+    ['힘', ['kN', 'N', 'MN', 'tf', 'kgf']], ['길이', ['m', 'cm', 'mm', 'km']],
+    ['응력', ['MPa', 'kPa', 'Pa', 'GPa']], ['질량', ['kg', 't', 'g']],
+    ['시간', ['s', 'min', 'h', 'Hz']], ['기타', ['J', 'W', 'rad', 'deg', 'K']],
+  ];
+  function palUnits(E) {
+    const items = [];
+    UNITS.forEach(([, us]) => us.forEach((u) => items.push({ label: u, hint: '_' + u, act: () => E.insertText('_' + u) })));
+    items.push({ label: '▸', hint: '단위 변환: 식▸_mm', act: () => E.insertText('▸') });
+    openPal('단위', items, 6);
+  }
+
+  function dlgMat(E) {
+    openDlg('Create a Matrix', [
+      { label: 'Number of rows', kind: 'num', value: 2, min: 1, max: 9 },
+      { label: 'Number of columns', kind: 'num', value: 2, min: 1, max: 9 },
+    ], ([r, c]) => E.insertNode('mat', { r, c }));
+  }
+  function dlgSys(E, fn) {
+    openDlg(fn ? (fn === 'linSolve' ? 'Solve System of Linear Equations' : 'Solve System of Equations') : 'System of Equations', [
+      { label: 'Number of equations', kind: 'num', value: 2, min: 1, max: 9 },
+      ...(fn ? [{ label: 'Variables', kind: 'text', value: 'x,y' }] : []),
+    ], ([n, vars]) => {
+      if (fn) E.insertText(fn + '(');
+      E.insertNode('sys', { r: n });
+      if (fn) {
+        const nd = E.cur.row.parent.node;
+        // 변수 목록을 틀 뒤에 붙임
+        const pr = nd.parentRow, pi = pr.items.indexOf(nd);
+        const tail = Array.from(',{' + vars + '})');
+        pr.items.splice(pi + 1, 0, ...tail);
+      }
     });
-    const abc = document.createElement('button');
-    abc.className = 'tab' + (state.abc ? ' on' : '');
-    abc.textContent = 'ABC 키보드';
-    abc.onclick = () => { setAbc(!state.abc); renderTabs(); };
-    T.appendChild(abc);
   }
 
-  function renderKeys() {
-    const G = $('#keys');
-    G.innerHTML = '';
-    TABS[state.tab].keys.forEach((k) => {
-      const b = document.createElement('button');
-      b.className = 'key ' + k.cls;
-      b.innerHTML = k.label;
-      b.onclick = () => onKey(k);
-      G.appendChild(b);
+  // ================================================================ 메뉴 정의 (Calculator)
+  function I(s) { return () => ed.insertText(s); }
+  function Nd(t, o) { return () => ed.insertNode(t, o); }
+  function calcMenu() {
+    return [
+      ['Actions', [
+        ['Define', I('Define ')],
+        ['Recall Definition', () => openVars(ed)],
+        ['Delete Variable', I('DelVar ')],
+        ['Clear a-z...', () => confirmBox('Clear a-z', '저장된 변수와 함수를 모두 지울까요?', clearVars)],
+        ['Clear History', () => confirmBox('Clear History', '계산 기록을 모두 지울까요?', () => { S.hist = []; saveHist(); renderHist(); })],
+        ['Library', () => openCatalog(ed, 3)],
+      ]],
+      ['Number', [
+        ['Convert to Decimal', I('▸Decimal')],
+        ['Approximate to Fraction', I('exact(')],
+        ['Factor', I('factor(')],
+        ['Least Common Multiple', I('lcm(')],
+        ['Greatest Common Divisor', I('gcd(')],
+        ['Remainder', I('remain(')],
+        ['Fraction Tools', [['Proper Fraction', I('propFrac(')], ['Get Numerator', I('getNum(')], ['Get Denominator', I('getDenom(')]]],
+        ['Number Tools', [['Round', I('round(')], ['Integer Part', I('iPart(')], ['Fractional Part', I('fPart(')], ['Sign', I('sign(')], ['Floor', I('floor(')], ['Ceiling', I('ceiling(')]]],
+        ['Complex Number Tools', [['Real Part', I('real(')], ['Imaginary Part', I('imag(')], ['Conjugate', I('conj(')], ['Magnitude', I('abs(')], ['Argument', I('angle(')]]],
+      ]],
+      ['Algebra', [
+        ['Solve', I('solve(')],
+        ['Factor', I('factor(')],
+        ['Expand', I('expand(')],
+        ['Zeros', I('zeros(')],
+        ['Complete the Square', I('completeSquare(')],
+        ['Numerical Solve', I('nSolve(')],
+        ['Solve System of Equations', [
+          ['Solve System of Equations...', () => dlgSys(ed, 'solve')],
+          ['Solve System of Linear Equations...', () => dlgSys(ed, 'linSolve')],
+        ]],
+        ['Polynomial Tools', [['Find Roots of Polynomial', I('zeros(')], ['Remainder of Polynomial', I('polyRemainder(')], ['Quotient of Polynomial', I('polyQuotient(')], ['GCD of Polynomials', I('polyGcd(')], ['Coefficients of Polynomial', I('polyCoeffs(')], ['Degree of Polynomial', I('polyDegree(')]]],
+        ['Fraction Tools', [['Proper Fraction', I('propFrac(')], ['Get Numerator', I('getNum(')], ['Get Denominator', I('getDenom(')], ['Common Denominator', I('comDenom(')]]],
+        ['Convert Expression', [['Simplify', I('simplify(')], ['Partial Fraction', I('partfrac(')], ['Collect Terms', I('collect(')]]],
+        ['Trigonometry', [['Expand', I('tExpand(')], ['Collect', I('tCollect(')]]],
+        ['Complex', [['Solve', I('cSolve(')], ['Factor', I('cFactor(')], ['Zeros', I('cZeros(')]]],
+      ]],
+      ['Calculus', [
+        ['Derivative', Nd('dd', { fill: ['x'], slot: 1 })],
+        ['Derivative at a Point...', () => { ed.insertNode('dd', { fill: ['x'], slot: 1 }); const nd = ed.cur.row.parent.node; const pr = nd.parentRow; pr.items.splice(pr.items.indexOf(nd) + 1, 0, ...Array.from('|x=')); }],
+        ['Integral', Nd('intd')],
+        ['Limit', Nd('lim', { fill: ['x'], slot: 1 })],
+        ['Sum', Nd('sum', { fill: ['k'], slot: 1 })],
+        ['Product', Nd('prod', { fill: ['k'], slot: 1 })],
+        ['Function Minimum', I('fMin(')],
+        ['Function Maximum', I('fMax(')],
+        ['Tangent Line', I('tangentLine(')],
+        ['Normal Line', I('normalLine(')],
+        ['Arc Length', I('arcLen(')],
+        ['Series', [['Taylor Polynomial', I('taylor(')]]],
+        ['Differential Equation Solver', I('deSolve(')],
+        ['Implicit Differentiation', I('impDif(')],
+        ['Numerical Calculations', [['Numerical Integral', I('nInt(')], ['Numerical Function Minimum', I('fMin(')], ['Numerical Function Maximum', I('fMax(')]]],
+      ]],
+      ['Probability', [
+        ['Factorial (!)', I('!')], ['Permutations', I('nPr(')], ['Combinations', I('nCr(')],
+        ['Distributions', [['Normal Pdf', I('normPdf(')], ['Normal Cdf', I('normCdf(')], ['Inverse Normal', I('invNorm(')], ['Binomial Pdf', I('binomPdf(')], ['Binomial Cdf', I('binomCdf(')]]],
+      ]],
+      ['Statistics', [
+        ['Mean', I('mean(')], ['Median', I('median(')], ['Sample Std Dev', I('stDevSamp(')], ['Population Std Dev', I('stDevPop(')],
+        ['Sample Variance', I('varSamp(')], ['Sum of Elements', I('sum(')],
+      ]],
+      ['Matrix & Vector', [
+        ['Create', [['Matrix...', () => dlgMat(ed)], ['Zero Matrix', I('newMat(')], ['Identity', I('identity(')]]],
+        ['Transpose', I('ᵀ')],
+        ['Determinant', I('det(')],
+        ['Row-Echelon Form', I('ref(')],
+        ['Reduced Row-Echelon Form', I('rref(')],
+        ['Simultaneous', I('simult(')],
+        ['Norms', [['Norm', I('norm(')]]],
+        ['Dimensions', [['Dimension', I('dim(')]]],
+        ['Advanced', [['Eigenvalues', I('eigVl(')], ['Eigenvectors', I('eigVc(')], ['Characteristic Polynomial', I('charPoly(')], ['Trace', I('trace(')], ['Rank', I('rank(')]]],
+        ['Vector', [['Unit Vector', I('unitV(')], ['Cross Product', I('crossP(')], ['Dot Product', I('dotP(')]]],
+      ]],
+      ['Units', UNITS.map(([g, us]) => [g, us.map((u) => ['_' + u, I('_' + u)])]).concat([['Convert ▸', I('▸')]])],
+      ['Functions & Programs', [['Define', I('Define ')], ['Recall Definition', () => openVars(ed)], ['Delete Variable', I('DelVar ')]]],
+    ];
+  }
+
+  async function clearVars() {
+    S.defs = []; LS.set('defs', []);
+    try { await engine.call('reset', []); } catch (e) {}
+    S.hist.push({ inJ: Array.from('Clear a-z'), out: 'Done', tex: '\\text{Done}' });
+    saveHist(); renderHist();
+  }
+
+  // ---------- doc / home 메뉴
+  function docMenu() {
+    openMenu('doc', [
+      ['Settings...', openSettings],
+      ['Clear History', () => confirmBox('Clear History', '계산 기록을 모두 지울까요?', () => { S.hist = []; saveHist(); renderHist(); })],
+      ['Clear a-z...', () => confirmBox('Clear a-z', '저장된 변수와 함수를 모두 지울까요?', clearVars)],
+      ['Restart Engine', () => engine.restart()],
+      ['Help (키 안내)', openHelp],
+    ]);
+  }
+  function homeMenu() {
+    openMenu('home', [
+      ['Calculator', () => setMode('calc')],
+      ['Graphs', () => setMode('graph')],
+      ['Library (구조 공식)', () => openCatalog(S.mode === 'graph' ? ged : ed, 3)],
+      ['Settings...', openSettings],
+      ['Help (키 안내)', openHelp],
+    ]);
+  }
+
+  function openSettings() {
+    const dig = [6, 8, 10, 12, 15];
+    openDlg('Document Settings', [
+      { label: 'Display Digits', kind: 'choice', value: Math.max(0, dig.indexOf(S.set.digits)), opts: dig.map((d) => [d, 'Float ' + d]) },
+      { label: 'Angle', kind: 'choice', value: S.set.deg ? 1 : 0, opts: [[false, 'Radian'], [true, 'Degree']] },
+      { label: 'Calculation Mode', kind: 'choice', value: ['auto', 'exact', 'approx'].indexOf(S.set.calc), opts: [['auto', 'Auto'], ['exact', 'Exact'], ['approx', 'Approximate']] },
+    ], async ([digits, deg, calc]) => {
+      Object.assign(S.set, { digits, deg, calc });
+      LS.set('settings', S.set);
+      renderStatus();
+      try {
+        await engine.call('set_setting', ['digits', digits]);
+        await engine.call('set_setting', ['deg', deg]);
+        await engine.call('set_setting', ['approx', calc === 'approx']);
+        await engine.call('set_setting', ['exact', calc === 'exact']);
+      } catch (e) {}
     });
   }
 
-  function onKey(k) {
-    if (k.label === '편집기') return openMatrixEditor();
-    if (k.label === 'ABC') { setAbc(true); renderTabs(); return; }
-    insert(k.ins);
-    if (navigator.vibrate) navigator.vibrate(5);
+  // ---------- 변수 목록 (var)
+  async function openVars(E) {
+    let vars = [];
+    try { vars = JSON.parse(await engine.call('list_vars', [])); } catch (e) {}
+    const items = vars.length ? vars.map(([k, v]) => ({ label: k, hint: v, act: () => E.insertText(k) }))
+      : [{ label: '(저장된 변수 없음)', head: true }];
+    openOv({ type: 'list', title: 'var — 저장된 변수', items, sel: 0 });
   }
 
-  document.querySelectorAll('.act').forEach((b) => {
-    b.addEventListener('click', () => {
-      const a = b.dataset.act;
-      if (a === 'left') move(-1);
-      else if (a === 'right') move(1);
-      else if (a === 'clear') setText('');
-      else if (a === 'back') backspace();
-      else if (a === 'enter') doEnter(false);
-      else if (a === 'approx') doEnter(true);
-      if (state.abc && a !== 'enter' && a !== 'approx') sys.focus();
+  // ---------- 카탈로그
+  const CAT = [
+    ['abs(', 'abs(Value)'], ['angle(', 'angle(Value)'], ['approx(', 'approx(Expr)'], ['arcLen(', 'arcLen(Expr, Var, Start, End)'],
+    ['binomCdf(', 'binomCdf(n, p, lo, hi)'], ['binomPdf(', 'binomPdf(n, p, k)'], ['cFactor(', 'cFactor(Expr)'],
+    ['ceiling(', 'ceiling(Value)'], ['charPoly(', 'charPoly(Matrix)'], ['comDenom(', 'comDenom(Expr)'], ['completeSquare(', 'completeSquare(Expr, Var)'],
+    ['conj(', 'conj(Value)'], ['convert(', 'convert(Expr, _unit)'], ['cos(', 'cos(Value)'], ['crossP(', 'crossP(Vec1, Vec2)'],
+    ['cSolve(', 'cSolve(Equation, Var)'], ['cZeros(', 'cZeros(Expr, Var)'], ['Define ', 'Define f(x)=Expr'], ['DelVar ', 'DelVar Var'],
+    ['deSolve(', "deSolve(ODE and cond, Indep, Dep)  예: deSolve(y''+y=0 and y(0)=1, x, y)"], ['det(', 'det(Matrix)'],
+    ['dim(', 'dim(Matrix)'], ['dotP(', 'dotP(Vec1, Vec2)'], ['eigVc(', 'eigVc(Matrix)'], ['eigVl(', 'eigVl(Matrix)'],
+    ['exact(', 'exact(Expr)'], ['expand(', 'expand(Expr)'], ['factor(', 'factor(Expr)'], ['floor(', 'floor(Value)'],
+    ['fMax(', 'fMax(Expr, Var)'], ['fMin(', 'fMin(Expr, Var)'], ['fPart(', 'fPart(Value)'], ['gcd(', 'gcd(a, b)'],
+    ['getDenom(', 'getDenom(Expr)'], ['getNum(', 'getNum(Expr)'], ['identity(', 'identity(n)'], ['impDif(', 'impDif(Equation, x, y)'],
+    ['invNorm(', 'invNorm(p, μ, σ)'], ['iPart(', 'iPart(Value)'], ['lcm(', 'lcm(a, b)'], ['limit(', 'limit(Expr, Var, Point)'],
+    ['linSolve(', 'linSolve({eq1, eq2}, {x, y})'], ['ln(', 'ln(Value)'], ['log(', 'log(Value [, Base])'], ['max(', 'max(a, b)'],
+    ['mean(', 'mean({List})'], ['median(', 'median({List})'], ['min(', 'min(a, b)'], ['nCr(', 'nCr(n, r)'], ['newMat(', 'newMat(rows, cols)'],
+    ['nInt(', 'nInt(Expr, Var, Lower, Upper)'], ['norm(', 'norm(Matrix)'], ['normalLine(', 'normalLine(Expr, Var, Point)'],
+    ['normCdf(', 'normCdf(lo, hi, μ, σ)'], ['normPdf(', 'normPdf(x, μ, σ)'], ['nPr(', 'nPr(n, r)'],
+    ['nSolve(', 'nSolve(Equation, Var [=Guess])'], ['partfrac(', 'partfrac(Expr)'], ['polyCoeffs(', 'polyCoeffs(Poly, Var)'],
+    ['polyDegree(', 'polyDegree(Poly, Var)'], ['polyGcd(', 'polyGcd(Poly1, Poly2)'], ['polyQuotient(', 'polyQuotient(Poly1, Poly2, Var)'],
+    ['polyRemainder(', 'polyRemainder(Poly1, Poly2, Var)'], ['propFrac(', 'propFrac(Value)'], ['rank(', 'rank(Matrix)'],
+    ['real(', 'real(Value)'], ['ref(', 'ref(Matrix)'], ['remain(', 'remain(a, b)'], ['root(', 'root(Value, n)'], ['round(', 'round(Value [, digits])'],
+    ['rref(', 'rref(Matrix)'], ['sign(', 'sign(Value)'], ['simplify(', 'simplify(Expr)'], ['simult(', 'simult(Matrix A, Vector b)'],
+    ['sin(', 'sin(Value)'], ['solve(', 'solve(Equation, Var)'], ['sqrt(', 'sqrt(Value)'], ['stDevPop(', 'stDevPop({List})'],
+    ['stDevSamp(', 'stDevSamp({List})'], ['sum(', 'sum({List})'], ['tan(', 'tan(Value)'], ['tangentLine(', 'tangentLine(Expr, Var, Point)'],
+    ['taylor(', 'taylor(Expr, Var, Order [, Point])'], ['tCollect(', 'tCollect(Expr)'], ['tExpand(', 'tExpand(Expr)'],
+    ['trace(', 'trace(Matrix)'], ['unitV(', 'unitV(Vector)'], ['varPop(', 'varPop({List})'], ['varSamp(', 'varSamp({List})'],
+    ['zeros(', 'zeros(Expr, Var)'],
+  ];
+  function openCatalog(E, tab) {
+    const all = CAT.map(([ins, hint]) => ({ label: ins, hint, act: () => E.insertText(ins) }));
+    const units = [];
+    UNITS.forEach(([g, us]) => { units.push({ label: g, head: true }); us.forEach((u) => units.push({ label: '_' + u, act: () => E.insertText('_' + u) })); });
+    const syms = '∞ ° ᵀ ▸ → π ℯ ⅈ ≠ ≤ ≥ α β γ δ ε θ λ μ ν ρ σ τ φ ω Δ Σ Ω'.split(' ').map((s) => ({ label: s, act: () => E.insertText(s) }));
+    const lib = [];
+    (window.FORMULAS || []).forEach((g) => {
+      lib.push({ label: g.g, head: true });
+      g.items.forEach((it) => lib.push({ label: it.t, tex: it.tex, hint: it.f, act: () => E.insertLinear(it.f) }));
     });
-  });
-  // 길게 누르면 계속 지우기
-  (() => {
-    const b = document.querySelector('[data-act="back"]');
-    let t1, t2;
-    const stop = () => { clearTimeout(t1); clearInterval(t2); };
-    b.addEventListener('touchstart', () => { t1 = setTimeout(() => { t2 = setInterval(backspace, 70); }, 450); }, { passive: true });
-    b.addEventListener('touchend', stop); b.addEventListener('touchcancel', stop);
-  })();
-
-  // 하드웨어 키보드
-  document.addEventListener('keydown', (e) => {
-    if (state.abc || !$('#sheet').hidden) return;
-    if (e.metaKey || e.ctrlKey) return;
-    if (e.key === 'Enter') { e.preventDefault(); doEnter(e.shiftKey); }
-    else if (e.key === 'Backspace') { e.preventDefault(); backspace(); }
-    else if (e.key === 'ArrowLeft') move(-1);
-    else if (e.key === 'ArrowRight') move(1);
-    else if (e.key === 'ArrowUp') recall(-1);
-    else if (e.key === 'ArrowDown') recall(1);
-    else if (e.key === 'Escape') setText('');
-    else if (e.key.length === 1) { e.preventDefault(); insert(e.key); }
-  });
-  function recall(d) {
-    const ins = state.history.map((h) => h.in);
-    if (!ins.length) return;
-    if (state.recall < 0) state.recall = ins.length;
-    state.recall = Math.max(0, Math.min(ins.length - 1, state.recall + d));
-    const r = state.recall;
-    setText(ins[r]);
-    state.recall = r;
+    openOv({
+      type: 'list', title: '📖 Catalog', tab: tab || 0, sel: 0,
+      tabs: [{ key: '1', name: '1 함수', items: all }, { key: '3', name: '3 단위', items: units },
+        { key: '4', name: '4 기호', items: syms }, { key: '5', name: '5 구조공식', items: lib }],
+    });
   }
 
-  // ------------------------------------------------------------ 모드 칩
-  function renderChips() {
-    const a = $('#chipAngle'); a.textContent = state.settings.deg ? 'DEG' : 'RAD'; a.classList.toggle('on', state.settings.deg);
-    const m = $('#chipMode'); m.textContent = state.settings.approx ? '근사' : '정확'; m.classList.toggle('on', state.settings.approx);
+  function openHelp() {
+    openOv({
+      type: 'help', title: '키 안내', html: `
+      <table>
+      <tr><td>ctrl ÷</td><td>분수 틀</td></tr>
+      <tr><td>ctrl enter</td><td>≈ 근사값(소수)으로 계산</td></tr>
+      <tr><td>ctrl (−)</td><td>ans (직전 결과)</td></tr>
+      <tr><td>ctrl x²  /  ctrl ^</td><td>√ / ⁿ√</td></tr>
+      <tr><td>ctrl eˣ / ctrl 10ˣ</td><td>ln / log</td></tr>
+      <tr><td>ctrl =</td><td>≠ ≤ ≥ | (with) and :=</td></tr>
+      <tr><td>ctrl var</td><td>→ (저장, sto→)</td></tr>
+      <tr><td>ctrl del</td><td>입력줄 지우기</td></tr>
+      <tr><td>ctrl esc</td><td>되돌리기(undo)</td></tr>
+      <tr><td>ctrl ⊞</td><td>∞β° 기호/그리스 문자</td></tr>
+      <tr><td>ctrl ( / ctrl )</td><td>[ ] / { }</td></tr>
+      <tr><td>ctrl ␣</td><td>_ (단위 앞에 붙임)</td></tr>
+      <tr><td>ctrl π▸</td><td>▸ 변환 (예: 식▸_mm, 식▸Decimal)</td></tr>
+      <tr><td>ctrl EE</td><td>ⅈ (허수)</td></tr>
+      <tr><td>⚑</td><td>단위 팔레트 (kN, mm, MPa …)</td></tr>
+      <tr><td>tab</td><td>틀의 다음 빈칸으로</td></tr>
+      <tr><td>▲ (터치패드 위)</td><td>이전 기록 선택 → enter 로 붙여넣기</td></tr>
+      <tr><td>menu</td><td>3 Algebra, 4 Calculus, 7 Matrix … (숫자키로 바로 선택)</td></tr>
+      <tr><td>doc</td><td>설정, 기록/변수 지우기</td></tr>
+      <tr><td>⌂ on</td><td>Calculator / Graphs 전환</td></tr>
+      <tr><td>shift</td><td>대문자 (두 번: 고정)</td></tr>
+      </table>
+      <p>글자 e, i 는 변수입니다. 자연상수는 eˣ 키(ℯ), 허수는 ctrl EE(ⅈ).<br>
+      EI 처럼 붙여 쓴 글자는 변수 하나입니다. 곱은 E×I.<br>
+      예) menu 3 1 → solve( … ,x)<br>
+      예) deSolve(y''=−w·x and y(0)=0, x, y)</p>` });
   }
-  async function setSetting(k, v) {
-    state.settings[k] = v;
-    LS.set('settings', state.settings);
-    renderChips();
-    try { await engine.call('set_setting', [k, v]); } catch (e) {}
+
+  // ================================================================ 그래프
+  const GCOL = ['#1f5fd6', '#d23c2e', '#178a4c', '#8b3fc9', '#c98a00'];
+  const gdata = [];
+  let trace = null;   // {f, i}
+  function setMode(m) {
+    S.mode = m;
+    $('#calcApp').hidden = m !== 'calc';
+    $('#graphApp').hidden = m !== 'graph';
+    $('#ptab').textContent = m === 'calc' ? '1.1' : '1.2';
+    if (m === 'graph') { loadGraphEntry(); setTimeout(plotAll, 0); }
+    refresh();
   }
-  $('#chipAngle').onclick = () => setSetting('deg', !state.settings.deg);
-  $('#chipMode').onclick = () => setSetting('approx', !state.settings.approx);
-
-  // ------------------------------------------------------------ 시트
-  const sheet = $('#sheet');
-  function openSheet(title, build) {
-    $('#sheetTitle').textContent = title;
-    const body = $('#sheetBody');
-    body.innerHTML = '';
-    build(body);
-    sheet.hidden = false;
-    body.scrollTop = 0;
+  function loadGraphEntry() {
+    const f = S.graph.fs[S.graph.cur];
+    if (f) ged.fromJSON(f); else ged.clear();
+    $('#glabel').textContent = `f${S.graph.cur + 1}(x)=`;
   }
-  function closeSheet() { sheet.hidden = true; }
-  sheet.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeSheet(); });
-
-  document.querySelectorAll('.menu button').forEach((b) => {
-    b.onclick = () => PANELS[b.dataset.panel]();
-  });
-
-  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-  const PANELS = {
-    formulas() {
-      openSheet('구조 공식', (b) => {
-        b.appendChild(el('p', '', '<span style="font-size:13px;color:var(--muted)">누르면 입력줄에 들어갑니다. 뒤에 <b>| L=6 and w=10</b> 처럼 값을 대입할 수 있습니다.</span>'));
-        window.FORMULAS.forEach((g) => {
-          b.appendChild(el('div', 'grp', esc(g.g)));
-          g.items.forEach((it) => {
-            const c = el('button', 'card');
-            c.appendChild(el('div', 't', esc(it.t)));
-            const f = el('div', 'f'); tex(f, it.tex, false); c.appendChild(f);
-            c.appendChild(el('div', 'c', esc(it.f)));
-            c.onclick = () => { closeSheet(); insert(it.f); };
-            b.appendChild(c);
-          });
-        });
+  async function plotAll() {
+    gdata.length = 0;
+    const { x0, x1 } = S.graph.win;
+    for (let k = 0; k < S.graph.fs.length; k++) {
+      const f = S.graph.fs[k];
+      if (!f || !f.length) { gdata[k] = null; continue; }
+      try {
+        const r = JSON.parse(await engine.call('numeric_samples', [MathEditor.textOf(f), 'x', x0, x1, 320]));
+        gdata[k] = r.error ? null : r.ys;
+        if (r.error) alertBox('Error', `f${k + 1}: ${r.error}`);
+      } catch (e) { gdata[k] = null; }
+    }
+    drawGraph();
+  }
+  function drawGraph() {
+    const cv = $('#gcv');
+    const W = 320, Hh = cv.clientHeight || 190;
+    const k = scale() * (window.devicePixelRatio || 1);
+    cv.width = W * k; cv.height = Hh * k;
+    const g = cv.getContext('2d');
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh);
+    const { x0, x1, y0, y1 } = S.graph.win;
+    const sx = (x) => (x - x0) / (x1 - x0) * W, sy = (y) => Hh - (y - y0) / (y1 - y0) * Hh;
+    // 눈금
+    const tick = (a, b) => { const r = (b - a) / 10; const p = Math.pow(10, Math.floor(Math.log10(r))); const m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+    const tx = tick(x0, x1), ty = tick(y0, y1);
+    g.strokeStyle = '#000'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, sy(0) + 0.5); g.lineTo(W, sy(0) + 0.5); g.moveTo(sx(0) + 0.5, 0); g.lineTo(sx(0) + 0.5, Hh); g.stroke();
+    g.beginPath();
+    for (let x = Math.ceil(x0 / tx) * tx; x <= x1; x += tx) { g.moveTo(sx(x) + 0.5, sy(0) - 2); g.lineTo(sx(x) + 0.5, sy(0) + 3); }
+    for (let y = Math.ceil(y0 / ty) * ty; y <= y1; y += ty) { g.moveTo(sx(0) - 2, sy(y) + 0.5); g.lineTo(sx(0) + 3, sy(y) + 0.5); }
+    g.stroke();
+    g.fillStyle = '#000'; g.font = '8px sans-serif';
+    g.fillText(fmtN(x1), W - 18, sy(0) - 4); g.fillText(fmtN(y1), sx(0) + 4, 9);
+    gdata.forEach((ys, f) => {
+      if (!ys) return;
+      g.strokeStyle = GCOL[f % 5]; g.lineWidth = 1.5; g.beginPath();
+      let pen = false;
+      const n = ys.length - 1;
+      ys.forEach((y, i) => {
+        const x = x0 + (x1 - x0) * i / n;
+        if (y == null || !isFinite(y) || Math.abs(sy(y)) > 5000) { pen = false; return; }
+        pen ? g.lineTo(sx(x), sy(y)) : g.moveTo(sx(x), sy(y));
+        pen = true;
       });
-    },
-    async vars() {
-      openSheet('저장된 변수 / 함수', async (b) => {
-        b.appendChild(el('p', '', '<span style="font-size:13px;color:var(--muted)"><b>a:=5</b>, <b>f(x):=x^2</b>, <b>식→a</b> 로 저장합니다. 앱을 다시 열어도 유지됩니다.</span>'));
-        const list = el('div');
-        b.appendChild(list);
-        list.textContent = '불러오는 중…';
-        try {
-          const vars = JSON.parse(await engine.call('list_vars', []));
-          list.innerHTML = '';
-          if (!vars.length) list.appendChild(el('p', '', '저장된 변수가 없습니다.'));
-          vars.forEach(([k, v]) => {
-            const c = el('button', 'card');
-            c.appendChild(el('div', 't', esc(k)));
-            c.appendChild(el('div', 'c', esc(v)));
-            c.onclick = () => { closeSheet(); insert(k); };
-            list.appendChild(c);
-          });
-        } catch (e) { list.textContent = e.message; }
-        const row = el('div', 'row');
-        const clr = el('button', 'btn dng', '모든 변수 삭제');
-        clr.onclick = async () => {
-          if (!confirm('저장된 변수와 함수를 모두 지울까요?')) return;
-          state.defs = []; LS.set('defs', []);
-          await engine.call('reset', []);
-          closeSheet();
-        };
-        row.appendChild(clr);
-        b.appendChild(row);
-      });
-    },
-    settings() {
-      openSheet('설정', (b) => {
-        const seg = (label, opts, cur, fn) => {
-          const r = el('div', 'row'); r.appendChild(el('label', '', label));
-          const s = el('div', 'seg');
-          opts.forEach(([v, t]) => {
-            const x = el('button', v === cur ? 'on' : '', t);
-            x.onclick = () => { s.querySelectorAll('button').forEach((y) => y.classList.remove('on')); x.classList.add('on'); fn(v); };
-            s.appendChild(x);
-          });
-          r.appendChild(s); b.appendChild(r);
-        };
-        seg('각도', [[false, '라디안'], [true, '도(°)']], state.settings.deg, (v) => setSetting('deg', v));
-        seg('결과', [[false, '정확(기호)'], [true, '근사(소수)']], state.settings.approx, (v) => setSetting('approx', v));
-        seg('근사 자릿수', [[6, '6'], [8, '8'], [10, '10'], [12, '12'], [15, '15']], state.settings.digits, (v) => setSetting('digits', v));
-        const r = el('div', 'row');
-        const c1 = el('button', 'btn dng', '계산 기록 지우기');
-        c1.onclick = () => { if (confirm('계산 기록을 모두 지울까요?')) { state.history = []; saveHistory(); renderHistory(); closeSheet(); } };
-        const c2 = el('button', 'btn', '엔진 다시 시작');
-        c2.onclick = () => { engine.restart(); closeSheet(); };
-        r.appendChild(c1); r.appendChild(c2); b.appendChild(r);
-        b.appendChild(el('p', '', '<span style="font-size:12px;color:var(--muted);line-height:1.6">홈 화면에 추가하면 앱처럼 실행되고, 처음 한 번 불러온 뒤에는 인터넷 없이도 작동합니다.<br>엔진: SymPy (BSD) · Pyodide (MPL-2.0) · 수식 표시: KaTeX (MIT)<br>버전 1</span>'));
-      });
-    },
-    help() { openSheet('도움말', (b) => { b.innerHTML = HELP; b.classList.add('help'); b.querySelectorAll('[data-ex]').forEach((x) => { x.onclick = () => { closeSheet(); setText(x.dataset.ex); }; }); }); },
-    graph() { openGraph(); },
-  };
+      g.stroke();
+      // 함수 이름표
+      const lab = `f${f + 1}(x)`;
+      g.fillStyle = GCOL[f % 5]; g.font = '9px sans-serif';
+      const li = Math.round(n * 0.85), ly = ys[li];
+      if (ly != null && isFinite(ly)) g.fillText(lab, Math.min(W - 30, sx(x0 + (x1 - x0) * 0.85)), Math.max(10, Math.min(Hh - 4, sy(ly) - 4)));
+    });
+    const T = $('#gtrace');
+    if (trace && gdata[trace.f]) {
+      const ys = gdata[trace.f], n = ys.length - 1;
+      const x = x0 + (x1 - x0) * trace.i / n, y = ys[trace.i];
+      if (y != null) {
+        g.fillStyle = GCOL[trace.f % 5];
+        g.beginPath(); g.arc(sx(x), sy(y), 3, 0, 7); g.fill();
+        g.strokeStyle = '#555'; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(sx(x), sy(y)); g.lineTo(sx(x), sy(0)); g.stroke(); g.setLineDash([]);
+      }
+      T.hidden = false;
+      T.textContent = `f${trace.f + 1}  x: ${fmtN(x)}   y: ${y == null ? 'undef' : fmtN(y)}`;
+    } else T.hidden = true;
+  }
+  function fmtN(v) { return Math.abs(v) < 1e-10 ? '0' : String(+v.toPrecision(6)); }
 
-  const HELP = `
-  <p><b>입력 규칙</b> · 곱셈 기호는 생략 가능(2x, 5w L). 단 여러 글자 이름은 한 변수입니다: <b>EI</b>는 변수 하나, <b>E*I</b> 또는 <b>E I</b>는 곱셈.
-  거듭제곱은 <b>^</b>, 소수점이 들어가면 자동으로 근사 계산합니다. <b>≈</b> 버튼은 근사값(소수)으로 계산합니다.</p>
-  <h3>대수</h3><table>
-  <tr><td>solve(식=식, x)</td><td>방정식 풀기 (실수해)</td></tr>
-  <tr><td>solve([식1, 식2], [x, y])</td><td>연립방정식</td></tr>
-  <tr><td>csolve(식, x)</td><td>복소수 해 포함</td></tr>
-  <tr><td>nsolve(식, x, 초기값)</td><td>수치해 (기호로 안 풀릴 때)</td></tr>
-  <tr><td>factor / expand / simplify</td><td>인수분해 / 전개 / 간단히</td></tr>
-  <tr><td>partfrac(식)</td><td>부분분수</td></tr>
-  <tr><td>식 | x=2 and y=3</td><td>값 대입 (TI의 "with")</td></tr>
-  <tr><td>a:=5  ·  식→a</td><td>변수 저장</td></tr>
-  <tr><td>f(x):=x^2+1</td><td>함수 정의 → f(3)</td></tr>
-  <tr><td>ans</td><td>직전 결과</td></tr>
-  </table>
-  <h3>미적분</h3><table>
-  <tr><td>diff(f, x)  ·  diff(f, x, 2)</td><td>미분 / 2계 미분</td></tr>
-  <tr><td>int(f, x)  ·  int(f, x, a, b)</td><td>부정적분 / 정적분</td></tr>
-  <tr><td>limit(f, x, a)</td><td>극한</td></tr>
-  <tr><td>sum(f, k, 1, n)</td><td>급수 합</td></tr>
-  <tr><td>taylor(f, x, 0, 차수)</td><td>테일러 전개</td></tr>
-  <tr><td>ode(식, y, x, 조건…)</td><td>미분방정식. y' y'' y'''' 사용, 조건은 y(0)=0, y'(L)=0 형식</td></tr>
-  </table>
-  <h3>행렬</h3><table>
-  <tr><td>[[1,2],[3,4]]</td><td>행렬 입력 (행렬 탭의 편집기 사용 가능)</td></tr>
-  <tr><td>A*B, A^-1, k*A</td><td>곱, 역행렬, 스칼라곱</td></tr>
-  <tr><td>det, inv, trn, rref, rank</td><td>행렬식, 역행렬, 전치, 기약행사다리꼴, 계수</td></tr>
-  <tr><td>eigvals(A) · eigvects(A)</td><td>고유값 / 고유벡터</td></tr>
-  <tr><td>linsolve(A, b)</td><td>A·x = b 풀기</td></tr>
-  <tr><td>charpoly(A)</td><td>특성다항식</td></tr>
-  </table>
-  <h3>단위</h3><table>
-  <tr><td>10*_kN, 6*_m, 200*_GPa</td><td>단위 붙이기 (단위 탭)</td></tr>
-  <tr><td>convert(식, _mm)</td><td>단위 변환</td></tr>
-  </table>
-  <p>단위가 섞인 결과는 kN·m 기준으로 정리됩니다. 원하는 단위로 보려면 convert 를 쓰세요.</p>
-  <h3>예시 (누르면 입력)</h3><table>
-  <tr><td data-ex="solve(w*L^2/8=M, L)">solve(w*L^2/8=M, L)</td><td>모멘트에서 경간 구하기</td></tr>
-  <tr><td data-ex="P*L^3/(48*E*I) | P=100*_kN and L=6*_m and E=200*_GPa and I=1.2*10^8*_mm^4">P*L^3/(48E*I) | …</td><td>단위 넣은 처짐</td></tr>
-  <tr><td data-ex="eigvals([[2k,-k],[-k,k]]/m)">eigvals([[2k,-k],[-k,k]]/m)</td><td>2자유도 ω²</td></tr>
-  <tr><td data-ex="ode(E*I*y''''=w, y, x, y(0)=0, y''(0)=0, y(L)=0, y''(L)=0)">ode(EI y''''=w …)</td><td>단순보 처짐곡선</td></tr>
-  </table>
-  <p style="color:var(--muted);font-size:12px">계산이 오래 걸리면 상태줄의 <b>중단</b>을 누르세요. 저장한 변수는 엔진이 다시 시작될 때 자동으로 복원됩니다.</p>`;
-
-  // ------------------------------------------------------------ 행렬 편집기
-  function openMatrixEditor() {
-    let R = 2, C = 2;
-    const vals = {};
-    openSheet('행렬 편집기', (b) => {
-      const ctl = el('div', 'row');
-      const stepper = (label, get, set) => {
-        const w = el('div', 'stepper');
-        w.appendChild(el('span', '', label));
-        const m = el('button', '', '−'), v = el('span', '', String(get())), p = el('button', '', '+');
-        m.onclick = () => { set(Math.max(1, get() - 1)); v.textContent = get(); draw(); };
-        p.onclick = () => { set(Math.min(8, get() + 1)); v.textContent = get(); draw(); };
-        w.append(m, v, p);
-        return w;
-      };
-      ctl.append(stepper('행', () => R, (x) => { R = x; }), stepper('열', () => C, (x) => { C = x; }));
-      b.appendChild(ctl);
-      const grid = el('div', 'mgrid');
-      b.appendChild(grid);
-      const draw = () => {
-        grid.innerHTML = '';
-        grid.style.gridTemplateColumns = `repeat(${C}, 1fr)`;
-        for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
-          const inp = el('input', 'tf');
-          inp.value = vals[i + ',' + j] || '';
-          inp.placeholder = '0';
-          inp.autocapitalize = 'off'; inp.autocomplete = 'off'; inp.spellcheck = false;
-          inp.oninput = () => { vals[i + ',' + j] = inp.value; };
-          grid.appendChild(inp);
-        }
-      };
-      draw();
-      const row = el('div', 'row');
-      const ok = el('button', 'btn pri', '입력줄에 넣기');
-      ok.onclick = () => {
-        const rows = [];
-        for (let i = 0; i < R; i++) {
-          const r = [];
-          for (let j = 0; j < C; j++) r.push((vals[i + ',' + j] || '0').trim() || '0');
-          rows.push('[' + r.join(',') + ']');
-        }
-        closeSheet();
-        insert('[' + rows.join(',') + ']');
-      };
-      row.appendChild(ok);
-      b.appendChild(row);
+  function graphMenu() {
+    openMenu('menu', [
+      ['Actions', [['Delete All Functions', () => { S.graph.fs = []; S.graph.cur = 0; LS.set('graph', S.graph); loadGraphEntry(); plotAll(); }], ['Calculator 로', () => setMode('calc')]]],
+      ['View', [['Next function (f+1)', () => switchF(1)], ['Previous function', () => switchF(-1)]]],
+      ['Window / Zoom', [
+        ['Window Settings...', winDlg],
+        ['Zoom - Standard', () => setWin(-10, 10, -6.67, 6.67)],
+        ['Zoom - In', () => zoom(0.5)],
+        ['Zoom - Out', () => zoom(2)],
+        ['Zoom - Fit', zoomFit],
+        ['Zoom - Trig', () => setWin(-4 * Math.PI, 4 * Math.PI, -4, 4)],
+      ]],
+      ['Trace', [['Graph Trace', startTrace]]],
+      ['Analyze Graph', [['Zero', () => analyze('zero')], ['Minimum', () => analyze('min')], ['Maximum', () => analyze('max')]]],
+    ]);
+  }
+  function switchF(d) { S.graph.cur = Math.max(0, Math.min(4, S.graph.cur + d)); loadGraphEntry(); refresh(); }
+  function setWin(x0, x1, y0, y1) { S.graph.win = { x0, x1, y0, y1 }; LS.set('graph', S.graph); plotAll(); }
+  function zoom(f) { const w = S.graph.win, cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; setWin(cx - (cx - w.x0) * f, cx + (w.x1 - cx) * f, cy - (cy - w.y0) * f, cy + (w.y1 - cy) * f); }
+  function pan(dx, dy) { const w = S.graph.win, ax = (w.x1 - w.x0) * 0.1 * dx, ay = (w.y1 - w.y0) * 0.1 * dy; setWin(w.x0 + ax, w.x1 + ax, w.y0 + ay, w.y1 + ay); }
+  function zoomFit() {
+    let lo = Infinity, hi = -Infinity;
+    gdata.forEach((ys) => ys && ys.forEach((y) => { if (y != null && isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } }));
+    if (!isFinite(lo)) return;
+    if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+    const p = (hi - lo) * 0.08;
+    S.graph.win.y0 = lo - p; S.graph.win.y1 = hi + p; LS.set('graph', S.graph); drawGraph();
+  }
+  function winDlg() {
+    const w = S.graph.win;
+    openDlg('Window Settings', [
+      { label: 'XMin', kind: 'text', value: fmtN(w.x0) }, { label: 'XMax', kind: 'text', value: fmtN(w.x1) },
+      { label: 'YMin', kind: 'text', value: fmtN(w.y0) }, { label: 'YMax', kind: 'text', value: fmtN(w.y1) },
+    ], (v) => {
+      const n = v.map((s) => parseFloat(String(s).replace('−', '-')));
+      if (n.some((x) => !isFinite(x)) || n[1] <= n[0] || n[3] <= n[2]) { alertBox('Error', '창 범위를 확인하세요'); return; }
+      setWin(...n);
     });
   }
-
-  // ------------------------------------------------------------ 그래프
-  const COLORS = ['#2f5bea', '#e0552f', '#1f9d55', '#9b51e0', '#d4a106'];
-  const gstate = LS.get('graph', { fs: 'x^2-2', x0: -5, x1: 5 });
-  function openGraph() {
-    openSheet('그래프', (b) => {
-      const r1 = el('div', 'row');
-      const fIn = el('input', 'tf'); fIn.style.flex = '1'; fIn.value = gstate.fs; fIn.placeholder = 'f(x) ; g(x) …  (세미콜론으로 여러 개)';
-      fIn.autocapitalize = 'off'; fIn.autocomplete = 'off'; fIn.spellcheck = false;
-      r1.appendChild(fIn);
-      b.appendChild(r1);
-      const r2 = el('div', 'row');
-      const x0 = el('input', 'tf'); x0.style.width = '80px'; x0.value = gstate.x0; x0.inputMode = 'decimal';
-      const x1 = el('input', 'tf'); x1.style.width = '80px'; x1.value = gstate.x1; x1.inputMode = 'decimal';
-      const go = el('button', 'btn pri', '그리기');
-      r2.append(el('span', '', 'x:'), x0, el('span', '', '~'), x1, go);
-      b.appendChild(r2);
-      const wrap = el('div', 'gwrap');
-      const cv = el('canvas'); cv.id = 'gcanvas';
-      const tr = el('div', 'gtrace');
-      wrap.append(cv, tr);
-      b.appendChild(wrap);
-      const lg = el('div', 'legend');
-      b.appendChild(lg);
-      b.appendChild(el('p', '', '<span style="font-size:12px;color:var(--muted)">그래프를 누르면 좌표가 표시됩니다. 저장한 변수와 함수(f(x):=…)도 쓸 수 있습니다.</span>'));
-      let data = [];
-      const plot = async () => {
-        gstate.fs = fIn.value; gstate.x0 = parseFloat(x0.value); gstate.x1 = parseFloat(x1.value);
-        if (!(gstate.x1 > gstate.x0)) { tr.textContent = 'x 범위를 확인하세요'; return; }
-        LS.set('graph', gstate);
-        const fs = gstate.fs.split(';').map((s) => s.trim()).filter(Boolean).slice(0, 5);
-        tr.textContent = '계산 중…';
-        data = [];
-        lg.innerHTML = '';
-        for (let k = 0; k < fs.length; k++) {
+  function startTrace() {
+    const f = gdata.findIndex((d) => d);
+    if (f < 0) { alertBox('Trace', '그려진 함수가 없습니다'); return; }
+    trace = { f, i: Math.round(gdata[f].length / 2) };
+    drawGraph();
+  }
+  async function analyze(kind) {
+    const f = S.graph.cur < S.graph.fs.length && gdata[S.graph.cur] ? S.graph.cur : gdata.findIndex((d) => d);
+    if (f < 0) { alertBox('Analyze', '그려진 함수가 없습니다'); return; }
+    const ys = gdata[f], n = ys.length - 1, { x0, x1 } = S.graph.win;
+    const X = (i) => x0 + (x1 - x0) * i / n;
+    const ftxt = MathEditor.textOf(S.graph.fs[f]);
+    let res = [];
+    if (kind === 'zero') {
+      for (let i = 0; i < n; i++) {
+        const a = ys[i], b = ys[i + 1];
+        if (a == null || b == null) continue;
+        if (a === 0 || a * b < 0) {
           try {
-            const r = JSON.parse(await engine.call('numeric_samples', [fs[k], 'x', gstate.x0, gstate.x1, 300]));
-            if (r.error) { lg.appendChild(el('span', '', `<i style="background:${COLORS[k]}"></i>${esc(fs[k])}: ${esc(r.error)}`)); continue; }
-            data.push({ f: fs[k], ys: r.ys, color: COLORS[k] });
-            lg.appendChild(el('span', '', `<i style="background:${COLORS[k]}"></i>${esc(fs[k])}`));
-          } catch (e) { tr.textContent = e.message; }
+            const r = JSON.parse(await engine.call('run', [`nSolve(${ftxt}=0, x, ${X(i)}, ${X(i + 1)})`, true]));
+            if (!r.error) res.push(r.out.replace(/^x = /, ''));
+          } catch (e) {}
+          if (res.length >= 6) break;
         }
-        tr.textContent = '';
-        draw();
-      };
-      let view = null;
-      const draw = (hx) => {
-        const dpr = window.devicePixelRatio || 1;
-        const W = cv.clientWidth, H = cv.clientHeight;
-        cv.width = W * dpr; cv.height = H * dpr;
-        const g = cv.getContext('2d');
-        g.scale(dpr, dpr);
-        const css = getComputedStyle(document.documentElement);
-        g.fillStyle = css.getPropertyValue('--surface'); g.fillRect(0, 0, W, H);
-        let lo = Infinity, hi = -Infinity;
-        data.forEach((d) => d.ys.forEach((y) => { if (y != null && isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } }));
-        if (!isFinite(lo)) { lo = -1; hi = 1; }
-        // 이상치 제거 (점근선)
-        const all = []; data.forEach((d) => d.ys.forEach((y) => { if (y != null && isFinite(y)) all.push(y); }));
-        all.sort((a, b) => a - b);
-        if (all.length > 20) { lo = all[Math.floor(all.length * 0.02)]; hi = all[Math.ceil(all.length * 0.98) - 1]; }
-        if (hi - lo < 1e-12) { hi += 1; lo -= 1; }
-        const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
-        const X0 = gstate.x0, X1 = gstate.x1;
-        const sx = (x) => (x - X0) / (X1 - X0) * W, sy = (y) => H - (y - lo) / (hi - lo) * H;
-        view = { X0, X1, lo, hi, W, H };
-        // 격자
-        g.strokeStyle = css.getPropertyValue('--line'); g.lineWidth = 1;
-        g.fillStyle = css.getPropertyValue('--muted'); g.font = '10px ' + css.getPropertyValue('--mono');
-        const tick = (a, b2) => { const r = (b2 - a) / 6; const p = Math.pow(10, Math.floor(Math.log10(r))); const m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
-        const tx = tick(X0, X1), ty = tick(lo, hi);
-        const fmtn = (v) => Math.abs(v) < 1e-10 ? '0' : +v.toPrecision(4) + '';
-        for (let x = Math.ceil(X0 / tx) * tx; x <= X1; x += tx) { g.beginPath(); g.moveTo(sx(x), 0); g.lineTo(sx(x), H); g.stroke(); g.fillText(fmtn(x), sx(x) + 2, H - 3); }
-        for (let y = Math.ceil(lo / ty) * ty; y <= hi; y += ty) { g.beginPath(); g.moveTo(0, sy(y)); g.lineTo(W, sy(y)); g.stroke(); g.fillText(fmtn(y), 2, sy(y) - 2); }
-        g.strokeStyle = css.getPropertyValue('--muted'); g.lineWidth = 1.2;
-        if (lo < 0 && hi > 0) { g.beginPath(); g.moveTo(0, sy(0)); g.lineTo(W, sy(0)); g.stroke(); }
-        if (X0 < 0 && X1 > 0) { g.beginPath(); g.moveTo(sx(0), 0); g.lineTo(sx(0), H); g.stroke(); }
-        // 곡선
-        data.forEach((d) => {
-          g.strokeStyle = d.color; g.lineWidth = 2; g.beginPath();
-          let pen = false;
-          const n = d.ys.length - 1;
-          d.ys.forEach((y, i) => {
-            const x = X0 + (X1 - X0) * i / n;
-            if (y == null || !isFinite(y) || y > hi + (hi - lo) * 5 || y < lo - (hi - lo) * 5) { pen = false; return; }
-            pen ? g.lineTo(sx(x), sy(y)) : g.moveTo(sx(x), sy(y));
-            pen = true;
-          });
-          g.stroke();
-        });
-        // 추적
-        if (hx != null && data.length) {
-          const x = X0 + (X1 - X0) * hx / W;
-          g.strokeStyle = css.getPropertyValue('--muted'); g.setLineDash([3, 3]);
-          g.beginPath(); g.moveTo(hx, 0); g.lineTo(hx, H); g.stroke(); g.setLineDash([]);
-          const parts = [];
-          data.forEach((d) => {
-            const n = d.ys.length - 1, i = Math.round((x - X0) / (X1 - X0) * n);
-            const y = d.ys[Math.max(0, Math.min(n, i))];
-            if (y != null) { g.fillStyle = d.color; g.beginPath(); g.arc(sx(X0 + (X1 - X0) * i / n), sy(y), 4, 0, 7); g.fill(); parts.push('y=' + (+y.toPrecision(6))); }
-          });
-          tr.textContent = 'x=' + (+x.toPrecision(6)) + '  ' + parts.join('  ');
-        }
-      };
-      const onTouch = (e) => {
-        const r = cv.getBoundingClientRect();
-        const p = e.touches ? e.touches[0] : e;
-        draw(Math.max(0, Math.min(r.width, p.clientX - r.left)));
-        e.preventDefault();
-      };
-      cv.addEventListener('touchstart', onTouch, { passive: false });
-      cv.addEventListener('touchmove', onTouch, { passive: false });
-      cv.addEventListener('mousedown', onTouch);
-      go.onclick = plot;
-      fIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') plot(); });
-      requestAnimationFrame(() => { draw(); plot(); });
-    });
+      }
+    } else {
+      let best = -1;
+      ys.forEach((y, i) => { if (y != null && (best < 0 || (kind === 'min' ? y < ys[best] : y > ys[best]))) best = i; });
+      if (best >= 0) {
+        const lo = X(Math.max(0, best - 2)), hi = X(Math.min(n, best + 2));
+        try {
+          const r = JSON.parse(await engine.call('run', [`${kind === 'min' ? 'fMin' : 'fMax'}(${ftxt}, x, ${lo}, ${hi})`, true]));
+          const xs = r.error ? fmtN(X(best)) : r.out.replace(/^x = /, '');
+          const yv = JSON.parse(await engine.call('run', [`(${ftxt}) | x=${xs}`, true]));
+          res.push(`x = ${xs}, y = ${yv.out || fmtN(ys[best])}`);
+        } catch (e) { res.push(`x ≈ ${fmtN(X(best))}, y ≈ ${fmtN(ys[best])}`); }
+      }
+    }
+    alertBox(kind === 'zero' ? 'Zero' : kind === 'min' ? 'Minimum' : 'Maximum',
+      (`f${f + 1}(x)\n`) + (res.length ? res.map((r) => (kind === 'zero' ? 'x = ' + r : r)).join('\n') : '창 안에서 찾지 못했습니다'));
   }
 
-  // ------------------------------------------------------------ 시작
-  function renderExamples() {
-    const E = $('#examples');
-    window.EXAMPLES.forEach((x) => {
-      const b = el('button', '', esc(x));
-      b.onclick = () => setText(x);
-      E.appendChild(b);
-    });
+  async function graphEnter() {
+    if (ged.isEmpty()) return;
+    const k = S.graph.cur;
+    S.graph.fs[k] = ged.toJSON();
+    LS.set('graph', S.graph);
+    // 계산기에서도 f1(x) 로 쓸 수 있게 정의
+    const line = `f${k + 1}(x):=` + ged.toText();
+    try { const r = JSON.parse(await engine.call('run', [line, false])); if (!r.error) rememberDef(line); } catch (e) {}
+    await plotAll();
+    S.graph.cur = Math.min(4, k + 1);
+    loadGraphEntry();
+    refresh();
   }
 
-  renderChips();
-  renderTabs();
-  renderKeys();
-  renderExamples();
-  renderLine();
-  renderHistory();
+  function graphKey(k, ctrl, shift) {
+    if (trace) {
+      const ys = gdata[trace.f];
+      if (k === 'left') trace.i = Math.max(0, trace.i - 3);
+      else if (k === 'right') trace.i = Math.min(ys.length - 1, trace.i + 3);
+      else if (k === 'up' || k === 'down') {
+        const fs = gdata.map((d, i) => (d ? i : -1)).filter((i) => i >= 0);
+        const p = fs.indexOf(trace.f);
+        trace.f = fs[(p + (k === 'up' ? -1 : 1) + fs.length) % fs.length];
+      } else if (k === 'esc' || k === 'enter') trace = null;
+      drawGraph();
+      return;
+    }
+    if (k === 'menu') return graphMenu();
+    if (k === 'enter') return graphEnter();
+    if (ged.isEmpty()) {
+      if (k === 'left' || k === 'right') return pan(k === 'left' ? -1 : 1, 0);
+      if (k === 'up' && !ctrl) { if (S.graph.cur > 0) return switchF(-1); return pan(0, 1); }
+      if (k === 'down') { if (S.graph.cur < S.graph.fs.length) return switchF(1); return pan(0, -1); }
+      if (k === 'add' && !ctrl) return zoom(0.5);
+      if (k === 'sub' && !ctrl) return zoom(2);
+    } else {
+      if (k === 'up' && !ged.up()) { switchF(-1); return; }
+      if (k === 'down' && !ged.down()) { switchF(1); return; }
+      if (k === 'up' || k === 'down') return renderEntry(ged, $('#gentry'));
+    }
+    if (editKey(ged, k, ctrl, shift)) renderEntry(ged, $('#gentry'));
+  }
+
+  // ================================================================ 키 처리
+  const OPS_ANS = new Set(['add', 'sub', 'mul', 'div', 'pow', 'sq']);
+  function press(k) {
+    if (navigator.vibrate) navigator.vibrate(6);
+    const M = S.mods;
+    if (k === 'ctrl') { M.ctrl = !M.ctrl; renderStatus(); return; }
+    if (k === 'shift') { if (M.shift) { M.caps = !M.caps; M.shift = false; } else M.shift = true; renderStatus(); return; }
+    const ctrl = M.ctrl, shift = M.shift || M.caps;
+    M.ctrl = false; M.shift = false;
+    renderStatus();
+
+    if (k === 'on') { closeAll(); homeMenu(); return; }
+    const o = top();
+    if (o) {
+      if (o.type === 'menu') menuKey(o, k);
+      else if (o.type === 'pal') palKey(o, k);
+      else if (o.type === 'list') listKey(o, k, shift);
+      else if (o.type === 'dlg') dlgKey(o, k, ctrl, shift);
+      else if (o.type === 'alert') alertKey(o, k);
+      else if (o.type === 'help') helpKey(o, k);
+      refresh();
+      return;
+    }
+    if (k === 'doc') { docMenu(); return; }
+    if (S.mode === 'graph') { graphKey(k, ctrl, shift); return; }
+
+    // ---- 계산기
+    if (S.sel) {
+      if (k === 'up') return moveSel(-1);
+      if (k === 'down') return moveSel(1);
+      if (k === 'enter' || k === 'click') return pasteSel();
+      if (k === 'esc') { S.sel = null; renderHist(); renderEntry(); return; }
+      S.sel = null; renderHist();
+    }
+    if (k === 'menu') { openMenu('menu', calcMenu()); return; }
+    if (k === 'enter') { evaluate(ctrl); return; }
+    if (k === 'up') { if (!ed.up()) moveSel(-1); else renderEntry(); return; }
+    if (k === 'down') { ed.down(); renderEntry(); return; }
+    if (k === 'esc' && !ctrl) { return; }
+    if (k === 'click') return;
+    if (!ctrl && ed.isEmpty() && OPS_ANS.has(k) && S.hist.some((h) => h.out)) ed.insertText('ans');
+    if (editKey(ed, k, ctrl, shift)) renderEntry();
+  }
+
+  function refresh() {
+    renderOv();
+    if (S.mode === 'calc') renderEntry(); else renderEntry(ged, $('#gentry'));
+  }
+
+  function renderStatus() {
+    const M = S.mods;
+    $('#mCtrl').classList.toggle('on', M.ctrl);
+    $('#mShift').classList.toggle('on', M.shift || M.caps);
+    $('#mShift').textContent = M.caps ? '⇪' : '⇧';
+    $('#angInd').textContent = S.set.deg ? 'DEG' : 'RAD';
+    $('#modeInd').textContent = S.set.calc === 'approx' ? 'APPROX' : S.set.calc === 'exact' ? 'EXACT' : '';
+    document.querySelectorAll('.k[data-k="ctrl"]').forEach((b) => b.classList.toggle('lit', M.ctrl));
+    document.querySelectorAll('.k[data-k="shift"]').forEach((b) => b.classList.toggle('lit', M.shift || M.caps));
+  }
+
+  // ================================================================ 키패드 만들기
+  // [id, 라벨, ctrl라벨, 클래스]
+  const K = (id, label, cl, cls) => ({ id, label, cl: cl || '', cls: cls || '' });
+  const KEYS_TOP = {
+    esc: K('esc', 'esc', 'undo', 'f'), tab: K('tab', 'tab', '', 'f'),
+    on: K('on', '⌂ on', '', 'f'), doc: K('doc', 'doc ▸', '설정', 'f'), menu: K('menu', 'menu', '', 'f'),
+    ctrl: K('ctrl', 'ctrl', '', 'f ctrl'), shift: K('shift', 'shift', 'caps', 'f'),
+    var: K('var', 'var', 'sto→', 'f'), del: K('del', 'del', 'clear', 'f'),
+  };
+  const MAIN = [
+    [K('eq', '=', '≠≥>', 'f'), K('trig', 'trig', '', 'f'), K('tmpl', '<span class="ico-tmpl"></span>', '∞β°', 'f w3'), K('cat', '<span class="ico-cat"></span>', '', 'f w3'), K('div', '÷', '□/□', 'f')],
+    [K('pow', '^', 'ⁿ√', 'f'), K('sq', 'x²', '√', 'f'), K('7', '7', '', 'n'), K('8', '8', '', 'n'), K('9', '9', '', 'n'), K('mul', '×', '', 'f')],
+    [K('exp', 'eˣ', 'ln', 'f'), K('tenx', '10ˣ', 'log', 'f'), K('4', '4', '', 'n'), K('5', '5', '', 'n'), K('6', '6', '', 'n'), K('sub', '−', '', 'f')],
+    [K('lp', '(', '[ ]', 'f'), K('rp', ')', '{ }', 'f'), K('1', '1', '', 'n'), K('2', '2', '', 'n'), K('3', '3', '', 'n'), K('add', '+', '', 'f')],
+    [null, null, K('0', '0', '', 'n'), K('dot', '.', '', 'n'), K('neg', '(−)', 'ans', 'n'), K('enter', 'enter', '≈', 'f enter')],
+  ];
+  const ALPHA = [
+    [K('ee', 'EE', 'ⅈ', 'f'), ...'abcdefg'.split('').map((c) => K(c, c, '', 'a'))],
+    [K('pi', 'π▸', '▸', 'f'), ...'hijklmn'.split('').map((c) => K(c, c, '', 'a'))],
+    [K('qe', '?!▸', '', 'f'), ...'opqrstu'.split('').map((c) => K(c, c, '', 'a'))],
+    [K('flag', '⚑', '단위', 'f'), ...'vwxyz'.split('').map((c) => K(c, c, '', 'a')), K('space', '␣', '_', 'a'), K('comma', ',', ':', 'a')],
+  ];
+
+  function keyEl(k) {
+    if (!k) return Object.assign(document.createElement('div'), { className: 'kgap' });
+    const w = document.createElement('div');
+    w.className = 'kw ' + (k.cls.split(' ').filter((c) => /^w\d$/.test(c)).join(' '));
+    const cl = document.createElement('div');
+    cl.className = 'cl';
+    cl.textContent = k.cl;
+    const b = document.createElement('button');
+    b.className = 'k ' + k.cls;
+    b.dataset.k = k.id;
+    b.innerHTML = k.label;
+    w.append(cl, b);
+    bindKey(b, k.id);
+    return w;
+  }
+
+  const REPEAT = new Set(['del', 'left', 'right', 'up', 'down']);
+  function bindKey(el, id) {
+    let t1 = null, t2 = null;
+    const stop = () => { clearTimeout(t1); clearInterval(t2); el.classList.remove('dn'); };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      el.classList.add('dn');
+      press(id);
+      if (REPEAT.has(id)) t1 = setTimeout(() => { t2 = setInterval(() => press(id), 70); }, 420);
+    });
+    el.addEventListener('pointerup', stop);
+    el.addEventListener('pointerleave', stop);
+    el.addEventListener('pointercancel', stop);
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  function buildKeypad() {
+    const T = $('#topkeys');
+    const place = (id, area) => { const e = keyEl(KEYS_TOP[id]); e.style.gridArea = area; T.appendChild(e); };
+    place('esc', 'esc'); place('tab', 'tab'); place('on', 'on'); place('doc', 'doc'); place('menu', 'menu');
+    place('ctrl', 'ctrl'); place('shift', 'shift'); place('var', 'var'); place('del', 'del');
+    // 터치패드
+    const pad = $('#pad');
+    pad.style.gridArea = 'pad';
+    T.appendChild(pad);
+    let t1 = null, t2 = null, dir = null;
+    const stop = () => { clearTimeout(t1); clearInterval(t2); pad.className = 'pad'; };
+    pad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const r = pad.getBoundingClientRect();
+      const dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5;
+      dir = Math.hypot(dx, dy) < 0.17 ? 'click' : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      pad.className = 'pad p-' + dir;
+      press(dir);
+      if (dir !== 'click') t1 = setTimeout(() => { t2 = setInterval(() => press(dir), 80); }, 420);
+    });
+    pad.addEventListener('pointerup', stop); pad.addEventListener('pointerleave', stop); pad.addEventListener('pointercancel', stop);
+
+    const Mn = $('#mainkeys');
+    MAIN.forEach((row) => row.forEach((k) => Mn.appendChild(keyEl(k))));
+    const A = $('#alphakeys');
+    ALPHA.forEach((row) => row.forEach((k) => A.appendChild(keyEl(k))));
+  }
+
+  // 컴퓨터 키보드 (확인용)
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.altKey) return;
+    const m = { Enter: 'enter', Backspace: 'del', Escape: 'esc', Tab: 'tab', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+      '+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '^': 'pow', '(': 'lp', ')': 'rp', '=': 'eq', '.': 'dot', ',': 'comma', ' ': 'space' };
+    let k = m[e.key];
+    if (!k && /^[0-9a-z]$/.test(e.key)) k = e.key;
+    if (!k && /^[A-Z]$/.test(e.key)) { S.mods.shift = true; k = e.key.toLowerCase(); }
+    if (!k) {
+      if (e.key.length === 1 && !S.ov.length) { e.preventDefault(); (S.mode === 'calc' ? ed : ged).insertText(e.key); refresh(); }
+      return;
+    }
+    e.preventDefault();
+    if (e.ctrlKey) S.mods.ctrl = true;
+    press(k);
+  });
+
+  // ================================================================ 크기 맞추기
+  let SC = 1;
+  function scale() { return SC; }
+  function fit() {
+    const dev = $('#device');
+    document.documentElement.style.setProperty('--u', '1px');
+    document.documentElement.style.setProperty('--kh', '1');
+    const hU = dev.offsetHeight;     // u=1px 일 때 높이 = 단위 수
+    const hK = $('.keypad').offsetHeight;
+    const cs = getComputedStyle(document.body);
+    const availH = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const u = Math.min(window.innerWidth / 100, availH / hU);
+    document.documentElement.style.setProperty('--u', u + 'px');
+    // 남는 세로 공간은 키 높이로 (실물처럼 화면 전체를 채움)
+    const spare = availH - hU * u;
+    const kh = spare > 0 ? Math.min(1.45, 1 + spare / (hK * u)) : 1;
+    document.documentElement.style.setProperty('--kh', String(kh));
+    const scr = $('#scrwrap');
+    SC = scr.clientWidth / 320;
+    $('#scr').style.transform = `scale(${SC})`;
+    if (S.mode === 'graph') drawGraph();
+  }
+  window.addEventListener('resize', fit);
+
+  // ================================================================ 시작
+  buildKeypad();
+  fit();
+  renderStatus();
+  renderHist();
+  renderEntry();
+  setMode('calc');
   engine.start();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); refresh(); });
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
