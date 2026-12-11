@@ -21,7 +21,7 @@
   };
   const ed = new MathEditor();
   const ged = new MathEditor();
-  const saveHist = () => LS.set('hist', S.hist.filter((h) => !h.pending).slice(-150));
+  const saveHist = () => LS.set(S.scratch ? 'shist' : 'hist', S.hist.filter((h) => !h.pending).slice(-150));
 
   // ================================================================ 엔진
   const engine = {
@@ -652,7 +652,7 @@
   // ---------- Home 화면 (전원 켜면 처음 나오는 화면)
   let homeSel = 0, lastMode = null;
   const HOME_ACT = [
-    () => setMode('calc'),
+    () => openScratch(),
     () => setMode('graph'),
     () => openMenu('New Document', [['Add Calculator', () => setMode('calc')], ['Add Graphs', () => setMode('graph')]]),
     () => setMode(lastMode || 'calc'),
@@ -660,7 +660,40 @@
     () => setMode(lastMode || 'calc'),
     openSettings,
   ];
-  function goHome() { closeAll(); setMode('home'); }
+  function goHome() { closeAll(); if (S.scratch) closeScratch(true); setMode('home'); }
+
+  // ---------- Scratchpad (문서 위에 뜨는 따로 쓰는 계산 창)
+  let docSave = null;
+  function openScratch() {
+    if (S.scratch) return;
+    closeAll();
+    docSave = { mode: S.mode, hist: S.hist, ed: ed.toJSON(), sel: S.sel };
+    S.scratch = true;
+    S.hist = LS.get('shist', []); S.sel = null;
+    ed.fromJSON(LS.get('sed', []));
+    $('#scr').classList.add('scratch');
+    showMode('calc');
+    renderHist();
+  }
+  function closeScratch(silent) {
+    if (!S.scratch) return;
+    if (S.hist.some((h) => h.pending)) return;
+    closeAll();
+    LS.set('sed', ed.toJSON());
+    saveHist();
+    S.scratch = false;
+    $('#scr').classList.remove('scratch');
+    S.hist = docSave.hist; S.sel = docSave.sel; ed.fromJSON(docSave.ed);
+    const m = docSave.mode; docSave = null;
+    if (!silent) { setMode(m); renderHist(); }
+  }
+  function toggleScratch() { if (S.scratch) closeScratch(); else openScratch(); }
+
+  // ---------- 페이지 (1.1 Calculator, 1.2 Graphs)
+  function pageSorter() {
+    openMenu('Page Sorter', [['1.1  Calculator', () => setMode('calc')], ['1.2  Graphs', () => setMode('graph')]]);
+    const o = top(); o.levels[0].sel = S.mode === 'graph' ? 1 : 0;
+  }
   function renderHome() {
     document.querySelectorAll('#homeApp [data-i]').forEach((el) => el.classList.toggle('sel', +el.dataset.i === homeSel));
     $('#hfoot').textContent = engine.ready ? '' : '계산 엔진 준비 중…';
@@ -773,7 +806,11 @@
       <tr><td>▲ (터치패드 위)</td><td>이전 기록 선택 → enter 로 붙여넣기</td></tr>
       <tr><td>menu</td><td>3 Algebra, 4 Calculus, 7 Matrix … (숫자키로 바로 선택)</td></tr>
       <tr><td>doc</td><td>설정, 기록/변수 지우기</td></tr>
-      <tr><td>⌂ on</td><td>Calculator / Graphs 전환</td></tr>
+      <tr><td>⌂ on</td><td>Home 화면 (다시 누르면 돌아감)</td></tr>
+      <tr><td>계산기 모양 키</td><td>Scratchpad 창 열기/닫기 (따로 쓰는 계산 창)</td></tr>
+      <tr><td>터치패드 문지르기</td><td>화면 포인터 이동 → 가운데 눌러 클릭</td></tr>
+      <tr><td>ctrl ◀ / ctrl ▶</td><td>이전 / 다음 페이지 (1.1 Calculator ↔ 1.2 Graphs)</td></tr>
+      <tr><td>ctrl ▲</td><td>페이지 목록 (Page Sorter)</td></tr>
       <tr><td>shift</td><td>대문자 (두 번: 고정)</td></tr>
       </table>
       <p>글자 e, i 는 변수입니다. 자연상수는 eˣ 키(ℯ), 허수는 ctrl EE(ⅈ).<br>
@@ -787,13 +824,17 @@
   const gdata = [];
   let trace = null;   // {f, i}
   function setMode(m) {
-    if (m !== 'home') lastMode = m;
+    if (S.scratch && m !== 'calc') closeScratch(true);
+    if (m !== 'home' && !S.scratch) lastMode = m;
+    showMode(m);
+  }
+  function showMode(m) {
     S.mode = m;
     $('#calcApp').hidden = m !== 'calc';
     $('#graphApp').hidden = m !== 'graph';
     $('#homeApp').hidden = m !== 'home';
-    $('#ptab').hidden = m === 'home';
-    $('.dname').textContent = m === 'home' ? 'Home' : '*Unsaved';
+    $('.dname').textContent = m === 'home' ? 'Home' : S.scratch ? 'Scratchpad' : '*Unsaved';
+    $('#ptab').hidden = m === 'home' || S.scratch;
     $('#ptab').textContent = m === 'calc' ? '1.1' : '1.2';
     if (m === 'home') { renderHome(); return; }
     if (m === 'graph') { loadGraphEntry(); setTimeout(plotAll, 0); }
@@ -1007,6 +1048,8 @@
     M.ctrl = false; M.shift = false;
     renderStatus();
 
+    if (k !== 'click') hidePtr();
+    if (k === 'scratch') { toggleScratch(); return; }
     if (k === 'on') { if (S.mode === 'home' && lastMode) setMode(lastMode); else goHome(); return; }
     const o = top();
     if (o) {
@@ -1021,6 +1064,8 @@
     }
     if (S.mode === 'home') { homeKey(k); return; }
     if (k === 'doc') { docMenu(); return; }
+    if (ctrl && !S.scratch && (k === 'left' || k === 'right')) { setMode(S.mode === 'calc' ? 'graph' : 'calc'); return; }
+    if (ctrl && k === 'up' && !S.scratch) { pageSorter(); return; }
     if (S.mode === 'graph') { graphKey(k, ctrl, shift); return; }
 
     // ---- 계산기
@@ -1035,7 +1080,7 @@
     if (k === 'enter') { evaluate(ctrl); return; }
     if (k === 'up') { if (!ed.up()) moveSel(-1); else renderEntry(); return; }
     if (k === 'down') { ed.down(); renderEntry(); return; }
-    if (k === 'esc' && !ctrl) { return; }
+    if (k === 'esc' && !ctrl) { if (S.scratch && ed.isEmpty()) closeScratch(); return; }
     if (k === 'click') return;
     if (!ctrl && ed.isEmpty() && OPS_ANS.has(k) && S.hist.some((h) => h.out)) ed.insertText('ans');
     if (editKey(ed, k, ctrl, shift)) renderEntry();
@@ -1063,6 +1108,7 @@
   const K = (id, label, cl, cls) => ({ id, label, cl: cl || '', cls: cls || '' });
   const KEYS_TOP = {
     esc: K('esc', 'esc', 'undo', 'f'), tab: K('tab', 'tab', '', 'f'),
+    scratch: K('scratch', '<span class="ico-scr"></span>', '', 'f'),
     on: K('on', '⌂ on', '', 'f'), doc: K('doc', 'doc ▸', '설정', 'f'), menu: K('menu', 'menu', '', 'f'),
     ctrl: K('ctrl', 'ctrl', '', 'f ctrl'), shift: K('shift', 'shift', 'caps', 'f'),
     var: K('var', 'var', 'sto→', 'f'), del: K('del', 'del', 'clear', 'f'),
@@ -1113,27 +1159,73 @@
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  // ---------- 화면 포인터 (터치패드 문지르기)
+  const ptr = { on: false, x: 160, y: 120, el: null, t: null };
+  function showPtr() {
+    if (!ptr.el) { ptr.el = document.createElement('div'); ptr.el.id = 'ptr'; $('#scr').appendChild(ptr.el); }
+    ptr.on = true; ptr.el.style.display = 'block'; placePtr();
+  }
+  function hidePtr() { if (ptr.on) { ptr.on = false; ptr.el.style.display = 'none'; } }
+  function placePtr() {
+    clearTimeout(ptr.t); ptr.t = setTimeout(hidePtr, 8000);
+    ptr.el.style.transform = `translate(${ptr.x}px, ${ptr.y}px)`;
+  }
+  function movePtr(dx, dy) {
+    ptr.x = Math.max(0, Math.min(318, ptr.x + dx)); ptr.y = Math.max(0, Math.min(238, ptr.y + dy));
+    placePtr();
+  }
+  function ptrClick() {
+    const r = $('#scr').getBoundingClientRect();
+    ptr.el.style.display = 'none';
+    const el = document.elementFromPoint(r.left + ptr.x * SC + 1, r.top + ptr.y * SC + 1);
+    ptr.el.style.display = 'block'; placePtr();
+    if (el && $('#scr').contains(el)) {
+      if (navigator.vibrate) navigator.vibrate(6);
+      el.click();
+    }
+  }
+
   function buildKeypad() {
     const T = $('#topkeys');
     const place = (id, area) => { const e = keyEl(KEYS_TOP[id]); e.style.gridArea = area; T.appendChild(e); };
-    place('esc', 'esc'); place('tab', 'tab'); place('on', 'on'); place('doc', 'doc'); place('menu', 'menu');
+    place('esc', 'esc'); place('scratch', 'scr'); place('tab', 'tab'); place('on', 'on'); place('doc', 'doc'); place('menu', 'menu');
     place('ctrl', 'ctrl'); place('shift', 'shift'); place('var', 'var'); place('del', 'del');
     // 터치패드
     const pad = $('#pad');
     pad.style.gridArea = 'pad';
     T.appendChild(pad);
-    let t1 = null, t2 = null, dir = null;
+    // 짧게 누름 = 화살표/클릭, 길게 누름 = 반복, 문지르기 = 화면 포인터 이동
+    let t1 = null, t2 = null, dir = null, st = null;
     const stop = () => { clearTimeout(t1); clearInterval(t2); pad.className = 'pad'; };
     pad.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      try { pad.setPointerCapture(e.pointerId); } catch (_) {}
       const r = pad.getBoundingClientRect();
       const dx = (e.clientX - r.left) / r.width - 0.5, dy = (e.clientY - r.top) / r.height - 0.5;
       dir = Math.hypot(dx, dy) < 0.17 ? 'click' : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      st = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, glide: false, fired: false, w: r.width };
       pad.className = 'pad p-' + dir;
-      press(dir);
-      if (dir !== 'click') t1 = setTimeout(() => { t2 = setInterval(() => press(dir), 80); }, 420);
+      if (dir !== 'click') t1 = setTimeout(() => { if (st && !st.glide) { st.fired = true; press(dir); t2 = setInterval(() => press(dir), 80); } }, 380);
     });
-    pad.addEventListener('pointerup', stop); pad.addEventListener('pointerleave', stop); pad.addEventListener('pointercancel', stop);
+    pad.addEventListener('pointermove', (e) => {
+      if (!st || st.fired) return;
+      if (!st.glide && Math.hypot(e.clientX - st.x, e.clientY - st.y) > st.w * 0.06) {
+        st.glide = true; clearTimeout(t1); pad.className = 'pad glide'; showPtr();
+      }
+      if (st.glide) {
+        const f = 1.6 * 320 / st.w;
+        movePtr((e.clientX - st.lx) * f, (e.clientY - st.ly) * f);
+      }
+      st.lx = e.clientX; st.ly = e.clientY;
+    });
+    pad.addEventListener('pointerup', () => {
+      stop();
+      if (st && !st.glide && !st.fired) {
+        if (dir === 'click' && ptr.on) ptrClick(); else press(dir);
+      }
+      st = null;
+    });
+    pad.addEventListener('pointercancel', () => { stop(); st = null; });
 
     const Mn = $('#mainkeys');
     MAIN.forEach((row) => row.forEach((k) => Mn.appendChild(keyEl(k))));

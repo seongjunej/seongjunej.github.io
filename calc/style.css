@@ -147,8 +147,8 @@ button { font: inherit; border: 0; padding: 0; margin: 0; cursor: pointer; touch
   grid-template-rows: repeat(4, calc(var(--u) * 8.4 * var(--kh)));
   grid-template-areas:
     "esc   .     pad pad pad .    on"
-    "tab   .     pad pad pad .    doc"
-    ".     .     pad pad pad .    menu"
+    "scr   .     pad pad pad .    doc"
+    "tab   .     pad pad pad .    menu"
     "ctrl  shift .   .   .   var  del";
 }
 #topkeys .kw .k { font-size: calc(var(--u) * 2.9); }
@@ -205,3 +205,15 @@ button { font: inherit; border: 0; padding: 0; margin: 0; cursor: pointer; touch
 .hic.cur { background: #fff; border: 1px solid #6a7380; box-shadow: inset 0 -4px 0 #3a9b4c; }
 .hic.set { border-radius: 50%; width: 14px; background: radial-gradient(#fff 30%, #6a7380 32%); }
 .hfoot { width: 100%; font-size: 8.5px; color: #59616c; text-align: center; height: 12px; line-height: 12px; }
+
+.ico-scr { display: inline-block; width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f3f5' stroke-width='1.6'%3E%3Crect x='5' y='2.5' width='14' height='19' rx='2'/%3E%3Crect x='8' y='5.5' width='8' height='4'/%3E%3Cpath d='M8.5 13h1M12 13h1M15 13h.5M8.5 16h1M12 16h1M15 16h.5M8.5 19h1M12 19h1M15 19h.5' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E"); }
+
+/* Scratchpad: 문서 위에 뜬 창처럼 */
+#scr.scratch #calcApp { left: 4px; right: 4px; top: 18px; bottom: 3px; border: 1px solid #4f6fa8; border-radius: 4px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); padding-top: 13px; }
+#scr.scratch #calcApp::before { content: "Scratchpad  ·  Calculate"; position: absolute; left: 0; right: 0; top: 0; height: 13px; line-height: 13px; font-size: 8.5px; font-weight: 700; color: #fff; padding-left: 5px; background: linear-gradient(#6a8fcf, #45699f); border-radius: 3px 3px 0 0; }
+#scr.scratch { background: #c7ccd4; }
+
+/* 터치패드 포인터 */
+#ptr { position: absolute; left: 0; top: 0; width: 11px; height: 16px; z-index: 50; pointer-events: none; display: none;
+  background: no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 16'%3E%3Cpath d='M.5.5v13l3.2-3 2.3 5 2-1-2.3-4.8H10z' fill='%23fff' stroke='%23000'/%3E%3C/svg%3E"); }
+.pad.glide .ctr { box-shadow: inset 0 0 0 calc(var(--u) * .3) var(--blue); }
