@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>블록 대결</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* VOICE: 놀이방, 신나고 큼직하게. 아이가 한눈에 알아보는 모양.
+   IDEA: 탁자 위에 펼쳐 놓은 블록 카드 두 장 — 왼쪽은 아들(평면), 오른쪽은 어른(입체).
+   PICTURE: 두 장의 카드 속 블록 그림이 화면 대부분을 차지.
+   COLOUR and TYPE: 해바라기 노랑 바탕, 따뜻한 복숭아/하늘 카드, 숫자마다 블록 색. Jua 하나.
+   LAYOUT: 위 점수판, 가운데 두 카드 나란히(좁으면 위아래), 아래 시작 버튼과 시계. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffd23f,#141a33);--ink:light-dark(#2a1e05,#f4f1e8);
+  --card:light-dark(#fffaf0,#1f2747);--kid:light-dark(#ffe6cf,#3a2a2a);--big:light-dark(#d8ecff,#1f3350);
+  --line:light-dark(#2a1e05,#0a0e1f);--soft:light-dark(#6b5a2e,#b8b2a0);--go:#ff4d6d;--win:#18a957}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:3px solid var(--line);border-radius:16px;background:var(--card);min-height:44px;padding:6px 14px;box-shadow:0 4px 0 var(--line);transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+button:focus-visible,input:focus-visible{outline:4px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default;transform:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px max(3vw,14px) 6px}
+h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:400;letter-spacing:-.5px}
+h1 span{display:inline-block;width:.8em;height:.8em;border:3px solid var(--line);border-radius:6px;vertical-align:-.05em;margin-right:4px}
+.score{display:flex;align-items:center;gap:10px;font-size:22px}
+.score b{font-size:40px;font-weight:400;min-width:1.2em;text-align:center}
+.score small{font-size:15px;color:var(--soft)}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(10px,2vw,22px);padding:8px max(3vw,14px)}
+.side{background:var(--kid);border:4px solid var(--line);border-radius:26px;padding:14px;display:flex;flex-direction:column;gap:10px;position:relative;box-shadow:0 8px 0 var(--line)}
+.side.adult{background:var(--big)}
+.side.won{outline:8px solid var(--win);outline-offset:-2px}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.head input{width:6.5em;border:0;border-bottom:3px dashed var(--soft);background:transparent;font-size:26px;padding:0 2px}
+.tag{font-size:15px;border:2px solid var(--line);border-radius:99px;padding:2px 10px;background:var(--card)}
+.num{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:18px;color:var(--soft)}
+.num b{width:56px;height:56px;display:grid;place-items:center;border:4px solid var(--line);border-radius:14px;font-size:34px;font-weight:400;color:#1d1405;background:#fff}
+.fig{position:relative;height:clamp(250px,46vh,520px);background:var(--card);border:3px solid var(--line);border-radius:18px;overflow:hidden}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.split>svg{width:62%}
+.fig .hint{position:absolute;inset:8px 8px 8px auto;width:36%;background:var(--card);border:3px solid var(--line);border-radius:12px;display:none}
+.fig .hint.on{display:block}
+.fig .hint p{position:absolute;top:4px;left:8px;margin:0;font-size:13px;color:var(--soft)}
+.wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:24px;color:var(--soft);padding:20px}
+.wait i{font-style:normal;font-size:80px;display:block;line-height:1;color:var(--ink)}
+.crown{position:absolute;top:-22px;left:50%;translate:-50% 0;background:var(--win);color:#fff;border:4px solid var(--line);border-radius:99px;padding:4px 18px;font-size:26px;display:none;white-space:nowrap;z-index:2}
+.won .crown{display:block}.won .head{margin-top:16px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools button{font-size:16px}
+.time{margin-left:auto;font-size:22px;white-space:nowrap}
+.done{width:100%;font-size:clamp(24px,3.4vw,34px);padding:14px;border-radius:20px;background:var(--go);color:#fff}
+.adult .done{background:#3a7bff}
+.bar{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:14px max(3vw,14px) 26px}
+.start{font-size:clamp(28px,4vw,38px);padding:10px 42px;border-radius:24px;background:#fff;color:#1d1405}
+.clock{font-size:34px;min-width:4.2em;text-align:center;white-space:nowrap}
+.opts{display:flex;gap:10px 18px;flex-wrap:wrap;justify-content:center;font-size:16px;padding:0 14px 26px}
+.opts label{display:flex;align-items:center;gap:6px}
+.seg{display:inline-flex;border:3px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;box-shadow:none;min-height:40px;font-size:15px;padding:4px 12px;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.opts input[type=checkbox]{width:22px;height:22px;accent-color:var(--go)}
+.keys{font-size:14px;color:var(--soft);text-align:center;margin:0 0 20px}
+.cd{position:fixed;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);z-index:9}
+.cd.on{display:grid}
+.cd b{font-size:clamp(140px,34vw,320px);font-weight:400;line-height:1;color:var(--ink);-webkit-text-stroke:4px var(--line)}
+.cd b.pop{animation:pop .75s ease-out}
+.cd b.go{color:var(--go)}
+@keyframes pop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.conf{position:fixed;top:-20px;width:14px;height:14px;border:2px solid var(--line);border-radius:3px;z-index:8;animation:fall 2.2s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.cd b.pop,.conf{animation:none}.conf{display:none}}
+@media(max-width:600px){.arena{grid-template-columns:minmax(0,1fr)}.fig{height:clamp(220px,38vh,360px)}.side{padding:10px}.num b{width:46px;height:46px;font-size:28px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><span style="background:#ff6b5a"></span><span style="background:#ffb547"></span><span style="background:#4cc38a"></span> 블록 대결!</h1>
+  <div class="score" aria-live="polite">
+    <span id="sn0">아들</span><b id="s0">0</b><small>:</small><b id="s1">0</b><span id="sn1">어른</span>
+    <button id="reset" title="점수 초기화" style="font-size:14px;min-height:36px;padding:2px 10px">0:0</button>
+  </div>
+</header>
+
+<main class="arena">
+  <section class="side kid" id="p0">
+    <div class="crown">먼저 완성! 🏆</div>
+    <div class="head">
+      <input id="n0" value="아들" aria-label="왼쪽 이름" maxlength="8">
+      <span class="tag">입체 · 보통</span>
+      <div class="num">블록 <b id="k0">?</b></div>
+    </div>
+    <div class="fig" id="f0"><div class="wait"><div><i>?</i>시작을 누르면 모양이 나와요</div></div></div>
+    <div class="tools">
+      <button id="rl0" disabled aria-label="왼쪽으로 돌리기">↺ 돌리기</button>
+      <button id="rr0" disabled aria-label="오른쪽으로 돌리기">돌리기 ↻</button>
+      <button id="hb0" disabled aria-pressed="false">위에서 보기</button>
+      <span class="time" id="t0"></span>
+    </div>
+    <button class="done" id="d0" disabled>다 만들었어!</button>
+  </section>
+
+  <section class="side adult" id="p1">
+    <div class="crown">먼저 완성! 🏆</div>
+    <div class="head">
+      <input id="n1" value="어른" aria-label="오른쪽 이름" maxlength="8">
+      <span class="tag">입체 · 어려움</span>
+      <div class="num">블록 <b id="k1">?</b></div>
+    </div>
+    <div class="fig" id="f1"><div class="wait"><div><i>?</i>시작을 누르면 모양이 나와요</div></div></div>
+    <div class="tools">
+      <button id="rl1" disabled aria-label="왼쪽으로 돌리기">↺ 돌리기</button>
+      <button id="rr1" disabled aria-label="오른쪽으로 돌리기">돌리기 ↻</button>
+      <button id="hb1" disabled aria-pressed="false">위에서 보기</button>
+      <span class="time" id="t1"></span>
+    </div>
+    <button class="done" id="d1" disabled>다 만들었다!</button>
+  </section>
+</main>
+
+<div class="bar">
+  <button class="start" id="go">시작!</button>
+  <div class="clock" id="clock" aria-live="off">0.0초</div>
+</div>
+<div class="opts">
+  <label>아들 숫자 <span class="seg" data-k="kid"><button data-v="a">2~5</button><button data-v="b">3~7</button><button data-v="c">5~10</button></span></label>
+  <label>어른 숫자 <span class="seg" data-k="adult"><button data-v="1">1~10</button><button data-v="5">5~10</button><button data-v="8">8~10</button></span></label>
+  <label><input type="checkbox" id="same"> 같은 숫자로</label>
+  <label><input type="checkbox" id="snd" checked> 소리</label>
+</div>
+<p class="keys">키보드: 스페이스 = 시작 · A = 왼쪽 완성 · L = 오른쪽 완성</p>
+
+<div class="cd" id="cd" aria-live="assertive"><b id="cdn"></b></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const COL=['#ff6b5a','#ffa23a','#ffd84a','#8fd14f','#3cc7b4','#4aa8ff','#8a6cff','#ff6fb5','#9aa7b8','#f4c430'];
+const store={get(k,d){try{const v=localStorage.getItem('bb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bb_'+k,JSON.stringify(v))}catch(e){}}};
+const opt=Object.assign({kid:'b',adult:5,same:false,snd:true},store.get('opt2',{}));
+let score=store.get('score',[0,0]);
+let st='idle',t0=0,winner=-1,fin=[null,null],rot=[0,0],hint=[false,false],cur={n:[0,0],s:[null,null]},lastN=[0,0],raf=0;
+
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=amt<0?0:255,p=Math.abs(amt);r=Math.round(r+(t-r)*p);g=Math.round(g+(t-g)*p);b=Math.round(b+(t-b)*p);return `rgb(${r},${g},${b})`}
+const rnd=k=>Math.floor(Math.random()*k);
+const pick=a=>a[rnd(a.length)];
+
+/* ---------- 3D 모양 ---------- */
+const D6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const KR={a:[2,5],b:[3,7],c:[5,10]};
+function shape3(n,kid){
+  const maxZ=kid?2:3;
+  let best=null;
+  for(let tries=0;tries<200;tries++){
+    const s=new Set(['0,0,0']),cells=[[0,0,0]];
+    while(cells.length<n){
+      const xs=cells.map(c=>c[0]),ys=cells.map(c=>c[1]);
+      const cand=[];
+      for(const [x,y,z] of cells)for(const [dx,dy,dz] of D6){
+        const p=[x+dx,y+dy,z+dz],k=p.join(',');
+        if(p[2]<0||p[2]>maxZ||s.has(k))continue;
+        if(p[2]>0&&!s.has(p[0]+','+p[1]+','+(p[2]-1)))continue; // 아래가 받쳐줘야 함
+        if(Math.max(...xs,p[0])-Math.min(...xs,p[0])>2||Math.max(...ys,p[1])-Math.min(...ys,p[1])>2)continue;
+        cand.push(p);
+      }
+      if(!cand.length)break;
+      const up=cand.filter(p=>p[2]>0);
+      const ch=up.length&&Math.random()<(kid?.3:.4)?pick(up):pick(cand);
+      s.add(ch.join(','));cells.push(ch);
+    }
+    if(cells.length<n)continue;
+    const xs=cells.map(c=>c[0]),ys=cells.map(c=>c[1]),zs=cells.map(c=>c[2]);
+    const dx=Math.max(...xs)-Math.min(...xs),dy=Math.max(...ys)-Math.min(...ys),dz=Math.max(...zs);
+    const ok=n<3?true:n<5?dz>=1&&(dx>0&&dy>0||dz>=1&&dx+dy>0):dz>=1&&dx>0&&dy>0;
+    if(ok&&kid&&!visOK(cells,.4))continue;
+    best=best||cells;if(ok){best=cells;break}
+  }
+  const mx=Math.min(...best.map(c=>c[0])),my=Math.min(...best.map(c=>c[1]));
+  return best.map(([x,y,z])=>[x-mx,y-my,z]);
+}
+function visOK(cells,thr){
+  const S=24,cv=visOK.cv||(visOK.cv=document.createElement('canvas')),ctx=cv.getContext('2d',{willReadFrequently:true});
+  const P=(x,y,z)=>[(x-y)*.866*S,(x+y)*.5*S-z*S];
+  const hex=(x,y,z)=>[P(x,y,z+1),P(x+1,y,z+1),P(x+1,y,z),P(x+1,y+1,z),P(x,y+1,z),P(x,y+1,z+1)];
+  const all=cells.flatMap(c=>hex(...c)),x0=Math.min(...all.map(p=>p[0]))-2,y0=Math.min(...all.map(p=>p[1]))-2;
+  cv.width=Math.ceil(Math.max(...all.map(p=>p[0]))-x0+4);cv.height=Math.ceil(Math.max(...all.map(p=>p[1]))-y0+4);
+  const fill=(c,i)=>{ctx.fillStyle=`rgb(${i},0,0)`;ctx.beginPath();hex(...c).forEach((p,j)=>ctx[j?'lineTo':'moveTo'](p[0]-x0,p[1]-y0));ctx.fill()};
+  const count=()=>{const d=ctx.getImageData(0,0,cv.width,cv.height).data,n=new Array(cells.length+2).fill(0);for(let k=0;k<d.length;k+=4)if(!d[k+1]&&d[k+3]===255)n[d[k]]++;return n};
+  ctx.clearRect(0,0,cv.width,cv.height);fill(cells[0],1);const ref=count()[1];
+  ctx.clearRect(0,0,cv.width,cv.height);
+  cells.map((c,i)=>[c,i+1]).sort((a,b)=>(a[0][0]+a[0][1]+a[0][2])-(b[0][0]+b[0][1]+b[0][2])||a[0][2]-b[0][2]).forEach(([c,i])=>fill(c,i));
+  const n=count();for(let i=1;i<=cells.length;i++)if(n[i]<ref*thr)return false;return true;
+}
+function rotCells(cells,r){
+  let c=cells.map(p=>p.slice());
+  for(let i=0;i<(r%4+4)%4;i++)c=c.map(([x,y,z])=>[y,-x,z]);
+  const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));
+  return c.map(([x,y,z])=>[x-mx,y-my,z]);
+}
+const A=86.6,B=50,C=100;
+const pr=(x,y,z)=>[(x-y)*A,(x+y)*B-z*C];
+function poly(pts,fill,stroke){return `<polygon points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>`}
+function viewBox(pts,pad,minW){
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  let w=x1-x0,h=y1-y0;if(w<minW){x0-=(minW-w)/2;w=minW}if(h<minW){y0-=(minW-h)/2;h=minW}
+  return `${(x0-pad).toFixed(0)} ${(y0-pad).toFixed(0)} ${(w+pad*2).toFixed(0)} ${(h+pad*2).toFixed(0)}`;
+}
+function draw3(cells,col){
+  const s=new Set(cells.map(c=>c.join(',')));const has=(x,y,z)=>s.has(x+','+y+','+z);
+  const sorted=cells.slice().sort((a,b)=>(a[0]+a[1]+a[2])-(b[0]+b[1]+b[2])||a[2]-b[2]);
+  const ln=shade(col,-.6),all=[];let out='';
+  // 바닥 그림자
+  for(const [x,y,z] of cells)if(z===0)out+=poly([pr(x,y,0),pr(x+1,y,0),pr(x+1,y+1,0),pr(x,y+1,0)].map(p=>[p[0]+14,p[1]+10]),'rgba(0,0,0,.12)','none');
+  for(const [x,y,z] of sorted){
+    const top=[pr(x,y,z+1),pr(x+1,y,z+1),pr(x+1,y+1,z+1),pr(x,y+1,z+1)];
+    const rx=[pr(x+1,y,z),pr(x+1,y+1,z),pr(x+1,y+1,z+1),pr(x+1,y,z+1)];
+    const ly=[pr(x,y+1,z),pr(x+1,y+1,z),pr(x+1,y+1,z+1),pr(x,y+1,z+1)];
+    all.push(...top,...rx,...ly);
+    if(!has(x,y+1,z))out+=poly(ly,col,ln);
+    if(!has(x+1,y,z))out+=poly(rx,shade(col,-.28),ln);
+    if(!has(x,y,z+1)){out+=poly(top,shade(col,.4),ln);const c=pr(x+.5,y+.5,z+1);out+=`<ellipse cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="22" ry="12" fill="${shade(col,.65)}"/>`}
+  }
+  return `<svg viewBox="${viewBox(all,40,420)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="블록 ${cells.length}개로 만든 입체 모양">${out}</svg>`;
+}
+function drawTop(cells,col){
+  const h=new Map();for(const [x,y,z] of cells){const k=x+','+y;h.set(k,Math.max(h.get(k)||0,z+1))}
+  let out='',all=[];
+  const items=[...h.entries()].map(([k,v])=>[...k.split(',').map(Number),v]).sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
+  for(const [x,y,v] of items){const pts=[pr(x,y,0),pr(x+1,y,0),pr(x+1,y+1,0),pr(x,y+1,0)];all.push(...pts);out+=poly(pts,shade(col,.5),shade(col,-.6));const c=pr(x+.5,y+.5,0);out+=`<text x="${c[0].toFixed(1)}" y="${(c[1]+20).toFixed(1)}" text-anchor="middle" font-size="58" font-family="Jua,sans-serif" fill="#1d1405">${v}</text>`}
+  return `<p>위에서 본 높이</p><svg viewBox="${viewBox(all,30,260)}" preserveAspectRatio="xMidYMid meet" style="top:14px;height:calc(100% - 14px)">${out}</svg>`;
+}
+
+/* ---------- 그리기 ---------- */
+function render(){
+  const [a,b]=cur.n;
+  if(st==='idle'||st==='count'){
+    for(const i of [0,1]){$('f'+i).classList.remove('split');$('f'+i).innerHTML=`<div class="wait"><div><i>${st==='count'?'…':'?'}</i>${st==='count'?'준비!':'시작을 누르면 모양이 나와요'}</div></div>`;$('k'+i).textContent='?';$('k'+i).style.background='#fff'}
+    return;
+  }
+  $('k0').textContent=a;$('k0').style.background=COL[a-1];
+  $('k1').textContent=b;$('k1').style.background=COL[b-1];
+  for(const i of [0,1]){const col=COL[cur.n[i]-1],rc=rotCells(cur.s[i],rot[i]);
+    $('f'+i).classList.toggle('split',hint[i]);$('f'+i).innerHTML=draw3(rc,col)+`<div class="hint${hint[i]?' on':''}">${drawTop(rc,col)}</div>`}
+}
+function ui(){
+  const play=st==='play'||st==='done';
+  $('d0').disabled=!(st==='play'&&fin[0]==null);$('d1').disabled=!(st==='play'&&fin[1]==null);
+  for(const i of [0,1]){for(const id of ['rl','rr','hb'])$(id+i).disabled=!play;
+    $('hb'+i).setAttribute('aria-pressed',hint[i]);$('hb'+i).textContent=hint[i]?'위에서 보기 끄기':'위에서 보기'}
+  $('go').textContent=st==='idle'?'시작!':'다음 판!';$('go').disabled=st==='count'||(st==='play'&&winner<0);
+  $('p0').classList.toggle('won',winner===0);$('p1').classList.toggle('won',winner===1);
+  for(const i of [0,1])$('t'+i).textContent=fin[i]==null?'':(fin[i]/1000).toFixed(1)+'초 완성';
+  $('s0').textContent=score[0];$('s1').textContent=score[1];
+  $('sn0').textContent=$('n0').value||'왼쪽';$('sn1').textContent=$('n1').value||'오른쪽';
+  document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(opt[g.dataset.k])))));
+  $('same').checked=opt.same;$('snd').checked=opt.snd;
+}
+
+/* ---------- 소리 ---------- */
+let ac=null;
+function beep(f,d=.18,type='square',vol=.12,when=0){
+  if(!opt.snd)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}
+}
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.22,'triangle',.18,i*.12));
+
+/* ---------- 진행 ---------- */
+function pickN(lo,hi,avoid){let n;for(let i=0;i<8;i++){n=lo+rnd(hi-lo+1);if(n!==avoid)break}return n}
+function start(){
+  if(st==='count'||(st==='play'&&winner<0))return;
+  const [kl,kh]=KR[opt.kid]||KR.b,al=opt.adult;
+  let a=pickN(kl,kh,lastN[0]),b=pickN(al,10,lastN[1]);
+  if(opt.same){const lo=Math.max(kl,al),hi=kh;a=b=lo<=hi?pickN(lo,hi,lastN[0]):kh}
+  if(a===1&&b===1)b=2;
+  lastN=[a,b];cur={n:[a,b],s:[shape3(a,true),shape3(b,false)]};
+  winner=-1;fin=[null,null];rot=[0,0];hint=[false,false];st='count';render();ui();
+  const cd=$('cd'),cdn=$('cdn'),seq=['3','2','1','땡!'];cd.classList.add('on');
+  seq.forEach((s,i)=>setTimeout(()=>{
+    cdn.textContent=s;cdn.className=s==='땡!'?'pop go':'pop';void cdn.offsetWidth;
+    beep(s==='땡!'?880:440,s==='땡!'?.5:.2);
+    if(s==='땡!')setTimeout(()=>{cd.classList.remove('on');st='play';t0=performance.now();render();ui();tick()},650);
+  },i*900));
+}
+function tick(){cancelAnimationFrame(raf);const f=()=>{if(st!=='play')return;$('clock').textContent=((performance.now()-t0)/1000).toFixed(1)+'초';raf=requestAnimationFrame(f)};f()}
+function done(i){
+  if(st!=='play'||fin[i]!=null)return;
+  fin[i]=performance.now()-t0;
+  if(winner<0){winner=i;score[i]++;store.set('score',score);fanfare();confetti(i)}else beep(330,.25,'triangle',.15);
+  if(fin[0]!=null&&fin[1]!=null){st='done';$('clock').textContent=(Math.max(...fin)/1000).toFixed(1)+'초'}
+  ui();
+}
+function confetti(i){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const r=$('p'+i).getBoundingClientRect();
+  for(let k=0;k<40;k++){const e=document.createElement('div');e.className='conf';e.style.left=(r.left+Math.random()*r.width)+'px';e.style.background=pick(COL);e.style.animationDelay=(Math.random()*.6)+'s';e.style.animationDuration=(1.6+Math.random()*1.2)+'s';document.body.appendChild(e);setTimeout(()=>e.remove(),3600)}
+}
+
+/* ---------- 이벤트 ---------- */
+$('go').onclick=start;
+$('d0').onclick=()=>done(0);$('d1').onclick=()=>done(1);
+for(const i of [0,1]){$('rl'+i).onclick=()=>{rot[i]--;render()};$('rr'+i).onclick=()=>{rot[i]++;render()};$('hb'+i).onclick=()=>{hint[i]=!hint[i];render();ui()}}
+$('reset').onclick=()=>{score=[0,0];store.set('score',score);ui()};
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;{const v=b.dataset.v;opt[g.dataset.k]=isNaN(v)?v:+v}store.set('opt2',opt);ui()}));
+$('same').onchange=e=>{opt.same=e.target.checked;store.set('opt2',opt)};
+$('snd').onchange=e=>{opt.snd=e.target.checked;store.set('opt2',opt)};
+for(const i of [0,1]){const v=store.get('name'+i,null);if(v)$('n'+i).value=v;$('n'+i).addEventListener('input',e=>{store.set('name'+i,e.target.value);ui()})}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();start()}
+  else if(e.key==='a'||e.key==='A')done(0);
+  else if(e.key==='l'||e.key==='L')done(1);
+});
+render();ui();
+}
+</script>
+</body>
+</html>
