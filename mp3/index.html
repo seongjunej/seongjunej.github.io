@@ -28,12 +28,13 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @media (min-aspect-ratio:3/5){.bg{background:radial-gradient(60% 80% at 50% 50%,#0000,#0008),url(wood.jpg) center top/100% auto repeat}}
 /* 화면 */
 .screen{position:absolute;left:calc(77 / 672 * 100%);top:calc(333 / 1455 * 100%);width:calc(492 / 672 * 100%);height:calc(387 / 1455 * 100%);background:#f6f6fb;border-radius:.4cqw;overflow:hidden;display:flex;flex-direction:column;color:#111;font-size:4.6cqw}
-.bar{flex:0 0 11%;display:grid;grid-template-columns:12% 1fr 12%;align-items:center;padding:0 2cqw;
+.bar{flex:0 0 11%;display:grid;grid-template-columns:18% 1fr 18%;align-items:center;padding:0 2cqw;
   background:linear-gradient(#fdfdfd,#d9dbe0);border-bottom:1px solid #a7a9ae;font-weight:700;font-size:4.2cqw}
 .bar .ttl{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar svg{height:3.6cqw;width:auto;display:block}
-.bar .bat{justify-self:end}
-.view{flex:1;position:relative;display:flex}
+.bar .bat{justify-self:end;display:flex;align-items:center;gap:1cqw}
+.bar .moon{font-size:3.6cqw;color:#2a74d0;line-height:1}
+.view{flex:1;position:relative;display:flex;min-height:0}
 /* 목록 */
 .list{flex:1;display:grid;grid-template-rows:repeat(7,1fr);position:relative}
 .row{display:flex;align-items:center;gap:1cqw;padding:0 2.2cqw;white-space:nowrap;font-weight:600}
@@ -86,13 +87,35 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .screen::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:4;border-radius:inherit;
   background:linear-gradient(115deg,#ffffff30 0%,#ffffff10 30%,#fff0 30.5%),linear-gradient(#0000 70%,#2a2a6008);
   box-shadow:inset 0 .6cqw 1.4cqw #00000040,inset 0 0 0 1px #00000030}
+/* 화면 꺼짐 */
+.screen{transition:filter .9s}
+.dev.sleep .screen{filter:brightness(.36) saturate(.5)}
+/* 지금 재생 중: 별점, 가사 */
+.now .cnt{display:flex;justify-content:space-between}
+.now .cnt .st{color:#2a74d0;letter-spacing:.3cqw}
+.stars{text-align:center;font-size:6.4cqw;letter-spacing:1.6cqw;color:#2a74d0;line-height:1.1}
+.stars i{font-style:normal;color:#9aa0aa}
+.lyr{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:2cqw 3.4cqw 0}
+.lyr .clip{flex:1;overflow:hidden;position:relative}
+.lyr .in{white-space:pre-wrap;font-size:4.2cqw;line-height:1.55;font-weight:500;transition:transform .2s}
+.lyr .hd{font-weight:700;font-size:4cqw;margin-bottom:1.6cqw;color:#2a74d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 커버 플로우 */
+.flow{flex:1;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(#000 0%,#151515 55%,#000 100%);color:#fff}
+.cf{flex:1;position:relative;perspective:70cqw}
+.cv{position:absolute;left:50%;top:7%;width:26cqw;aspect-ratio:1;margin-left:-13cqw;transition:transform .32s ease,opacity .32s;
+  -webkit-box-reflect:below .4cqw linear-gradient(#0000 50%,#ffffff38)}
+.cv img,.cv .ph{width:100%;height:100%;object-fit:cover;display:block}
+.cv .ph{display:grid;place-items:center;text-align:center;word-break:keep-all;padding:2cqw;font-size:3.4cqw;font-weight:700;background:linear-gradient(135deg,#2c3e66,#6c4a8a 50%,#e0805a);color:#fff;overflow:hidden}
+.cfcap{text-align:center;padding:0 3cqw 1.6cqw;line-height:1.3}
+.cfcap b{display:block;font-size:4.2cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfcap span{font-size:3.6cqw;color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 </style>
 </head>
 <body>
 <div class="bg"></div>
 <div class="dev" id="dev">
   <div class="screen">
-    <div class="bar"><span id="stIcon"></span><span class="ttl" id="ttl">MP3</span><span class="bat"><svg viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="2" fill="#fff" stroke="#555"/><rect x="23" y="3.5" width="2.5" height="5" rx="1" fill="#555"/><rect x="2" y="2" width="19" height="8" rx="1" fill="#5bc24f"/></svg></span></div>
+    <div class="bar"><span id="stIcon"></span><span class="ttl" id="ttl">MP3</span><span class="bat"><span class="moon" id="moon"></span><svg viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="2" fill="#fff" stroke="#555"/><rect x="23" y="3.5" width="2.5" height="5" rx="1" fill="#555"/><rect x="2" y="2" width="19" height="8" rx="1" fill="#5bc24f"/></svg></span></div>
     <div class="view" id="view"></div>
     <div class="msg" id="msg" role="status"></div>
   </div>
@@ -158,7 +181,7 @@ async function readTags(file) {
         p = es;
       }
       const idLen = ver === 2 ? 3 : 4, hLen = ver === 2 ? 6 : 10;
-      const map = ver === 2 ? {TT2: 'title', TP1: 'artist', TAL: 'album', PIC: 'pic'} : {TIT2: 'title', TPE1: 'artist', TALB: 'album', APIC: 'pic'};
+      const map = ver === 2 ? {TT2: 'title', TP1: 'artist', TAL: 'album', PIC: 'pic', ULT: 'lyr'} : {TIT2: 'title', TPE1: 'artist', TALB: 'album', APIC: 'pic', USLT: 'lyr'};
       while (p + hLen < b.length && b[p]) {
         const id = String.fromCharCode(...b.subarray(p, p + idLen));
         let fs;
@@ -176,6 +199,11 @@ async function readTags(file) {
           else { while (i < d.length && d[i]) i++; i++ }
           if (!mime.includes('/')) mime = 'image/jpeg';
           out.cover = new Blob([d.slice(i)], {type: mime});
+        } else if (key === 'lyr' && !out.lyrics) {
+          const enc = d[0]; let i = 4; // 인코딩 1 + 언어 3
+          if (enc === 1 || enc === 2) { while (i + 1 < d.length && !(d[i] === 0 && d[i + 1] === 0)) i += 2; i += 2 }
+          else { while (i < d.length && d[i]) i++; i++ }
+          out.lyrics = decodeText(enc, d.subarray(i)).replace(/\r\n?/g, '\n');
         } else if (key && key !== 'pic' && !out[key]) out[key] = decodeText(d[0], d.subarray(1));
         p += hLen + fs;
       }
@@ -206,13 +234,13 @@ let tracks = [];                 // {id,name,title,artist,album,dur,cover,blob}
 const byId = id => tracks.find(t => t.id === id);
 let curId = null, queue = [], order = [];
 let shuffle = false, repeat = 0, clickOn = true, hapticOn = true, color = 'silver';
-let objURL = null;
+let objURL = null, dimSec = 15, sleepAt = 0, sleepEnd = false;
 const urls = new Map();          // 표지 그림 주소
 const coverURL = t => t && t.cover ? (urls.get(t.id) || (urls.set(t.id, URL.createObjectURL(t.cover)), urls.get(t.id))) : null;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fmt = s => !isFinite(s) || s < 0 ? '0:00' : `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
 const ko = (a, b) => a.localeCompare(b, 'ko');
-const saveState = () => localStorage.setItem('mp3state2', JSON.stringify({cur: curId, queue, shuffle, repeat, vol: audio.volume, clickOn, hapticOn, color}));
+const saveState = () => localStorage.setItem('mp3state2', JSON.stringify({cur: curId, queue, shuffle, repeat, vol: audio.volume, clickOn, hapticOn, color, dimSec}));
 
 // 아이폰은 audio.volume을 바꿀 수 없다
 const volOK = (() => { const a = new Audio(); a.volume = .5; return a.volume === .5 })();
@@ -244,6 +272,10 @@ const musicMenu = () => menu('음악', () => [
   {label: '가수', arrow: true, sub: () => groupMenu('가수', 'artist', '알 수 없는 가수')},
   {label: '앨범', arrow: true, sub: () => groupMenu('앨범', 'album', '알 수 없는 앨범')},
   {label: '추가한 순서', arrow: true, sub: () => menu('추가한 순서', () => songItems(tracks))},
+  {label: '별점', arrow: true, sub: () => menu('별점', () => [5, 4, 3, 2, 1].map(r => {
+    const list = tracks.filter(t => (t.rating || 0) === r);
+    return {label: '★'.repeat(r), right: list.length + '곡', arrow: true, sub: () => menu('★'.repeat(r), () => songItems(list))};
+  }))},
 ]);
 const confirmMenu = (title, q, yes, fn) => menu(title, () => [{label: '취소', act: pop}, {label: yes, act: fn}], {note: q, sel: 0});
 const settingsMenu = () => menu('설정', () => [
@@ -251,6 +283,7 @@ const settingsMenu = () => menu('설정', () => [
   {label: '반복', right: ['끔', '전체', '한 곡'][repeat], act: () => { repeat = (repeat + 1) % 3; saveState(); render() }},
   {label: '클릭음', right: clickOn ? '켬' : '끔', act: () => { clickOn = !clickOn; saveState(); render() }},
   {label: '진동', right: hapticOn ? '켬' : '끔', act: () => { hapticOn = !hapticOn; saveState(); render() }},
+  {label: '화면 꺼짐', right: dimSec ? (dimSec < 60 ? dimSec + '초' : dimSec / 60 + '분') : '끔', act: () => { const o = [15, 30, 60, 0]; dimSec = o[(o.indexOf(dimSec) + 1) % o.length]; saveState(); wake(); render() }},
   {label: '노래 지우기', arrow: true, sub: () => menu('노래 지우기', () => tracks.length ? tracks.map(t => ({label: t.title, act: () =>
     push(confirmMenu('지우기', `‘${t.title}’을(를) 지울까요?`, '지우기', () => { removeTrack(t.id); pop(); toast('지웠어요') }))})) : [{label: '노래 없음'}])},
   {label: '모두 지우기', arrow: true, sub: () => confirmMenu('모두 지우기', `노래 ${tracks.length}곡을 모두 지울까요?`, '모두 지우기', async () => { await clearAll(); toMain(); toast('모두 지웠어요') })},
@@ -262,11 +295,47 @@ const settingsMenu = () => menu('설정', () => [
 ]);
 const mainMenu = () => menu('MP3', () => [
   {label: '음악', arrow: true, sub: musicMenu},
+  {label: '커버 플로우', arrow: true, sub: () => ({kind: 'flow', title: '커버 플로우', sel: Math.max(0, albums().findIndex(a => a.tracks.some(t => t.id === curId)))})},
   {label: '무작위로 재생', act: shuffleAll},
   ...(curId ? [{label: '지금 재생 중', arrow: true, sub: nowScreen}] : []),
   {label: '노래 추가', act: addSongs},
+  {label: '잠자기 타이머', arrow: true, sub: sleepMenu},
   {label: '설정', arrow: true, sub: settingsMenu},
-], {side: true});
+], {side: true, live: true});
+/* 잠자기 타이머 */
+function sleepLabel() { return sleepAt ? Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) + '분' : sleepEnd ? '곡 끝' : '' }
+const sleepMenu = () => menu('잠자기 타이머', () => [
+  {label: sleepAt || sleepEnd ? '끄기' : '끔', right: sleepAt || sleepEnd ? '남은 시간 ' + sleepLabel() : '✓', act: () => setSleep(0)},
+  ...[15, 30, 45, 60, 90].map(m => ({label: m + '분', act: () => setSleep(m)})),
+  {label: '이 곡이 끝나면', right: sleepEnd ? '✓' : '', act: () => setSleep(-1)},
+], {live: true});
+function setSleep(m) {
+  sleepAt = m > 0 ? Date.now() + m * 60000 : 0; sleepEnd = m < 0;
+  pop(); toast(m > 0 ? `${m}분 뒤에 꺼져요` : m < 0 ? '이 곡이 끝나면 꺼져요' : '잠자기 타이머 끔');
+}
+let fading = null;
+function checkSleep() {
+  $('moon').textContent = sleepAt || sleepEnd ? '☾' : '';
+  if (sleepAt && Date.now() >= sleepAt) { sleepAt = 0; sleepStop() }
+}
+function sleepStop() {
+  $('moon').textContent = '';
+  if (audio.paused) return;
+  if (!volOK) { audio.pause(); return }
+  const v0 = audio.volume; let k = 0; clearInterval(fading);
+  fading = setInterval(() => { k++; audio.volume = Math.max(0, v0 * (1 - k / 40)); if (k >= 40) { clearInterval(fading); audio.pause(); audio.volume = v0 } }, 200);
+}
+setInterval(() => { checkSleep(); if (cur()?.live) render() }, 10000);
+/* 커버 플로우용 앨범 묶음 */
+function albums() {
+  const m = new Map();
+  tracks.forEach(t => { const k = t.album || '알 수 없는 앨범'; if (!m.has(k)) m.set(k, {name: k, artist: t.artist, cover: null, tracks: []}); const a = m.get(k); a.tracks.push(t); if (!a.cover && t.cover) a.cover = t; });
+  return [...m.values()].sort((a, b) => ko(a.name, b.name));
+}
+/* 화면 꺼짐 */
+let dimTimer;
+function wake() { $('dev').classList.remove('sleep'); clearTimeout(dimTimer); if (dimSec) dimTimer = setTimeout(() => $('dev').classList.add('sleep'), dimSec * 1000) }
+['pointerdown', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, wake, {capture: true, passive: true}));
 const nowScreen = () => ({kind: 'now', title: '지금 재생 중', mode: 'normal'});
 
 /* ---------- 그리기 ---------- */
@@ -277,6 +346,8 @@ function render() {
   const s = cur(), v = $('view');
   $('ttl').textContent = s.title;
   $('stIcon').innerHTML = curId ? (audio.paused ? ICON_PAUSE : ICON_PLAY) : '';
+  $('moon').textContent = sleepAt || sleepEnd ? '☾' : '';
+  if (s.kind === 'flow') { renderFlow(s, v); return }
   if (s.kind === 'menu') {
     const items = s.items(); s._items = items;
     s.sel = Math.max(0, Math.min(s.sel, items.length - 1));
@@ -297,8 +368,9 @@ function render() {
   } else {
     const t = byId(curId);
     if (!t) { v.innerHTML = '<div class="empty">재생 중인 노래가 없어요</div>'; return }
+    if (s.mode === 'lyrics') { renderLyrics(s, v, t); return }
     const u = coverURL(t), pos = order.indexOf(curId);
-    v.innerHTML = `<div class="now"><div class="cnt">${pos + 1} / ${order.length}</div>
+    v.innerHTML = `<div class="now"><div class="cnt"><span>${pos + 1} / ${order.length}</span><span class="st">${'★'.repeat(t.rating || 0)}</span></div>
       <div class="main"><div class="art">${u ? `<img src="${u}" alt="">` : '♪'}</div>
       <div class="info"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist || t.name)}</div><div class="b">${esc(t.album)}</div></div></div>
       <div class="prog" id="prog"></div></div>`;
@@ -314,10 +386,48 @@ function drawProg() {
     p.innerHTML = `<div class="vol"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/></svg><div class="track"><i style="width:${vv * 100}%"></i></div><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path d="M15 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14" stroke="#000" stroke-width="2" fill="none"/></svg></div><div class="times"><span>&nbsp;</span></div>`;
     return;
   }
+  if (cur().mode === 'rate') {
+    const r = byId(curId)?.rating || 0;
+    p.innerHTML = `<div class="stars">${'★'.repeat(r)}<i>${'•'.repeat(5 - r)}</i></div><div class="times"><span></span><span>별점</span><span></span></div>`;
+    return;
+  }
   const f = d ? Math.min(1, c / d) : 0;
   const seek = cur().mode === 'seek';
   p.innerHTML = `<div class="track"><i style="width:${seek ? 0 : f * 100}%"></i>${seek ? `<b style="left:${f * 100}%"></b>` : ''}</div>
     <div class="times"><span>${fmt(c)}</span><span>${seek ? '이동' : ''}</span><span>-${fmt(d - c)}</span></div>`;
+}
+
+function renderLyrics(s, v, t) {
+  if (t.lyrics === undefined) { // 예전에 추가한 곡은 가사를 다시 읽는다
+    t.lyrics = ''; readTags(t.blob).then(tg => { t.lyrics = tg.lyrics || ''; saveTrack(t); if (cur() === s && s.mode === 'lyrics') render() });
+  }
+  const txt = t.lyrics || '이 곡에는 가사가 없어요.\n\nMP3 파일 안에 가사가 들어 있으면 여기에 보여요.';
+  v.innerHTML = `<div class="lyr"><div class="hd">${esc(t.title)}</div><div class="clip"><div class="in" id="lyrIn">${esc(txt)}</div></div></div>`;
+  s.ly = s.ly || 0; scrollLyrics(s, 0);
+}
+function scrollLyrics(s, n) {
+  const el = $('lyrIn'); if (!el) return;
+  const box = el.parentElement, line = parseFloat(getComputedStyle(el).lineHeight) || 20;
+  const max = Math.max(0, el.scrollHeight - box.clientHeight + line * .5);
+  const ny = Math.max(0, Math.min(max, s.ly + n * line));
+  if (ny !== s.ly || n === 0) { if (n) tick(); s.ly = ny; el.style.transform = `translateY(${-ny}px)` }
+}
+function renderFlow(s, v) {
+  const al = albums(); s._al = al;
+  if (!al.length) { v.innerHTML = '<div class="empty">노래를 추가하면 앨범이 여기에 나와요</div>'; return }
+  s.sel = Math.max(0, Math.min(s.sel, al.length - 1));
+  v.innerHTML = `<div class="flow"><div class="cf">${al.map(a => { const u = coverURL(a.cover); return `<div class="cv">${u ? `<img src="${u}" alt="">` : `<div class="ph">${esc(a.name)}</div>`}</div>` }).join('')}</div>
+    <div class="cfcap"><b id="cfA"></b><span id="cfB"></span></div></div>`;
+  placeFlow(s);
+}
+function placeFlow(s) {
+  const els = $('view').querySelectorAll('.cv'), a = s._al[s.sel];
+  els.forEach((el, i) => {
+    const d = i - s.sel, ad = Math.abs(d), sg = Math.sign(d);
+    el.style.zIndex = 100 - ad; el.style.opacity = ad > 6 ? 0 : 1;
+    el.style.transform = d ? `translateX(${sg * (17 + (ad - 1) * 6.5)}cqw) rotateY(${-sg * 68}deg) scale(.92)` : 'translateZ(6cqw)';
+  });
+  $('cfA').textContent = a.name; $('cfB').textContent = `${a.artist || '알 수 없는 가수'} · ${a.tracks.length}곡`;
 }
 
 /* ---------- 휠 동작 ---------- */
@@ -327,6 +437,16 @@ function rotate(n) {
     const len = (s._items || s.items()).length;
     const ns = Math.max(0, Math.min(len - 1, s.sel + n));
     if (ns !== s.sel) { s.sel = ns; tick(); render() }
+  } else if (s.kind === 'flow') {
+    if (!s._al?.length) return;
+    const ns = Math.max(0, Math.min(s._al.length - 1, s.sel + n));
+    if (ns !== s.sel) { s.sel = ns; tick(); placeFlow(s) }
+  } else if (s.kind === 'now' && curId && s.mode === 'lyrics') {
+    scrollLyrics(s, n);
+  } else if (s.kind === 'now' && curId && s.mode === 'rate') {
+    const t = byId(curId), r = Math.max(0, Math.min(5, (t.rating || 0) + n));
+    if (r !== (t.rating || 0)) { t.rating = r; tick(); saveTrack(t); drawProg() }
+    armMode(s);
   } else if (s.kind === 'now' && curId) {
     if (s.mode === 'seek' || !volOK) {
       if (s.mode !== 'seek') { s.mode = 'seek' }
@@ -339,11 +459,18 @@ function rotate(n) {
     }
   }
 }
-function armMode(s) { clearTimeout(modeTimer); modeTimer = setTimeout(() => { s.mode = 'normal'; drawProg() }, 3500) }
+function armMode(s) { clearTimeout(modeTimer); modeTimer = setTimeout(() => { if (s.mode === 'lyrics') return; s.mode = 'normal'; drawProg(); render() }, 3500) }
 function select() {
   const s = cur(); tick();
   if (s.kind === 'menu') { const it = (s._items || s.items())[s.sel]; if (!it) return; if (it.sub) push(it.sub()); else it.act?.() }
-  else if (s.kind === 'now' && curId) { s.mode = s.mode === 'seek' ? 'normal' : 'seek'; volShowUntil = 0; if (s.mode === 'seek') armMode(s); drawProg() }
+  else if (s.kind === 'flow') { const a = s._al?.[s.sel]; if (a) push(menu(a.name, () => songItems(a.tracks))) }
+  else if (s.kind === 'now' && curId) {
+    // 가운데 버튼: 위치 이동 → 별점 → 가사 → 처음
+    const next = {normal: 'seek', seek: 'rate', rate: 'lyrics', lyrics: 'normal'};
+    s.mode = next[s.mode] || 'normal'; s.ly = 0; volShowUntil = 0; clearTimeout(modeTimer);
+    if (s.mode === 'seek' || s.mode === 'rate') armMode(s);
+    render();
+  }
 }
 function pressMenu() { tick(); pop() }
 function pressPlay() {
@@ -461,7 +588,7 @@ function load(id, autoplay = true, at = 0) {
   if (objURL) URL.revokeObjectURL(objURL);
   objURL = URL.createObjectURL(t.blob); audio.src = objURL;
   if (at) audio.addEventListener('loadedmetadata', () => audio.currentTime = at, {once: true});
-  setSession(t); render(); saveState();
+  setSession(t); const sc = cur(); if (sc && sc.kind === 'now') sc.ly = 0; render(); saveState();
   if (autoplay) play();
 }
 function play() { if (!curId) return; audio.play().catch(e => console.warn(e)) }
@@ -476,10 +603,10 @@ function step(d, manual) {
   if (k < 0) k = order.length - 1;
   load(order[k], manual ? !audio.paused : true);
 }
-audio.onended = () => { if (repeat === 2) { audio.currentTime = 0; play() } else step(1, false) };
+audio.onended = () => { if (sleepEnd) { sleepEnd = false; $('moon').textContent = ''; return } if (repeat === 2) { audio.currentTime = 0; play() } else step(1, false) };
 audio.onplay = audio.onpause = () => { $('stIcon').innerHTML = curId ? (audio.paused ? ICON_PAUSE : ICON_PLAY) : ''; if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; saveState() };
 let lastSave = 0;
-audio.ontimeupdate = () => { drawProg(); if (Date.now() - lastSave > 5000) { lastSave = Date.now(); localStorage.setItem('mp3time', audio.currentTime) } };
+audio.ontimeupdate = () => { drawProg(); if (sleepAt && Date.now() >= sleepAt) checkSleep(); if (Date.now() - lastSave > 5000) { lastSave = Date.now(); localStorage.setItem('mp3time', audio.currentTime) } };
 audio.onloadedmetadata = () => {
   const t = byId(curId); if (t && !t.dur && isFinite(audio.duration)) { t.dur = audio.duration; saveTrack(t) }
   drawProg(); posState();
@@ -513,7 +640,7 @@ async function addFiles(list) {
     const tags = await readTags(f);
     const tr = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: f.name,
       title: tags.title || f.name.replace(/\.[^.]+$/, ''), artist: tags.artist || '', album: tags.album || '',
-      cover: tags.cover || null, blob: f, dur: await probeDuration(f)};
+      cover: tags.cover || null, lyrics: tags.lyrics || '', rating: 0, blob: f, dur: await probeDuration(f)};
     tracks.push(tr); saveTrack(tr);
   }
   if (curId) queue.push(...tracks.slice(-files.length).map(t => t.id)), rebuildOrder(curId);
@@ -542,7 +669,7 @@ addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; addFiles(e.da
 /* ---------- 시작 ---------- */
 (async () => {
   const st = JSON.parse(localStorage.getItem('mp3state2') || localStorage.getItem('mp3state') || '{}');
-  shuffle = !!st.shuffle; repeat = st.repeat || 0; clickOn = st.clickOn ?? true; hapticOn = st.hapticOn ?? true; color = st.color || 'silver';
+  shuffle = !!st.shuffle; repeat = st.repeat || 0; clickOn = st.clickOn ?? true; hapticOn = st.hapticOn ?? true; dimSec = st.dimSec ?? 15; color = st.color || 'silver';
   audio.volume = typeof st.vol === 'number' ? st.vol : .8;
   stack.push(mainMenu());
   try {
@@ -555,6 +682,7 @@ addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; addFiles(e.da
   rebuildOrder(st.cur);
   if (st.cur && byId(st.cur)) load(st.cur, false, +localStorage.getItem('mp3time') || 0);
   render();
+  wake();
   if (!tracks.length) toast('가운데 버튼으로 ‘노래 추가’를 골라 보세요', 3000);
   navigator.storage?.persist?.();
 })();
