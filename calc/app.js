@@ -29,7 +29,7 @@
     start() {
       this.ready = false;
       setBusy(true, 'load');
-      this.w = new Worker('worker.js?v7', { type: 'module' });
+      this.w = new Worker('worker.js?v8', { type: 'module' });
       this.w.onmessage = (e) => this.onmsg(e.data);
       this.w.onerror = (e) => alertBox('Error', '엔진 오류: ' + (e.message || ''));
       renderHist();
