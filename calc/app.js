@@ -29,7 +29,7 @@
     start() {
       this.ready = false;
       setBusy(true, 'load');
-      this.w = new Worker('worker.js?v6', { type: 'module' });
+      this.w = new Worker('worker.js?v8', { type: 'module' });
       this.w.onmessage = (e) => this.onmsg(e.data);
       this.w.onerror = (e) => alertBox('Error', '엔진 오류: ' + (e.message || ''));
       renderHist();
@@ -1290,7 +1290,18 @@
     const hK = $('.keypad').offsetHeight;
     const cs = getComputedStyle(document.body);
     // 실제로 배치된 body 높이를 잰다 (아이폰 홈 화면 앱은 innerHeight 와 CSS 높이가 다를 때가 있음)
-    const vh = document.body.getBoundingClientRect().height || window.innerHeight;
+    let vh = document.body.getBoundingClientRect().height || window.innerHeight;
+    // 아이폰 홈 화면 앱: CSS 높이가 상태줄 높이만큼 짧게 잡히는 문제 → 실제 화면 높이로 늘림
+    if (navigator.standalone === true) {
+      const portrait = window.innerHeight >= window.innerWidth;
+      const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+      if (full > vh) {
+        vh = full;
+        document.documentElement.style.height = full + 'px';
+        document.body.style.bottom = 'auto';
+        document.body.style.height = full + 'px';
+      }
+    }
     const availH = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const W = document.documentElement.clientWidth || window.innerWidth;
     // 폭을 꽉 채우는 것이 우선. 세로가 모자라면 키 높이를 먼저 줄이고(최소 0.78), 그래도 모자랄 때만 전체를 축소

@@ -1,7 +1,7 @@
 /* 오프라인 캐시: 처음 한 번 받은 뒤에는 인터넷 없이 실행 */
-const CACHE = 'cas-v6';
+const CACHE = 'cas-v8';
 const FILES = [
-  './', 'index.html', 'style.css?v6', 'app.js?v6', 'editor.js?v6', 'formulas.js?v6', 'worker.js?v6', 'cas.py?v6',
+  './', 'index.html', 'style.css?v8', 'app.js?v8', 'editor.js?v8', 'formulas.js?v8', 'worker.js?v8', 'cas.py?v8',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'vendor/katex/katex.min.js', 'vendor/katex/katex.min.css',
   "vendor/katex/fonts/KaTeX_AMS-Regular.woff2",

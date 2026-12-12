@@ -864,6 +864,29 @@ def eqify(s):
     return lst(s)
 
 
+def _resolve(v, seen):
+    """식 안의 문자 중 값이 저장된 것을 현재 값으로 바꾼다 (저장된 값 안의 문자도 차례로)."""
+    if isinstance(v, (list, tuple)):
+        return type(v)(_resolve(x, seen) for x in v)
+    if not isinstance(v, (sp.Basic, sp.MatrixBase)) or isinstance(v, sp.Lambda):
+        return v
+    try:
+        fs = v.free_symbols
+    except Exception:
+        return v
+    rep = {}
+    for sym in fs:
+        n = getattr(sym, 'name', None)
+        if n in USER and n not in seen and not isinstance(USER[n], sp.Lambda):
+            rep[sym] = _resolve(USER[n], seen | {n})
+    if not rep:
+        return v
+    try:
+        return v.xreplace(rep)
+    except Exception:
+        return v
+
+
 def parse(s, local=None):
     ODE_FUNCS.clear()
     s = rewrite_ode(s)
@@ -873,13 +896,16 @@ def parse(s, local=None):
     ns['__ode'] = __ode
     ns['__with'] = f_subs
     ns['__ans'] = ANS[0]
-    ld = dict(USER)
+    skip = set(local or ())
+    ld = {k: _resolve(v, skip | {k}) for k, v in USER.items()}
     for fn in ODE_FUNCS:
         ld[fn] = sp.Function(fn)
     if local:
         ld.update(local)
     try:
-        return parse_expr(s, local_dict=ld, global_dict=ns, transformations=TRANS, evaluate=True)
+        r = parse_expr(s, local_dict=ld, global_dict=ns, transformations=TRANS, evaluate=True)
+        # 함수 결과 등에 남은 문자도 저장된 값으로 바꿈 (Nspire 처럼)
+        return _resolve(r, skip)
     except (SyntaxError, IndentationError):
         raise SyntaxError('입력 형식 오류')
     except Exception as e:
