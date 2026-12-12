@@ -1,0 +1,17 @@
+{
+  "id": "/mp3/",
+  "name": "MP3 플레이어",
+  "short_name": "MP3",
+  "description": "클릭 휠로 조작하는 음악 플레이어",
+  "lang": "ko",
+  "start_url": "/mp3/",
+  "scope": "/mp3/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#5a3c24",
+  "theme_color": "#5a3c24",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
