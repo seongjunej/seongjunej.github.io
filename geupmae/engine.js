@@ -33,6 +33,15 @@
     }
     return index;
   }
+  // 내 PC에서 네이버 매물을 모았으면 local/listings.json 이 있다 (공개 사이트에는 없음)
+  let local;
+  async function loadLocal(force) {
+    if (local === undefined || force) {
+      try { const r = await fetch('local/listings.json', { cache: 'no-store' }); local = r.ok ? await r.json() : null; }
+      catch { local = null; }
+    }
+    return local;
+  }
   async function loadSgg(code) {
     if (!sggCache.has(code)) sggCache.set(code, fetch('data/sgg/' + code + '.json').then((r) => r.ok ? r.json() : { cx: {} }));
     return sggCache.get(code);
@@ -99,9 +108,12 @@
     return out;
   }
 
-  // 매물 출처 자리. 실제 매물을 받게 되면 여기서 { id, ex, py, dong, floor, floors, dir, price(억), prevPrice, listedAt, memo } 배열을 돌려주면 된다.
-  async function getListings(cx, type, dealRef, maxFloor) {
-    return makeListings(cx, type, dealRef, maxFloor);
+  // 매물 출처: 모은 실매물이 있으면 그것, 없으면(공개 사이트) 샘플.
+  function realListings(cx, type) {
+    const c = local && local.complexes[cx.id];
+    if (!c) return [];
+    return c.listings.filter((l) => l.ex >= type.min - 0.01 && l.ex <= type.max + 0.01)
+      .map((l) => ({ ...l, complexId: cx.id, ex: type.ex, py: pyeong(type.ex), floors: l.floors || '?', real: true }));
   }
 
   // ───────── 급매 판정 ─────────
@@ -113,6 +125,7 @@
   const ageDays = (l) => Math.round((today() - new Date(l.listedAt + 'T00:00:00')) / DAY);
 
   function analyzeGroup(listings, dealRef, opt) {
+    if (!listings.length) return { stats: { count: 0, min: NaN, max: NaN, median: NaN }, urgent: [], all: [] };
     const pool = opt.excludeLow ? listings.filter((l) => l.floor > 3) : listings.slice();
     const prices = pool.map((l) => l.price);
     const all = listings.map((l) => l.price);
@@ -158,19 +171,21 @@
   }
 
   async function analyzeComplex(cx, opt) {
-    const deals = await getDeals(cx);
-    if (!deals.length) return [];
+    const [deals] = await Promise.all([getDeals(cx), loadLocal()]);
+    const realMode = !!local;
+    const mine = realMode && local.complexes[cx.id];
+    if (!deals.length && !mine) return [];
     const maxFloor = Math.max(5, ...deals.map((d) => d.floor));
-    const types = clusterAreas(deals.map((d) => d.area));
+    const types = clusterAreas(deals.map((d) => d.area).concat(mine ? mine.listings.map((l) => l.ex) : []));
     const out = [];
     for (const type of types) {
       const td = deals.filter((d) => d.area >= type.min && d.area <= type.max);
       const base = dealBaseline(td);
-      const listings = await getListings(cx, type, base.ref, maxFloor);
+      const listings = realMode ? realListings(cx, type) : (base.ref ? makeListings(cx, type, base.ref, maxFloor) : []);
       out.push({ cx, ex: type.ex, py: pyeong(type.ex), deals: td, dealRef: base.ref, dealRefN: base.n, dealRecent: base.recent, ...analyzeGroup(listings, base.n >= 2 ? base.ref : null, opt) });
     }
     return out;
   }
 
-  window.Engine = { loadIndex, analyzeComplex, pyeong };
+  window.Engine = { loadIndex, loadLocal, analyzeComplex, pyeong, local: () => local };
 })();

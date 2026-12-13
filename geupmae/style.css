@@ -154,3 +154,15 @@ table.all tr.deal td:first-child b{color:var(--green)}
 .deals li.direct{opacity:.6}
 .loading{color:var(--sub);text-align:center;padding:30px 0}
 .more{display:block;width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;color:var(--sub);font-size:14px}
+
+.notice.real{background:var(--green-bg);color:var(--green)}
+.hint.sm{font-size:12px;padding:0 2px 6px}
+.collect{display:flex;align-items:center;gap:10px;margin:8px 0 4px}
+.collect-btn{border:0;background:#03c75a;color:#fff;font-weight:700;border-radius:10px;padding:9px 14px}
+.collect span{font-size:12px;color:var(--sub)}
+.job{background:var(--card);border-radius:12px;padding:10px 14px;margin:8px 0;border:1.5px solid #03c75a}
+.job-h{font-size:14px}.job-h b{color:#03c75a}
+.job-log{font-size:12px;color:var(--sub);margin-top:4px}
+a.naver{display:inline-block;margin-top:8px;font-size:13px;color:#03a94f;text-decoration:none;font-weight:600}
+table.all a{color:inherit}
+.vs-deal b.up{color:var(--sub)}

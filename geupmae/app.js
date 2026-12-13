@@ -29,8 +29,59 @@
   let IDX;
   try { IDX = await Engine.loadIndex(); }
   catch (e) { out.innerHTML = `<div class="empty">실거래 데이터를 불러오지 못했어요.<br><small>${esc(e.message)}</small></div>`; return; }
-  $('#builtAt').textContent = IDX.built;
   const cxById = (id) => IDX.byId.get(id);
+
+  // 내 PC에서 naver_listings.py serve 로 열었으면 수집 버튼을 쓸 수 있다
+  let serverMode = false;
+  try { const r = await fetch('api/status', { cache: 'no-store' }); serverMode = r.ok && (await r.json()).ok === true; } catch {}
+  await Engine.loadLocal();
+  function renderNotice() {
+    const L = Engine.local();
+    $('.notice').innerHTML = L
+      ? `<b>실매물</b>: 내 PC에 모은 네이버 매물 (마지막 수집 ${esc(L.updated.slice(0, 16).replace('T', ' '))}) · <b>실거래가</b>: 국토부 (${esc(IDX.built)} 기준)`
+      : `<b>실거래가</b>는 국토부 실제 데이터(${esc(IDX.built)} 기준)예요. <b>매물·호가는 샘플</b>로, 실거래가를 바탕으로 만들어 낸 값입니다.` +
+        (serverMode ? ' 아래 <b>매물 불러오기</b>를 누르면 네이버 실매물로 바뀌어요.' : '');
+    $('.notice').classList.toggle('real', !!L);
+  }
+  renderNotice();
+
+  // ───────── 네이버 매물 수집 (로컬 서버일 때만) ─────────
+  let job = null;
+  async function startCollect(query, label) {
+    if (job) return;
+    job = { label, done: 0, total: 0, log: [], error: null };
+    render();
+    try {
+      const r = await fetch('api/collect?' + query, { method: 'POST' });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || '수집을 시작하지 못했어요');
+      job.total = j.total;
+      for (;;) {
+        await new Promise((res) => setTimeout(res, 1500));
+        const st = await (await fetch('api/status', { cache: 'no-store' })).json();
+        Object.assign(job, { done: st.done, total: st.total, log: st.log, error: st.error });
+        updateJobBar();
+        if (!st.running) break;
+      }
+    } catch (e) { job.error = e.message; }
+    const err = job.error;
+    job = null;
+    await Engine.loadLocal(true);
+    renderNotice();
+    await render();
+    if (err) alert(err);
+  }
+  function jobBar() {
+    if (!job) return '';
+    return `<div class="job"><div class="job-h">${esc(job.label)} 매물 불러오는 중… <b>${job.done}/${job.total || '?'}</b></div><div class="job-log">${job.log.slice(-3).map(esc).join('<br>')}</div></div>`;
+  }
+  function updateJobBar() { const el = $('.job'); if (el) el.outerHTML = jobBar(); }
+  function collectButton(query, label, fetchedAt) {
+    if (!serverMode) return '';
+    if (job) return jobBar();
+    return `<div class="collect"><button class="collect-btn" data-collect="${esc(query)}" data-label="${esc(label)}">네이버 매물 불러오기</button>` +
+      `<span>${fetchedAt ? '마지막 ' + esc(fetchedAt.slice(5, 16).replace('T', ' ')) : '아직 안 불러옴'}</span></div>`;
+  }
 
   // ───────── 검색 방식 탭 ─────────
   function save() { store.set('state', state); }
@@ -170,15 +221,17 @@
   function card(u, g, showComplex) {
     const [cls, label] = KIND[u.kind];
     const cut = u.prevPrice && u.prevPrice > u.price ? `<span class="tag cut">가격 인하 −${won(u.prevPrice - u.price)}</span>` : '';
-    const vsDeal = u.kind !== 'deal' && u.vsDeal != null ? `<div class="vs-deal">최근 실거래 중간값 ${won(g.dealRef)} 대비 <b>${u.vsDeal >= 0 ? '−' : '+'}${pct(Math.abs(u.vsDeal))}</b></div>` : '';
+    const vsDeal = u.kind !== 'deal' && u.vsDeal != null ? `<div class="vs-deal">최근 실거래 중간값 ${won(g.dealRef)} 대비 <b class="${u.vsDeal >= 0 ? '' : 'up'}">${u.vsDeal >= 0 ? '−' : '+'}${pct(Math.abs(u.vsDeal))}</b></div>` : '';
     return `<article class="card">
       <div class="card-top"><span class="tag ${cls}">${label}</span>${cut}<span class="age">${ago(u.age)} 등록</span></div>
       ${showComplex ? `<button class="cx-link" data-id="${esc(g.cx.id)}">${esc(g.cx.name)} <small>${esc(g.cx.dong)}</small></button>` : ''}
       <div class="price-row"><strong class="price">${won(u.price)}</strong><span class="py">${u.py}평 · 전용 ${u.ex}㎡</span></div>
       <div class="diff">${u.refLabel} ${won(u.ref)}보다 <b>−${won(u.diff)}</b> <span class="muted">(${pct(u.diff / u.ref)})</span></div>
       ${vsDeal}
-      <div class="meta">${esc(u.dong)} · ${u.floor}/${u.floors}층 · ${esc(u.dir)}${u.memo ? ' · ' + esc(u.memo) : ''}</div>
+      <div class="meta">${[u.dong, (u.floorText || u.floor + '/' + u.floors) + '층', u.dir, u.memo].filter(Boolean).map(esc).join(' · ')}</div>
+      ${u.realtor ? `<div class="meta">${esc(u.realtor)}</div>` : ''}
       ${rangeBar(g, u.id)}
+      ${u.url ? `<a class="naver" href="${esc(u.url)}" target="_blank" rel="noopener">네이버에서 보기 ↗</a>` : ''}
     </article>`;
   }
 
@@ -191,7 +244,7 @@
   function listingTable(g) {
     const tag = (l) => l.hit ? `<span class="tag ${l.hit.kind} sm">${KIND[l.hit.kind][1].replace(' 급매', '').replace(' 매물', '').replace(' 이하', '')}</span>` : opt.excludeLow && l.floor <= 3 ? '<span class="muted sm">저층</span>' : '';
     return `<table class="all"><thead><tr><th>호가</th><th>동·층</th><th>등록</th><th></th></tr></thead><tbody>` +
-      g.all.map((l) => `<tr class="${l.hit ? l.hit.kind : ''}${opt.excludeLow && l.floor <= 3 ? ' x' : ''}"><td><b>${won(l.price)}</b>${l.prevPrice && l.prevPrice > l.price ? `<s>${won(l.prevPrice)}</s>` : ''}</td><td>${esc(l.dong)} ${l.floor}층</td><td>${ago(l.age)}</td><td>${tag(l)}</td></tr>`).join('') +
+      g.all.map((l) => `<tr class="${l.hit ? l.hit.kind : ''}${opt.excludeLow && l.floor <= 3 ? ' x' : ''}"><td><b>${won(l.price)}</b>${l.prevPrice && l.prevPrice > l.price ? `<s>${won(l.prevPrice)}</s>` : ''}</td><td>${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">` : ''}${esc(l.dong)} ${esc(l.floorText || l.floor)}층${l.url ? '</a>' : ''}</td><td>${ago(l.age)}</td><td>${tag(l)}</td></tr>`).join('') +
       '</tbody></table>';
   }
   function dealTable(g) {
@@ -225,12 +278,15 @@
       if (seq !== renderSeq) return;
       const total = groups.reduce((s, g) => s + g.urgent.length, 0);
       html += `<div class="cx-head"><div><h2>${esc(cx.name)}</h2><p>${esc(cx.region.join(' '))}${cx.built ? ' · ' + cx.built + '년' : ''}</p></div>
-        <div class="count"><b>${total}</b><span>급매</span></div></div>${optLine()}${chips(groups)}`;
+        <div class="count"><b>${total}</b><span>급매</span></div></div>${collectButton('seq=' + encodeURIComponent(cx.id), cx.name, Engine.local()?.complexes[cx.id]?.fetchedAt)}${optLine()}${chips(groups)}`;
+      const realMode = !!Engine.local(), collected = realMode && Engine.local().complexes[cx.id];
       for (const g of groups) {
         if (band !== 'all' && bandOf(g.py)[0] !== band) continue;
         html += `<section class="grp"><h3>${g.py}평 <small>전용 ${g.ex}㎡</small><span class="grp-stat">매물 ${g.stats.count} · 실거래 ${g.deals.length}</span></h3>${dealStrip(g)}`;
-        html += g.urgent.length ? g.urgent.map((u) => card(u, g, false)).join('') : `<div class="empty-grp">급매 기준에 맞는 매물이 없어요 ${rangeBar(g)}</div>`;
-        html += `<details><summary>매물 ${g.stats.count}건 전체 보기</summary>${listingTable(g)}</details>`;
+        if (g.urgent.length) html += g.urgent.map((u) => card(u, g, false)).join('');
+        else if (!g.all.length) html += `<div class="empty-grp">${realMode && !collected ? '아직 이 단지 매물을 불러오지 않았어요' : '지금 나온 매물이 없어요'}</div>`;
+        else html += `<div class="empty-grp">급매 기준에 맞는 매물이 없어요 ${rangeBar(g)}</div>`;
+        if (g.all.length) html += `<details><summary>매물 ${g.stats.count}건 전체 보기</summary>${listingTable(g)}</details>`;
         html += `<details><summary>실거래 ${g.deals.length}건 전체 보기</summary>${dealTable(g)}</details></section>`;
       }
       if (!groups.length) html += '<div class="empty">최근 6개월 실거래가 없어요.</div>';
@@ -242,7 +298,11 @@
       const items = groups.flatMap((g) => g.urgent.map((u) => ({ u, g })));
       const listings = groups.reduce((s, g) => s + g.stats.count, 0);
       html += `<div class="cx-head"><div><h2>${esc(state.path[state.path.length - 1])}</h2><p>단지 ${cxs.length.toLocaleString()}곳 · 매물 ${listings.toLocaleString()}건</p></div>
-        <div class="count"><b>${items.length}</b><span>급매</span></div></div>${optLine()}`;
+        <div class="count"><b>${items.length}</b><span>급매</span></div></div>`;
+      const leafDong = cxs.length && state.path.length === cxs[0].region.length ? state.path[state.path.length - 1] : null;
+      if (leafDong) html += collectButton('sgg=' + cxs[0].sgg + '&dong=' + encodeURIComponent(leafDong), leafDong + ` 단지 ${Math.min(cxs.length, 40)}곳`, null);
+      else if (serverMode) html += '<div class="hint sm">매물 불러오기는 동까지 고르면 할 수 있어요.</div>';
+      html += optLine();
       html += chips(groups);
       for (const b of BANDS) {
         if (band !== 'all' && band !== b[0]) continue;
@@ -268,6 +328,8 @@
     const l = e.target.closest('.cx-link');
     if (l) { state.complexId = l.dataset.id; setMode('complex'); pickComplex(l.dataset.id); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (e.target.closest('[data-open-settings]')) openSettings();
+    const cb = e.target.closest('[data-collect]');
+    if (cb) startCollect(cb.dataset.collect, cb.dataset.label);
   });
 
   // ───────── 설정 창 ─────────
