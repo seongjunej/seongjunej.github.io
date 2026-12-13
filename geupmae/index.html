@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8453c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="급매 레이더">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>급매 레이더</title>
+</head>
+<body>
+<header class="top">
+  <h1><span class="dot"></span>급매 레이더</h1>
+  <button class="icon-btn" id="openSettings" aria-label="급매 기준 설정">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+  </button>
+</header>
+
+<div class="notice">지금은 <b>샘플 데이터</b>예요. 단지 이름·위치는 실제를 따랐지만 매물과 가격은 만들어 낸 값입니다.</div>
+
+<main>
+  <div class="seg" role="tablist">
+    <button role="tab" data-mode="region" aria-selected="true">지역별 검색</button>
+    <button role="tab" data-mode="complex" aria-selected="false">아파트 단지 검색</button>
+  </div>
+
+  <section id="regionPanel" class="panel">
+    <div class="selects" id="selects"></div>
+  </section>
+
+  <section id="complexPanel" class="panel" hidden>
+    <div class="ac">
+      <svg class="ac-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="아파트 이름 (초성도 돼요: ㄹㅁㅇ)" autocomplete="off" spellcheck="false"
+             role="combobox" aria-expanded="false" aria-controls="acList" aria-autocomplete="list">
+      <ul id="acList" class="ac-list" role="listbox" hidden></ul>
+    </div>
+    <div id="recent" class="recent"></div>
+  </section>
+
+  <section id="results" aria-live="polite"></section>
+</main>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>급매 기준</h2>
+    <p class="help">같은 단지·같은 평형 안에서만 비교해요.</p>
+
+    <fieldset>
+      <legend><span class="tag new">신규 급매</span> 새로 올라온 매물이 기존 호가 최저가보다 싸면</legend>
+      <label class="row">“새로 올라온” 기준
+        <select name="newDays"><option value="1">1일 이내</option><option value="3">3일 이내</option><option value="7">7일 이내</option><option value="14">14일 이내</option></select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="tag low">저가 매물</span> 기존 매물 중 가장 싼 몇 개가 다른 호가보다 확실히 싸면</legend>
+      <label class="row">가장 싼 매물 몇 개까지
+        <select name="k"><option value="1">1개</option><option value="2">2개</option><option value="3">3개</option></select>
+      </label>
+      <label class="row">다른 매물 중간값보다
+        <select name="threshold"><option value="0.03">3% 이상 싸면</option><option value="0.05">5% 이상 싸면</option><option value="0.07">7% 이상 싸면</option><option value="0.1">10% 이상 싸면</option></select>
+      </label>
+    </fieldset>
+
+    <label class="row switch">저층(1~3층) 빼고 비교
+      <input type="checkbox" name="excludeLow"><span class="sw"></span>
+    </label>
+    <p class="help">저층은 원래 싸게 나와서 켜 두면 “가짜 급매”가 줄어요.</p>
+
+    <div class="actions"><button value="reset" class="ghost">기본값</button><button value="ok" class="primary">적용</button></div>
+  </form>
+</dialog>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
