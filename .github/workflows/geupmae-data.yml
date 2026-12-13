@@ -1,0 +1,31 @@
+# 급매 레이더: 국토부 아파트 실거래가를 매일 새로 받아 geupmae/data/에 커밋한다.
+# 저장소 Settings → Secrets and variables → Actions 에 RTMS_KEY (공공데이터포털 인증키)가 있어야 한다.
+name: 급매 레이더 실거래가 갱신
+on:
+  schedule:
+    - cron: '17 21 * * *'   # 매일 한국시간 06:17
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: geupmae-data
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 실거래가 받기 (최근 3개월만 새로)
+        env:
+          RTMS_KEY: ${{ secrets.RTMS_KEY }}
+        run: python3 geupmae/tools/build_data.py --months 6 --refresh 3 || echo "일부 지역 실패 — 받은 것만 반영"
+      - name: 바뀐 데이터 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add geupmae/data
+          git diff --cached --quiet && exit 0
+          git commit -m "급매 레이더: 실거래가 갱신 $(date -u +%F)"
+          git push
