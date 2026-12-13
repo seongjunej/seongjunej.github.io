@@ -21,7 +21,7 @@
   </button>
 </header>
 
-<div class="notice">지금은 <b>샘플 데이터</b>예요. 단지 이름·위치는 실제를 따랐지만 매물과 가격은 만들어 낸 값입니다.</div>
+<div class="notice"><b>실거래가</b>는 국토부 실제 데이터(<span id="builtAt">…</span> 기준)예요. <b>매물·호가는 아직 샘플</b>로, 실거래가를 바탕으로 만들어 낸 값입니다.</div>
 
 <main>
   <div class="seg" role="tablist">
@@ -68,6 +68,16 @@
       </label>
     </fieldset>
 
+    <fieldset>
+      <legend><span class="tag deal">실거래 이하</span> 최근 실거래가보다 확실히 싸면</legend>
+      <label class="row switch">실거래가와도 비교하기
+        <input type="checkbox" name="useDeals"><span class="sw"></span>
+      </label>
+      <label class="row">최근 3개월 실거래 중간값보다
+        <select name="dealThreshold"><option value="0">조금이라도 싸면</option><option value="0.03">3% 이상 싸면</option><option value="0.05">5% 이상 싸면</option><option value="0.1">10% 이상 싸면</option></select>
+      </label>
+    </fieldset>
+
     <label class="row switch">저층(1~3층) 빼고 비교
       <input type="checkbox" name="excludeLow"><span class="sw"></span>
     </label>
@@ -77,7 +87,6 @@
   </form>
 </dialog>
 
-<script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
