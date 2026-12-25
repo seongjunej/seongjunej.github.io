@@ -2982,8 +2982,8 @@ const Puzzles = {
     return new Promise(res => {
       const o = pzPanel(E, {
         title: practice ? '벽바둑 · 연습 한 판' : `벽바둑 · ${OP.n}과의 한 판`,
-        sub: practice ? '곰: “처음이니까 말 둘씩만. 나도 대충 둔다. 규칙만 익혀.”' : (OP.n === '독사' ? '사동 바닥에 분필로 그린 판. 독사: “여기도 이건 다 해. 말 넷씩. 라면 걸고.”' : '감방 바닥에 비누로 그린 7×7 판. 곰이 말했다. “이번엔 진짜다. 말 넷씩.”'),
-        body: `<div class="rule">· <em>배치</em>: 말 ${practice ? 2 : 4}개씩 번갈아 놓는다 (나 → 곰 → 곰 → 나 …)<br>· <em>내 차례</em>: 내 말 하나를 골라 상하좌우로 <em>최대 2칸</em> (꺾기 가능, 제자리 가능) → 그 칸의 <em>네 변 중 하나에 벽</em><br>· 모든 구역이 한 사람의 말만 있게 갈리면 끝. <em>내 말만 있는 구역의 칸 수</em>가 많은 쪽이 승리 (같으면 가장 큰 구역)${practice ? '' : '<br>· <em>지면 판돈을 잃는다</em> (라면 → 담배 → 몸)'}</div>
+        sub: practice ? '곰: “처음이니까 말 둘씩만. 나도 대충 둔다. 규칙만 익혀.”' : (OP.n === '독사' ? '사동 바닥에 분필로 그린 판. 독사: “여기도 이건 다 해. 말 넷씩. 지면 라면 내놔.”' : '감방 바닥에 비누로 그린 7×7 판. 곰이 말했다. “이번엔 진짜다. 말 넷씩.”'),
+        body: `<div class="rule">· <em>배치</em>: 말 ${practice ? 2 : 4}개씩 번갈아 놓는다 (나 → 곰 → 곰 → 나 …)<br>· <em>내 차례</em>: 내 말 하나를 골라 상하좌우로 <em>최대 2칸</em> (꺾기 가능, 제자리 가능) → 그 칸의 <em>네 변 중 하나에 벽</em><br>· 모든 구역이 한 사람의 말만 있게 갈리면 끝. <em>내 말만 있는 구역의 칸 수</em>가 많은 쪽이 승리 (같으면 가장 큰 구역)${practice ? '' : '<br>· <em>지면 벌칙으로 빼앗긴다</em> (라면 → 담배 → 몸)'}</div>
           ${practice ? '<div class="msg ok" id="coach" style="margin:6px 0"></div>' : ''}<div class="pzlab" id="wt" style="text-align:center"></div><canvas id="wg" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
         foot: practice ? '<button class="btn" id="pr">새 판</button><button class="btn" id="psk2">연습 건너뛰기</button>' : '<button class="btn" id="pr">새 판</button>',
       });
@@ -3200,7 +3200,7 @@ const Puzzles = {
       const o = pzPanel(E, {
         title: '숫자야구 · 변 교수',
         sub: '변 교수가 종이에 숫자 세 개를 적어 접었다. “1부터 9까지, 서로 다른 세 숫자요. 묻는 대로 아주 정직하게 답해 드리리다.”',
-        body: `<div class="rule">· <em>지면 판돈을 잃는다</em> (라면 → 담배 → 몸)<br>· 세 숫자를 불러 보면, 자리까지 맞으면 <em>스트라이크</em>, 숫자만 맞으면 <em>볼</em>.<br>· 질문은 <em>10번</em>. 답을 알면 <em>정답 선언</em> (틀리면 질문 2번이 사라진다)<br>· 선언하면 곰이 접힌 종이를 펼쳐 확인한다.</div>
+        body: `<div class="rule">· <em>지면 벌칙으로 빼앗긴다</em> (라면 → 담배 → 몸)<br>· 세 숫자를 불러 보면, 자리까지 맞으면 <em>스트라이크</em>, 숫자만 맞으면 <em>볼</em>.<br>· 질문은 <em>10번</em>. 답을 알면 <em>정답 선언</em> (틀리면 질문 2번이 사라진다)<br>· 선언하면 곰이 접힌 종이를 펼쳐 확인한다.</div>
           <div class="numin">${g.map((v, i) => `<div class="wh"><button class="up" data-i="${i}">▲</button><span class="pd" id="g${i}">${v}</span><button class="dn" data-i="${i}">▼</button></div>`).join('')}</div>
           <div style="display:flex;gap:6px;margin-top:8px"><button class="btn primary" id="ask">물어본다</button><button class="btn" id="dec">정답 선언</button></div>
           <div class="pzlab" id="left" style="text-align:center"></div><div id="hs"></div>`,
@@ -3308,7 +3308,7 @@ const Puzzles = {
       const o = pzPanel(E, {
         title: '운동장 땅따먹기',
         sub: '운동장 동쪽 바닥에 분필로 찍은 점 25개. 칼치: “선 하나씩. 네 번째 선을 긋는 놈이 그 칸을 먹는다. 칸 많이 먹는 쪽이 한 달 동안 이 자리 주인.”',
-        body: `<div class="rule">· 번갈아 점과 점 사이에 선을 하나 긋는다<br>· 네 변을 완성하면 그 칸을 갖고, <em>한 번 더</em> 긋는다<br>· 16칸 중 <em>9칸 이상</em>을 먹으면 승리<br>· <em>지면 판돈을 잃는다</em> (라면 → 담배 → 몸)</div><div class="pzlab" id="dt" style="text-align:center"></div><canvas id="dc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
+        body: `<div class="rule">· 번갈아 점과 점 사이에 선을 하나 긋는다<br>· 네 변을 완성하면 그 칸을 갖고, <em>한 번 더</em> 긋는다<br>· 16칸 중 <em>9칸 이상</em>을 먹으면 승리<br>· <em>지면 벌칙으로 빼앗긴다</em> (라면 → 담배 → 몸)</div><div class="pzlab" id="dt" style="text-align:center"></div><canvas id="dc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
         foot: '<button class="btn" id="pr">새 판</button>',
       });
       pzHints(o, ['세 번째 변을 긋는 순간 상대에게 그 칸을 내준다. 끝까지 버티는 쪽이 유리하다.', '안전한 선이 바닥나면, 줄줄이 이어진 칸(사슬)이 생긴다. 상대에게는 가장 짧은 사슬을 내주자.', '긴 사슬을 먹을 때 마지막 두 칸을 일부러 남겨 주면(희생), 다음 긴 사슬의 주도권을 가져올 수 있다.']);
@@ -3379,45 +3379,45 @@ const Puzzles = {
     });
   },
 
-  /* [칼치 루트] 포커 추리 3판 */
+  /* [칼치 루트] 칼치의 허풍: 버릇과 기억으로 참·거짓 가려내기 (도박 요소 없음) */
   poker(E) {
-    const HANDS = [
-      { me: ['K♥', 'Q♣'], board: ['K♠', '7♥', '2♦', '9♣', '4♠'], bet: 3, nose: true, his: ['5♥', '6♥'], his_desc: '아무것도 없는 패', right: 'call', note: '칼치가 담배 3개를 밀며 <em>코를 만졌다</em>.' },
-      { me: ['A♣', '8♠'], board: ['A♠', 'A♦', '8♣', '8♥', '3♠'], bet: 5, nose: false, his: ['7♣', '2♥'], his_desc: '아무것도 없는 패', right: 'call', note: '칼치가 담배 5개를 전부 밀었다. <em>코는 만지지 않는다</em>. 표정이 자신만만하다.' },
-      { me: ['Q♣', 'J♣'], board: ['Q♦', 'J♦', '5♣', '5♠', '2♥'], bet: 5, nose: true, his: ['5♦', '5♥'], his_desc: '5 포카드', right: 'fold', note: '칼치가 담배 5개를 밀며 <em>코를 만졌다</em>.' },
+    const SAYS = [
+      { t: '“나? 여기 들어온 지 10년 됐어. 이 사동에서 나보다 오래된 놈 없어.”', nose: true, right: 'lie',
+        reveal: '똘이: “(형님 들어온 지 2년이잖아요…)” 칼치가 혀를 찼다.' },
+      { t: '“네 사건 기사 봤어. 그날 밤 하늘 맑았다며? 별 보면서 걸어갔겠네.”', nose: false, right: 'lie',
+        reveal: '그날 밤엔 비가 왔다. 밤 10시부터 새벽 3시까지. 칼치가 피식 웃었다. “기억은 멀쩡하네.”' },
+      { t: '“4417. 넌 사람 죽일 놈이 아니야. 나 사람 볼 줄 알거든.”', nose: true, right: 'true',
+        reveal: '칼치가 코에서 손을 떼며 처음으로 웃지 않았다. “……진짜야.”' },
     ];
     let hi = 0;
-    const card = c => { const red = /[♥♦]/.test(c); return `<span class="pc ${red ? 'red' : ''}">${c.slice(0, -1)}<i>${c.slice(-1)}</i></span>`; };
     return new Promise(res => {
       const o = pzPanel(E, {
-        title: '칼치의 판',
-        sub: '똘이가 귓속말했다. “형님은 뻥칠 때 코를 만져요. 근데… 두 판 연속 뻥을 치면, 다음 판엔 들킬까 봐 반대로 해요.”',
-        body: `<div class="rule">· 칼치가 담배를 걸면 <em>콜</em>(받는다) 또는 <em>폴드</em>(접는다)<br>· 세 판을 모두 제대로 읽어야 칼치가 입을 연다<br>· <em>한 판 잘못 읽을 때마다 판돈을 잃는다</em> (라면 → 담배 → 몸)</div><div id="tb"></div>`,
-        foot: '<button class="btn primary" id="call">콜</button><button class="btn" id="fold">폴드</button>',
+        title: '칼치의 허풍',
+        sub: '똘이가 귓속말했다. “형님은 거짓말할 때 코를 만져요. 근데… 두 번 연속 거짓말하면, 다음엔 들킬까 봐 반대로 해요.”',
+        body: `<div class="rule">· 칼치의 말을 듣고 <em>참</em> 또는 <em>거짓</em>을 고른다<br>· 세 마디를 모두 맞혀야 칼치가 입을 연다<br>· <em>틀리면 처음부터</em>, 칼치 패거리에게 하나씩 빼앗긴다 (라면 → 담배 → 몸)</div><div id="tb"></div>`,
+        foot: '<button class="btn primary" id="call">참</button><button class="btn" id="fold">거짓</button>',
       });
-      pzHints(o, ['첫 판: 똘이 말대로 읽으면 된다.', '둘째 판: 버릇보다 카드를 보자. 에이스와 8 가운데 칼치가 가질 수 있는 카드가 남아 있나?', '셋째 판: 앞의 두 판에서 칼치는 몇 번 연속으로 블러핑했지? 그렇다면 지금 코를 만진 건…']);
+      pzHints(o, ['첫 마디: 똘이 말대로 읽으면 된다.', '둘째 마디: 버릇보다 내 기억을 믿자. 그날 밤 날씨는 어땠지? (수첩: 그날 밤의 비)', '셋째 마디: 앞의 두 마디에서 칼치는 몇 번 연속으로 거짓말했지? 그렇다면 지금 코를 만진 건…']);
       const tb = o.querySelector('#tb');
-      const draw = (reveal) => {
-        const h = HANDS[hi];
-        tb.innerHTML = `<div class="pzlab"><em>${hi + 1} / 3판</em></div>
-          <div class="felt"><div class="pl">칼치 ${reveal ? h.his.map(card).join('') : '<span class="pc back"></span><span class="pc back"></span>'}</div>
-          <div class="pl">바닥 ${h.board.map(card).join('')}</div><div class="pl">나 ${h.me.map(card).join('')}</div></div>
-          <div class="says" style="border:none"><div>${h.note}</div></div>`;
+      const draw = () => {
+        const h = SAYS[hi];
+        tb.innerHTML = `<div class="pzlab"><em>${hi + 1} / 3마디</em></div>
+          <div class="says"><div>${h.t}</div><div style="margin-top:6px;color:var(--dim)">${h.nose ? '칼치가 말하며 <em>코를 만졌다</em>.' : '칼치는 <em>코를 만지지 않았다</em>. 표정이 자신만만하다.'}</div></div>`;
       };
       const decide = (d) => {
-        const h = HANDS[hi]; draw(true);
+        const h = SAYS[hi];
         if (d === h.right) {
           Sound.ok();
-          if (hi < 2) { pzMsg(o, `칼치의 패: ${h.his_desc}. ${d === 'call' ? '받아서 이겼다.' : '접어서 잃지 않았다.'}`, 'ok'); hi++; setTimeout(() => draw(false), 1300); return; }
-          pzDone(E, o, `칼치의 패: ${h.his_desc}. 접었다. 칼치가 카드를 덮으며 웃었다. “……너 뭐 하던 놈이냐.”`, res); return;
+          if (hi < 2) { pzMsg(o, h.reveal, 'ok'); hi++; setTimeout(draw, 1500); return; }
+          pzDone(E, o, `${h.reveal} “……너 뭐 하던 놈이냐.”`, res); return;
         }
-        pzWrong(o, `칼치의 패: ${h.his_desc}. ${d === 'call' ? '받았다가 졌다.' : '접었는데, 칼치가 빈손이었다.'} 칼치: “처음부터 다시.”` + E.penalty());
-        hi = 0; setTimeout(() => draw(false), 1600);
+        pzWrong(o, `틀렸다. ${h.reveal} 칼치: “처음부터 다시.”` + E.penalty());
+        hi = 0; setTimeout(draw, 1800);
       };
-      o.querySelector('#call').addEventListener('click', () => decide('call'));
-      o.querySelector('#fold').addEventListener('click', () => decide('fold'));
-      window.__solve = () => { hi = 0; decide('call'); decide('call'); decide('fold'); };
-      draw(false);
+      o.querySelector('#call').addEventListener('click', () => decide('true'));
+      o.querySelector('#fold').addEventListener('click', () => decide('lie'));
+      window.__solve = () => { hi = 0; decide('lie'); decide('lie'); decide('true'); };
+      draw();
     });
   },
 
@@ -4472,13 +4472,13 @@ Object.assign(STORY.scenes, {
     S('gom', '오늘부로 13방에서 네 이불은 화장실 앞이다.', 'angry'),
     CAST('kalchi', 'ttori'),
     S('kalchi', '궁금한 게 많은 얼굴이라고 했지. 여기선 궁금한 것도 다 값이 있어.'),
-    S('kalchi', '카드 할 줄 알지? 담배 걸고.'),
-    S('doyun', '담배 없습니다.'),
-    S('kalchi', '외상 달아 줄게. 지면 네 몫 라면 석 달.', 'smile'),
+    S('kalchi', '내 말 세 마디. 참인지 거짓인지 다 맞히면, 하나 물어보게 해 주지.'),
+    S('doyun', '틀리면요?'),
+    S('kalchi', '처음부터 다시. 대신 우리 애들 손이 좀 거칠어지겠지.', 'smile'),
     S('ttori', '(형님… 형님…!)', 'shock'),
-    JOB('칼치의 판', ['칼치의 패를 읽어라', '세 판 모두']),
+    JOB('칼치의 허풍', ['칼치의 거짓말을 가려내라', '세 마디 모두']),
     PZ('poker'),
-    RES('cig', 5, '칼치의 판에서 딴 담배.'),
+    RES('cig', 5, '칼치가 던져 준 담배. “입 무겁게 하라고.”'),
     S('kalchi', '……재밌는 놈이네. 좋아, 하나 물어봐.'),
     S('doyun', '38가 7351. 그날 밤 그 차를 누가 몰았습니까.'),
     S('kalchi', '……', 'shock'),
@@ -4674,7 +4674,7 @@ Object.assign(STORY.scenes, {
     J('3막 · 접견 (서호의 편지)', 'c2_visit', ['card', 'cctv'], { ramen: 2, cig: 0 }),
     J('3막 · 운동장 (선택 ①)', 'c2_yard', ['card', 'cctv', 'whistle', 'laptop'], { ramen: 2, cig: 0 }),
     J('4막-A · 곰 편 (땅따먹기 · 탭 코드)', 'c2_4a', ['card', 'cctv', 'whistle', 'laptop', 'gang'], { ramen: 2, cig: 0 }, { route: 'gom' }, 'yard'),
-    J('4막-B · 칼치 편 (포커 · 라면 장부)', 'c2_4b', ['card', 'cctv', 'whistle', 'laptop', 'gang'], { ramen: 2, cig: 0 }, { route: 'kalchi' }, 'yard'),
+    J('4막-B · 칼치 편 (허풍 · 라면 장부)', 'c2_4b', ['card', 'cctv', 'whistle', 'laptop', 'gang'], { ramen: 2, cig: 0 }, { route: 'kalchi' }, 'yard'),
     J('5막 · 두 번째 공판 (곰 루트)', 'c2_5visit', ['card', 'cctv', 'whistle', 'laptop', 'gang', 'park_dead'], { ramen: 2, cig: 0 }, { route: 'gom' }),
     J('5막 · 두 번째 공판 (칼치 루트)', 'c2_5visit', ['card', 'cctv', 'whistle', 'laptop', 'gang', 'yun'], { ramen: 2, cig: 5 }, { route: 'kalchi' }),
     J('6막 · 결심 공판 · 결말 A (곰 루트)', 'c2_6a', ['card', 'cctv', 'whistle', 'laptop', 'gang', 'park_dead', 'laptop2', 'fold', 'record'], { ramen: 2, cig: 0 }, { route: 'gom', verdict: 'truth' }),
