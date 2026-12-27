@@ -21,6 +21,9 @@
   --red: #ff7070;
   --green: #80e890;
   --bgc: #05060c;
+  /* 상태바·내비게이션바에 가리지 않는 여백 (앱에서는 네이티브가 --safe-area-inset-* 를 넣어 준다) */
+  --st: calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) + 4px);
+  --sb: calc(max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)) + 8px);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -35,7 +38,7 @@ button { font-family: inherit; font-size: inherit; color: inherit; }
 #app {
   position: relative; max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh;
   display: flex; flex-direction: column; background: #000; overflow: hidden;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: var(--st) 0 var(--sb);
 }
 
 .win {
@@ -87,7 +90,7 @@ button { font-family: inherit; font-size: inherit; color: inherit; }
 @keyframes blink { 50% { opacity: 0; } }
 #hint { text-align: center; color: #5a64a8; font-size: 12px; padding: 6px 0 2px; }
 
-#overlay { position: absolute; inset: 0; display: none; z-index: 20; }
+#overlay { position: absolute; inset: var(--st) 0 var(--sb); display: none; z-index: 20; }
 #overlay.on { display: block; }
 #overlay.dim { background: rgba(0,0,0,.55); }
 
@@ -426,6 +429,46 @@ body.ch3 .job { background: linear-gradient(160deg, rgba(10,16,24,.94), rgba(30,
 .chip.cig.out { opacity: .35; }
 .dpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 240px; margin: 8px auto 0; }
 .dpad .btn { padding: 8px 0; font-size: 14px; }
+
+/* 규칙 카드 · 목표 줄 */
+.phead { display: flex; align-items: flex-start; gap: 8px; }
+.phead h2 { flex: 1; min-width: 0; word-break: keep-all; }
+.rbtn { flex: none; background: rgba(0,0,0,.3); border: 1px solid var(--gold); color: var(--gold); font-size: 13px; padding: 5px 14px; cursor: pointer; }
+.goal { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; margin-bottom: 8px; background: rgba(0,0,0,.35); border-left: 3px solid var(--gold); font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.goal b { flex: none; color: var(--gold); font-size: 12px; }
+.goal em, .guide em { font-style: normal; color: var(--gold); }
+.guide { position: absolute; inset: 10px; z-index: 5; display: flex; flex-direction: column; padding: 14px; animation: pop .15s; }
+.guide .gh { font-size: 17px; font-weight: 700; color: var(--gold); margin-bottom: 8px; word-break: keep-all; }
+.guide .gh small { font-size: 11px; font-weight: 400; border: 1px solid var(--gold); padding: 1px 6px; margin-right: 8px; vertical-align: 2px; }
+.guide .gbody { flex: 1; overflow-y: auto; word-break: keep-all; }
+.guide .btn { flex: none; margin-top: 10px; padding: 12px; }
+.guide .gex { display: flex; justify-content: center; gap: 10px; padding: 10px 4px; margin: 10px 0; background: rgba(0,0,0,.35); }
+.guide figure { margin: 0; text-align: center; min-width: 0; }
+.guide figure svg { display: block; margin: 0 auto 4px; }
+.guide figcaption { font-size: 12px; color: var(--dim); line-height: 1.45; }
+.guide table { border-collapse: collapse; font-size: 13px; }
+.guide td { padding: 3px 10px; color: var(--dim); }
+.guide td b { color: var(--gold); }
+.guide ol { list-style: none; counter-reset: g; margin: 0; padding: 0; }
+.guide li { counter-increment: g; position: relative; padding: 0 0 9px 28px; font-size: 14px; line-height: 1.55; }
+.guide li::before { content: counter(g); position: absolute; left: 0; top: 2px; width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 12px; background: var(--gold); color: #120a18; font-weight: 700; }
+.guide .glose { font-size: 13px; line-height: 1.5; color: #ff9aa8; border: 1px dashed #a04a5a; padding: 6px 10px; margin-bottom: 8px; }
+.guide .gtip { font-size: 12px; line-height: 1.5; color: var(--dim); }
+
+/* 안내 문구는 스크롤과 상관없이 늘 버튼 위에 보인다 */
+.panel > .msg { flex: none; max-height: 34%; overflow-y: auto; }
+.panel > .msg:empty { display: none; }
+.panel .foot .btn { white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+
+/* 벽바둑 조작 */
+.wgctl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; visibility: hidden; }
+.wgctl.on { visibility: visible; }
+.wgctl .btn { padding: 9px 0; font-size: 15px; }
+.wgctl [data-b] { grid-area: 2 / 1 / 3 / 3; } .wgctl [data-ok] { grid-area: 2 / 3 / 3 / 5; }
+.wgctl .btn.sel { background: #f4f0fa; color: #120a18; border-color: #fff; }
+.dpad .btn { padding: 11px 0; }
+
+@media (max-height: 740px) { .panel.tight .sub { display: none; } .panel .foot { margin-top: 6px; } .panel .foot .btn { padding-top: 7px; padding-bottom: 7px; } .dpad .btn { padding: 8px 0; } .wgctl .btn { padding: 6px 0; } }
 
 </style>
 </head>
@@ -2033,7 +2076,7 @@ const Engine = {
   closeOverlay() { const o = $('#overlay'); o.className = ''; o.innerHTML = ''; },
   sheet(html) {
     const host = document.createElement('div');
-    host.className = 'nokey'; host.style.cssText = 'position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.55)';
+    host.className = 'nokey'; host.style.cssText = 'position:absolute;inset:var(--st) 0 var(--sb);z-index:25;background:rgba(0,0,0,.55)';
     host.innerHTML = html; $('#app').append(host); return host;
   },
 
@@ -2189,7 +2232,7 @@ const Engine = {
       ${has ? '<button class="btn primary" data-c>이어하기</button>' : ''}
       <button class="btn ${has ? '' : 'primary'}" data-n>처음부터</button>
       <button class="btn" data-sel>장면 선택</button>
-      <div class="ver">제1장 · v0.4</div></div>`, false);
+      <div class="ver">제1장~제3장 · v1.0.2</div></div>`, false);
     o.querySelector('[data-n]').addEventListener('click', () => { Sound.init(); Store.clear(); this.start(false); });
     const cb = o.querySelector('[data-c]'); if (cb) cb.addEventListener('click', () => { Sound.init(); this.start(true); });
     o.querySelector('[data-sel]').addEventListener('click', () => { Sound.init(); this.sceneSelect(); });
@@ -2228,13 +2271,209 @@ const Engine = {
 </script>
 <script>
 'use strict';
+/* 퍼즐 규칙 카드. goal: 한 줄 목표(퍼즐 화면에도 늘 보인다) · how: 순서대로 할 일 · ex: 그림 예시 · lose: 졌을 때 */
+const GUIDES = (() => {
+  const Y = '#ffd166', C = '#3ee0d0', P = '#ff4fa3', L = '#8a86a0', W = '#f4f0fa';
+  const svg = (w, h, body) => `<svg viewBox="0 0 ${w} ${h}" style="width:${w}px;max-width:100%" font-family="Galmuri11" font-size="12" text-anchor="middle">${body}</svg>`;
+  const rect = (x, y, w, h, f, s = 'none', sw = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${s}" stroke-width="${sw}"/>`;
+  const line = (a, b, c, d, s = W, w = 4) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${s}" stroke-width="${w}"/>`;
+  const txt = (x, y, t, f = W, s = 12) => `<text x="${x}" y="${y}" fill="${f}" font-size="${s}">${t}</text>`;
+  const dot = (x, y, r, f, t = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>${t ? txt(x, y + 4, t, '#120a18', 11) : ''}`;
+  const grid = (x, y, cols, rows, s) => { let o = ''; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) o += rect(x + c * s, y + r * s, s, s, '#2e2838', '#5a5470'); return o; };
+  const fig = (s, cap) => `<figure>${s}<figcaption>${cap}</figcaption></figure>`;
+  const LOSE = '지면 라면 → 담배 → 생명(♥) 순서로 하나를 잃는다. ♥가 0이 되면 이 장면을 처음부터 다시 한다.';
+  const arrow = (x, y, d) => `<path d="${{ U: `M${x - 6} ${y + 4}L${x} ${y - 5}L${x + 6} ${y + 4}Z`, D: `M${x - 6} ${y - 4}L${x} ${y + 5}L${x + 6} ${y - 4}Z`, L: `M${x + 4} ${y - 6}L${x - 5} ${y}L${x + 4} ${y + 6}Z`, R: `M${x - 4} ${y - 6}L${x + 5} ${y}L${x - 4} ${y + 6}Z` }[d]}" fill="${Y}"/>`;
+
+  /* 벽바둑 그림 */
+  const wgMove = () => { let o = grid(4, 4, 5, 5, 20); [[2, 2], [1, 2], [0, 2], [3, 2], [4, 2], [2, 1], [2, 0], [2, 3], [2, 4], [1, 1], [1, 3], [3, 1], [3, 3]].forEach(([r, c]) => o += rect(7 + c * 20, 7 + r * 20, 14, 14, 'rgba(255,209,102,.5)')); return svg(108, 108, o + dot(54, 54, 8, C, '나')); };
+  const wgWall = () => svg(108, 108, grid(4, 4, 5, 5, 20) + dot(54, 54, 8, C, '나') + arrow(54, 34, 'U') + arrow(54, 74, 'D') + arrow(34, 54, 'L') + line(64, 43, 64, 65, W, 5) + arrow(76, 54, 'R'));
+  const wgEnd = () => svg(108, 108, grid(4, 4, 5, 5, 20) + rect(4, 4, 60, 100, 'rgba(62,224,208,.35)') + rect(64, 4, 40, 100, 'rgba(255,79,163,.35)') + line(64, 4, 64, 104, W, 4) + dot(34, 34, 8, C, '나') + dot(84, 74, 8, P, '적') + txt(34, 74, '15칸') + txt(84, 40, '10칸'));
+  const wgFigs = fig(wgMove(), '① 두 칸까지<br>움직인다') + fig(wgWall(), '② 옆에 벽<br>하나 세운다') + fig(wgEnd(), '③ 갈리면 끝.<br>넓은 쪽 승');
+  const wallgo = (n, who) => ({
+    goal: `벽으로 판을 갈라서 <em>${who}보다 넓은 땅</em>을 차지한다.`,
+    how: [
+      `<b>놓기</b> 처음에 말 ${n}개를 번갈아 놓는다. 빈칸을 누르면 된다.`,
+      '<b>움직이기</b> 내 말(청록)을 누르고, 노란 칸 하나를 누른다. 제자리에 두려면 같은 말을 한 번 더 누른다.',
+      '<b>벽 세우기</b> 노란 화살표나 아래 방향 버튼으로 벽 위치를 고르고 <em>벽 세우기</em>를 누른다. 누르기 전에는 몇 번이든 바꿀 수 있다.',
+      `이걸 한 번씩 번갈아 한다. 말은 벽과 다른 말을 넘지 못한다. 내 말과 ${who} 말이 <em>벽으로 완전히 갈리면</em> 끝나고, 땅의 칸 수를 센다.`,
+    ],
+    ex: wgFigs,
+  });
+
+  const fence = (nm, goal) => ({
+    goal,
+    how: [`점과 점 <b>사이</b>를 누르면 ${nm}이 생긴다. 한 번 더 누르면 ✕(여긴 아님) 표시, 또 누르면 지워진다.`,
+      `칸 안의 숫자는 그 칸의 네 변 중 <em>${nm}이 있는 변의 개수</em>다. 숫자가 없는 칸은 몇 개든 상관없다.`,
+      `${nm}은 끊기거나 갈라지지 않고 <em>한 바퀴 도는 고리 하나</em>가 되어야 한다.`],
+    ex: fig(svg(110, 74, [0, 1, 2, 3].map(c => [0, 1, 2].map(r => rect(8 + c * 30, 5 + r * 30, 4, 4, W)).join('')).join('') + line(10, 7, 70, 7, Y) + line(70, 7, 70, 67, Y) + line(70, 67, 40, 67, Y) + line(40, 67, 40, 37, Y) + line(40, 37, 10, 37, Y) + line(10, 37, 10, 7, Y) + txt(25, 27, '3', W, 14) + txt(55, 27, '2', W, 14) + txt(85, 27, '1', W, 14) + txt(55, 57, '3', W, 14)), '칸을 둘러싼 노란 선의 수가<br>숫자와 같다'),
+  });
+  const bottles = (box, it) => ({
+    goal: `${box} 하나에 <em>같은 종류만</em> 모이게 정리한다.`,
+    how: [`${box}을 누르면 맨 위 ${it} 하나를 든다. 다른 ${box}을 누르면 거기에 놓는다.`, `놓을 수 있는 곳은 <em>빈 ${box}</em>, 또는 <em>맨 위가 같은 종류</em>인 ${box}뿐이다.`, `${box} 하나에는 4개까지 들어간다.`],
+    ex: fig(svg(170, 84, [0, 1, 2].map(i => rect(8 + i * 56, 8, 36, 70, 'none', '#c08850', 3)).join('') + rect(12, 56, 28, 16, P) + rect(12, 36, 28, 16, C) + rect(68, 56, 28, 16, C) + txt(54, 48, '→', Y, 16) + txt(138, 48, '빈칸', L)), '초록은 초록 위나 빈 곳에만'),
+  });
+
+  return {
+    loadpath: {
+      goal: '모든 부재를 돌려서 <em>위의 하중 2곳부터 아래 기초 3곳까지</em> 하나로 잇는다.',
+      how: ['칸을 누르면 그 칸의 부재가 90도씩 돌아간다.', '이웃한 두 칸의 막대가 서로 맞닿으면 이어진 것이다. 위쪽 하중과 이어진 부재는 <em>노란색</em>이 된다.', '모든 칸이 노란색이 되고, <em>허공으로 삐져나온 막대가 하나도 없으면</em> 끝.'],
+      ex: fig(svg(76, 44, rect(4, 4, 34, 34, 'none', L) + rect(38, 4, 34, 34, 'none', L) + line(4, 21, 24, 21, Y, 7) + line(55, 4, 55, 24, W, 7)), '끊김') + fig(svg(76, 44, rect(4, 4, 34, 34, 'none', L) + rect(38, 4, 34, 34, 'none', L) + line(4, 21, 58, 21, Y, 7)), '오른쪽 칸을 돌려<br>이어진 모습'),
+    },
+    sudoku: {
+      goal: '빈칸을 채우고, 누군가 <em>고쳐 쓴 숫자 1개</em>를 찾아 원래대로 되돌린다.',
+      how: ['빈칸을 누르고 아래 숫자 버튼으로 1~6을 넣는다.', '가로줄, 세로줄, 굵은 선으로 묶인 6칸 안에 <em>같은 숫자가 두 번</em> 들어가면 안 된다. 겹치면 빨갛게 변한다.', '처음부터 적혀 있던 숫자 중 하나는 가짜다. 도저히 맞지 않는 숫자를 찾으면 <em>고친 칸 지목</em>을 누르고 그 칸을 누른다.', '지목이 맞으면 그 칸이 비워진다. 나머지까지 모두 채우면 끝.'],
+      ex: fig(svg(92, 64, [1, 4, 5, 6, '?', 2].map((n, i) => rect(4 + (i % 3) * 28, 4 + (i / 3 | 0) * 28, 28, 28, '#e8e8f4', '#8a94b8') + txt(18 + (i % 3) * 28, 24 + (i / 3 | 0) * 28, n, n === '?' ? '#d02020' : '#202030', 16)).join('')), '6칸 묶음에 3만 없다<br>→ ?는 3'),
+    },
+    slide: {
+      goal: '조각을 밀어서 <em>사진 한 장</em>을 완성한다.',
+      how: ['빈칸 바로 옆에 있는 조각을 누르면 빈칸으로 미끄러진다.', '완성된 모습은 <em>원본 미리보기</em>로 언제든 볼 수 있다.', '오른쪽 아래가 빈칸이 되면 끝.'],
+    },
+    liar: {
+      goal: '세 사람 중 <em>거짓을 말한 한 명</em>을 찾는다.',
+      how: ['세 사람의 말을 읽는다.', '한 명을 거짓말쟁이라고 가정해 보고, 나머지 두 사람의 말이 <em>동시에 맞을 수 있는지</em> 따져 본다.', '의심되는 사람을 누르고 아래 <em>지목</em> 버튼을 누른다.'],
+    },
+    nonogram: {
+      goal: '숫자를 보고 칸을 칠해서 <em>숨은 그림</em>을 찾는다.',
+      how: ['줄 옆의 숫자는 그 줄에서 <em>연달아 칠해진 칸 수</em>다. 위의 숫자는 세로줄, 왼쪽 숫자는 가로줄이다.', '숫자가 두 개면 덩어리도 두 개다. 덩어리 사이는 한 칸 이상 비어 있다. 0은 한 칸도 칠하지 않는다.', '칸을 누르면 칠해진다. 비어 있는 게 확실한 칸은 <em>✕ 표시</em>로 바꿔 표시해 두면 편하다.', '줄이 맞으면 숫자가 초록색이 된다. 모두 맞으면 끝.'],
+      ex: fig(svg(160, 30, txt(16, 20, '2 1', W, 14) + [1, 1, 0, 1, 0].map((v, i) => rect(36 + i * 23, 4, 21, 21, v ? '#d9b26e' : '#2a2630', '#5a5470')).join('')), '“2 1” = 2칸, 띄우고, 1칸'),
+    },
+    timeline: {
+      goal: '기억 8개 중 <em>진짜 7개</em>만 골라 일어난 순서대로 놓는다.',
+      how: ['아래의 기억을 누르면 위의 1번 칸부터 차례로 들어간다.', '잘못 놓은 칸을 누르면 다시 빠진다.', '한 개는 <em>가짜 기억</em>이다. 수첩의 기록과 맞지 않는 기억은 빼자.', '7칸을 채우고 <em>확인</em>을 누른다.'],
+    },
+    plate: {
+      goal: '기억 네 개를 단서로 <em>진짜 번호 네 자리</em>를 알아낸다.',
+      how: ['기억마다 번호가 하나씩 있고, 옆에 진짜 번호와 얼마나 맞는지 적혀 있다.', '“맞는 숫자가 하나도 없다”면 그 번호의 숫자 네 개는 전부 후보에서 뺀다.', '진짜 번호의 네 숫자는 <em>모두 다르다</em>.', '▲▼로 번호를 맞추고 <em>이 번호다</em>를 누른다.'],
+      ex: '<table><tr><td colspan="2">진짜 번호가 12라면</td></tr><tr><td><b>1</b>9</td><td>1은 자리까지 맞다</td></tr><tr><td>9<b>1</b></td><td>1은 맞지만 자리가 틀리다</td></tr></table>',
+    },
+    contradiction: {
+      goal: '형사의 말에서 <em>증거와 어긋나는 문장</em>을 찾아 증거로 반박한다. (2번)',
+      how: ['형사의 말 중 이상한 문장을 하나 누른다.', '<em>증거 제시</em>를 누르면 수첩이 열린다. 그 문장이 사실이 아님을 보여 주는 단서를 고른다.', '틀리면 ♥가 하나 줄어든다. 다 잃어도 다시 채워지니 겁먹지 말자.'],
+      ex: '<table><tr><td>형사의 말</td><td>“넌 버스를 탔어.”</td></tr><tr><td>내 단서</td><td>버스가 끊긴 시각이었다</td></tr><tr><td colspan="2">→ 이 문장에 이 단서를 제시한다</td></tr></table>',
+    },
+    fence: fence('펜스', '점을 이어 <em>펜스로 된 고리 하나</em>를 만든다.'),
+    fence_patrol: fence('순찰선', '점을 이어 간수가 도는 <em>순찰 고리 하나</em>를 알아낸다.'),
+    bottles: bottles('상자', '병'),
+    bottles_tools: bottles('함', '공구'),
+    seats: {
+      goal: '네 사람의 <em>잠자리(1~5번)</em>를 맞힌다. 남는 자리가 내 자리다.',
+      how: ['1번은 창가, 5번은 화장실 쪽이다. “바로 옆”은 번호가 1 차이 나는 자리다.', '네 명 중 <em>한 명은 하는 말이 전부 거짓</em>이고, 나머지 세 명의 말은 전부 참이다. 거짓말쟁이의 말은 반대로 읽는다.', '아래 얼굴을 누르고 자리를 누르면 앉는다. 네 명을 다 앉히고 <em>이렇게 잔다</em>를 누른다.'],
+      ex: '<table><tr><td>거짓말쟁이의 말</td><td>“나는 3번이 아니다”</td></tr><tr><td>진짜 뜻</td><td><b>나는 3번이다</b></td></tr></table>',
+    },
+    wallgo: wallgo(2, '곰'),
+    wallgo_real: { ...wallgo(4, '곰'), lose: LOSE },
+    wallgo_doksa: { ...wallgo(4, '독사'), lose: LOSE },
+    baseball: {
+      goal: '변 교수가 적은 <em>서로 다른 세 숫자(1~9)</em>를 순서까지 맞힌다.',
+      how: ['▲▼로 세 숫자를 고르고 <em>물어본다</em>를 누른다. 질문은 10번까지.', '숫자와 자리가 모두 맞으면 <em>스트라이크</em>, 숫자는 있는데 자리가 다르면 <em>볼</em>이다.', '답을 알겠으면 <em>정답 선언</em>. 틀리면 질문 2번이 깎인다.', '대답이 앞뒤가 안 맞는 것 같으면… 변 교수가 어떤 사람이었는지 떠올려 보자.'],
+      ex: '<table><tr><td colspan="2">답이 5 2 8이라면, 원래 규칙은</td></tr><tr><td><b>5 8 1</b></td><td>5는 스트라이크, 8은 볼<br>→ 1스트라이크 1볼</td></tr></table>',
+      lose: LOSE,
+    },
+    barter: {
+      goal: '물건을 바꾸고 또 바꿔서 <em>볼펜 1개와 편지지 1장</em>을 손에 넣는다.',
+      how: ['위쪽은 지금 내가 가진 물건이다. 라면 3개, 담배 2갑으로 시작한다.', '거래를 누르면 <em>화살표 왼쪽을 내고 오른쪽을 받는다</em>. 흐린 거래는 물건이 모자라 할 수 없다.', '같은 거래를 여러 번 해도 된다. 잘못했으면 <em>한 번 무르기</em>를 누르자.'],
+      ex: '<table><tr><td>라면 1 → 믹스커피 2</td><td>라면을 1개 주고<br>커피 2개를 받는다</td></tr></table>',
+    },
+    cctv: {
+      goal: '문 높이를 자로 삼아 <em>화면 속 남자의 키</em>를 알아낸다.',
+      how: ['화면에서 <em>위 점과 아래 점</em>을 차례로 누르면 그 사이 길이가 cm로 나온다. 다시 누르면 새로 잰다.', '먼저 문틀(210cm)을 재서 재는 법을 익히고, 남자의 <em>머리 꼭대기부터 발끝까지</em> 재 보자.', '▲▼로 키를 맞추고 <em>이 키다</em>를 누른다. 몇 cm쯤은 틀려도 된다.'],
+      ex: fig(svg(110, 74, rect(10, 8, 34, 58, 'none', L, 3) + line(54, 9, 54, 65, Y, 2) + txt(80, 42, '210cm', Y)), '두 점을 찍으면<br>길이가 나온다'),
+    },
+    letter: {
+      goal: '편지 속에 숨긴 <em>9글자 메시지</em>를 찾는다.',
+      how: ['줄마다 <em>글자 하나씩</em>이 숨은 메시지다. 몇 번째 글자인지는 추신에 힌트가 있다.', '글자를 순서대로 누르면 아래에 모인다. 다시 누르면 빠진다.', '띄어쓰기는 세지 않고, 검게 지워진 줄은 건너뛴다.'],
+      ex: '<table><tr><td>2번째 글자라면</td><td>오<b>늘</b> 바람이 차다 → 늘</td></tr></table>',
+    },
+    dots: {
+      goal: '선을 그어 <em>16칸 중 9칸 이상</em>을 차지한다.',
+      how: ['점과 점 <b>사이</b>를 누르면 선이 그어진다. 칼치 쪽과 번갈아 하나씩 긋는다.', '칸의 <em>네 번째 변을 그은 사람</em>이 그 칸을 갖고, 한 번 더 긋는다.', '세 변이 그어진 칸은 상대가 바로 먹는다. <em>세 번째 변은 되도록 긋지 말자.</em>'],
+      ex: fig(svg(60, 54, line(10, 7, 50, 7) + line(10, 7, 10, 47) + line(10, 47, 50, 47) + [[10, 7], [50, 7], [10, 47], [50, 47]].map(([a, b]) => dot(a, b, 4, W)).join('')), '세 변이 찬 칸') + fig(svg(60, 54, rect(10, 7, 40, 40, 'rgba(62,224,208,.4)') + line(10, 7, 50, 7) + line(10, 7, 10, 47) + line(10, 47, 50, 47) + line(50, 7, 50, 47, Y) + txt(30, 31, '나', W)), '마지막 변을 그으면<br>내 칸, 한 번 더'),
+      lose: LOSE,
+    },
+    tapcode: {
+      goal: '두드림 신호를 글자로 바꿔 <em>황 씨의 메시지(5글자)</em>를 읽는다.',
+      how: ['“2-3”은 표의 2번 줄, 3번 칸에 있는 자음이나 모음 하나다. 빗금(/)마다 한 글자가 끝난다.', '첫 신호의 답은 이미 안다. <em>곰 = ㄱ, ㅗ, ㅁ</em>. 표와 비교해서 줄을 <em>어느 쪽부터 세는지</em> 먼저 알아내자.', '알아낸 방법으로 본 신호를 읽고, 표에서 자음과 모음을 순서대로 누른다.'],
+    },
+    poker: {
+      goal: '칼치의 말 세 마디가 <em>참인지 거짓인지</em> 모두 맞힌다.',
+      how: ['칼치의 말과 행동을 읽고 <em>참</em> 또는 <em>거짓</em>을 누른다.', '똘이가 알려 준 버릇: 거짓말할 때 코를 만진다. 단, <em>두 번 연속 거짓말한 다음</em>에는 버릇이 반대가 된다.', '버릇만 믿지 말자. 내가 이미 아는 사실과 다르면 거짓말이다.'],
+      lose: '틀리면 첫 마디부터 다시. ' + LOSE,
+    },
+    ledger: {
+      goal: '장부에서 <em>11월 28일</em> 줄만 골라 숨은 문장을 읽는다.',
+      how: ['장부의 날짜가 어떤 순서(월/일? 일/월?)로 적혀 있는지 먼저 알아내자.', '11월 28일에 해당하는 줄을 <em>모두</em> 누른다. 다시 누르면 빠진다.', '고른 줄의 <em>품목 첫 글자</em>를 위에서부터 이으면 문장이 된다. <em>읽는다</em>를 눌러 확인한다.'],
+      ex: '<table><tr><td><b>사</b>탕, <b>과</b>자</td><td>첫 글자를 이으면 → 사과</td></tr></table>',
+    },
+    suitfold: {
+      goal: '양복을 접었을 때 <em>핏자국이 전부 겹치는</em> 접는 선 두 개를 찾는다.',
+      how: ['세로선 하나와 가로선 하나를 누른다. 다시 누르면 풀린다.', '선을 고르면 접었을 때 핏자국이 몇 곳에 놓이는지 아래에 나온다. <em>적을수록 많이 겹친 것</em>이다.', '얼룩 20칸이 <em>5곳</em>으로 겹치면 정답.'],
+      ex: fig(svg(100, 60, rect(6, 6, 88, 48, '#2c2c38', L) + `<line x1="50" y1="2" x2="50" y2="58" stroke="${Y}" stroke-width="2" stroke-dasharray="5 4"/>` + rect(22, 24, 12, 12, '#c82832') + rect(66, 24, 12, 12, '#c82832')), '가운데로 접으면<br>두 얼룩이 겹친다'),
+    },
+    testimony: {
+      goal: '녹취와 <em>동시에 참일 수 없는 증언</em>을 모두 고른다.',
+      how: ['위의 녹취 두 줄을 먼저 읽는다. 언제, 어디서, 누가 있었다고 하는지 보자.', '아래 증언 중 녹취와 부딪치는 것을 <em>모두</em> 누르고 <em>이 증언들이다</em>를 누른다. 관계없는 증언도 섞여 있다.', '성공하면 검사가 한 번 더 묻는다. 수첩에서 알맞은 증거를 골라 답하자.'],
+    },
+    finalcross: {
+      goal: '검사의 주장 <em>네 개</em>를 증거로 하나씩 무너뜨린다.',
+      how: ['검사의 주장을 읽고 <em>증거 제시</em>를 눌러 수첩에서 증거를 고른다.', '한 번 쓴 증거는 다시 쓸 수 없다.', '틀리면 ♥가 줄고, 세 번 틀리면 첫 라운드부터 다시 한다.'],
+    },
+    deal: {
+      goal: '줘도 되는 정보만 골라 <em>거래를 성사</em>시킨다.',
+      how: ['상대의 말을 읽는다. 어떤 정보가 비싸고, 어떤 정보가 값이 없는지 전부 거기 있다.', '넘길 정보를 여러 개 누른다. 다시 누르면 빠진다.', '재판에 써야 할 물증과 서호가 위험해질 정보는 <em>넘기면 안 된다</em>.', '<em>이걸로 거래한다</em>를 누른다. 모자라면 더 얹어서 다시 하면 된다.'],
+    },
+    scale: {
+      goal: '저울을 <em>두 번만</em> 써서 9개비 중 <em>조금 더 무거운 1개비</em>를 찾는다.',
+      how: ['담배를 누를 때마다 왼쪽 접시 → 오른쪽 접시 → 내려놓기 순서로 옮겨진다.', '양쪽에 <em>같은 개수</em>를 올리고 <em>단다</em>를 누른다. 내려간 쪽에 무거운 담배가 있다. 평형이면 올리지 않은 것 중에 있다.', '두 번 달고 나서 <em>이거다</em>를 누르고 담배를 고른다. 찍어서는 맞지 않는다.'],
+      ex: fig(svg(130, 60, `<line x1="25" y1="34" x2="105" y2="18" stroke="${W}" stroke-width="3"/>` + rect(62, 26, 6, 28, L) + dot(25, 24, 8, Y, '3') + dot(105, 8, 8, W, '4') + txt(25, 52, '무거움', Y)), '3번이 있는 왼쪽이 무겁다'),
+    },
+    riot: {
+      goal: '폭도가 <em>아래쪽 문</em>에 닿기 전에 막는다. 3번(웨이브) 막으면 승리.',
+      how: ['폭도는 밝은 길을 따라 위에서 아래로 내려온다.', '<em>동료</em>나 <em>소화기</em>를 고르고, 길이 아닌 어두운 칸을 눌러 배치한다. 동료는 가까이 온 폭도를 때리고, 소화기는 느리게 만든다.', '자재를 써서 배치한다(동료 3, 소화기 2). 폭도를 쓰러뜨리면 1, 웨이브를 막으면 3을 더 얻는다.', '<em>웨이브 시작</em>을 누르면 몰려온다. 웨이브 도중에는 배치할 수 없으니 먼저 놓고 시작하자.'],
+      ex: fig(svg(130, 78, rect(0, 0, 130, 78, '#3c3731') + rect(52, 0, 26, 52, '#6a5e4e') + rect(52, 26, 78, 26, '#6a5e4e') + `<circle cx="39" cy="39" r="36" fill="rgba(255,255,255,.12)"/>` + dot(39, 39, 10, '#7a98b8', '동') + dot(65, 12, 7, '#b8a888') + dot(108, 39, 7, '#b8a888')), '길이 꺾이는 곳 옆이<br>가장 많이 때린다'),
+      lose: '문의 버팀 5칸이 다 닳으면 처음부터. ' + LOSE,
+    },
+    walls: {
+      goal: '무게를 받치지 않아서 <em>뚫어도 되는 벽 하나</em>를 찾는다.',
+      how: ['<b>내력벽</b>은 건물 무게를 받치는 벽이다. 뚫으면 무너진다. 내력벽이 <em>아닌</em> 벽은 A~E 중 딱 하나다.', '기록 여섯 개 중 <em>정확히 하나만 틀렸다</em>. 어느 것이 틀렸는지는 모른다.', '“이 벽이 정답이라면 틀린 기록이 몇 개지?”를 벽마다 세어 본다. 하나가 되는 벽이 정답이다.', '그림에서 벽을 누르고 아래 버튼을 누른다.'],
+    },
+    stealth: {
+      goal: '간수의 눈을 피해 <em>초록색 E 칸</em>까지 간다.',
+      how: ['방향 버튼으로 한 칸씩 움직인다. <em>내가 움직일 때만</em> 간수도 한 번 움직인다. 시간 제한은 없다.', '붉은 칸은 간수가 <em>지금</em> 보는 곳이다. 간수의 노란 점이 바라보는 방향이고, 앞으로 두 칸을 본다.', '움직인 <b>뒤에</b> 붉은 칸 안에 있으면 들킨다. 간수의 다음 위치를 예상하자.', '<em>기다리기</em>를 누르면 제자리에 서서 간수만 움직인다.'],
+      ex: fig(svg(130, 40, [0, 1, 2, 3, 4].map(i => rect(4 + i * 24, 8, 23, 23, i < 3 ? '#8a4844' : '#3a3e48')).join('') + dot(16, 20, 8, '#2a3a6a') + dot(22, 20, 3, Y) + dot(88, 20, 8, '#ff8a3a', '도')), '붉은 칸 밖이라 안전'),
+      lose: '들키면 출발점부터 다시. ' + LOSE,
+    },
+  };
+})();
+
+</script>
+<script>
+'use strict';
 /* 퍼즐. 각 함수는 클리어하면 resolve('ok'), 건너뛰면 resolve('skip').
    window.__solve() : 현재 퍼즐을 정답 상태로 만든다 (건너뛰기·자동 테스트용). */
 
-function pzPanel(E, { title, sub, body, foot = '', cls = '' }) {
-  const o = E.overlay(`<div class="panel win ${cls}"><h2>${title}</h2><div class="sub">${sub}</div><div class="body">${body}<div class="msg" id="pm"></div></div><div class="foot">${foot}<button class="btn" id="ph">힌트</button><button class="btn" id="psk" hidden>건너뛰기</button></div></div>`);
-  o._wrong = 0;
+const GUIDE_SEEN = new Set();   // 앱을 켠 동안 한 번 본 규칙 카드는 자동으로 다시 띄우지 않는다
+function pzGuide(o, key, title) {
+  const G = GUIDES[key]; if (!G || o.querySelector('.guide')) return;
+  const d = document.createElement('div'); d.className = 'guide win';
+  d.innerHTML = `<div class="gh"><small>규칙</small>${title}</div><div class="gbody"><div class="goal"><b>목표</b><span>${G.goal}</span></div>${G.ex ? `<div class="gex">${G.ex}</div>` : ''}<ol>${G.how.map(h => `<li>${h}</li>`).join('')}</ol>${G.lose ? `<div class="glose">${G.lose}</div>` : ''}<div class="gtip">막히면 <em>힌트</em>를 누르자. 힌트를 끝까지 보거나 네 번 틀리면 건너뛸 수 있다. 이 설명은 오른쪽 위 <em>규칙</em> 버튼으로 다시 볼 수 있다.</div></div><button class="btn primary" data-x>${GUIDE_SEEN.has(key) ? '돌아가기' : '시작하기'}</button>`;
+  GUIDE_SEEN.add(key);
+  d.querySelector('[data-x]').addEventListener('click', () => { Sound.tap(); d.remove(); });
+  o.append(d);
+}
+// 화면이 낮으면 판을 줄여서 조작 버튼까지 스크롤 없이 보이게 한다
+function pzFit(o) {
+  const b = o.querySelector('.panel .body'), cv = b && b.querySelector('.pzc'); if (!cv) return;
+  const over = b.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().top + b.scrollTop + 44 - b.clientHeight; if (over <= 0) return;   // 44: 안내 문구 자리
+  const w = cv.clientWidth, h = cv.clientHeight; if (!h) return;
+  cv.style.width = Math.max(Math.min(w, 170 + (o.querySelector('.dpad') ? 0 : 50)), Math.floor(w - over * w / h)) + 'px'; cv.style.margin = '0 auto';
+}
+function pzPanel(E, { title, sub, body, foot = '', cls = '', guide }) {
+  const G = GUIDES[guide];
+  const o = E.overlay(`<div class="panel win ${cls}"><div class="phead"><h2>${title}</h2>${G ? '<button class="rbtn" id="prl">규칙</button>' : ''}</div><div class="sub">${sub}</div>${G ? `<div class="goal"><b>목표</b><span>${G.goal}</span></div>` : ''}<div class="body">${body}</div><div class="msg" id="pm"></div><div class="foot">${foot}<button class="btn" id="ph">힌트</button><button class="btn" id="psk" hidden>건너뛰기</button></div></div>`);
+  o._wrong = 0; o._skipped = false;
   o.querySelector('#psk').addEventListener('click', () => { o._skipped = true; if (window.__solve) window.__solve(); });
+  if (G) { o.querySelector('#prl').addEventListener('click', () => { Sound.tap(); pzGuide(o, guide, title); }); if (!GUIDE_SEEN.has(guide)) pzGuide(o, guide, title); }
+  setTimeout(() => pzFit(o), 0);
   return o;
 }
 function pzHints(o, hints) {
@@ -2246,15 +2485,15 @@ function pzMsg(o, html, cls = '') { const m = o.querySelector('#pm'); if (!m) re
 function pzWrong(o, html) { Sound.bad(); pzMsg(o, html, 'bad'); o._wrong = (o._wrong || 0) + 1; if (o._wrong >= 4) pzShowSkip(o); }
 function pzDone(E, o, html, res) {
   window.__solve = null;
+  const gd = o.querySelector('.guide'); if (gd) gd.remove();
   Sound.ok();
   pzMsg(o, html, 'ok');
   const f = o.querySelector('.foot');
   f.innerHTML = '<button class="btn primary" id="pc">계속</button>';
   f.querySelector('#pc').addEventListener('click', () => { E.closeOverlay(); res(o._skipped ? 'skip' : 'ok'); });
-  setTimeout(() => { const m = o.querySelector('#pm'); if (m) m.scrollIntoView({ block: 'nearest' }); }, 50);
 }
 function canvasTap(cv, fn) {
-  cv.addEventListener('click', (e) => { const r = cv.getBoundingClientRect(); fn((e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); });
+  cv.addEventListener('click', (e) => { const r = cv.getBoundingClientRect(); fn((e.clientX - r.left - cv.clientLeft) * cv.width / cv.clientWidth, (e.clientY - r.top - cv.clientTop) * cv.height / cv.clientHeight); });
 }
 function portraitCanvas(key, size = 64, mood) { const cv = document.createElement('canvas'); cv.width = size; cv.height = size; Art.drawPortrait(cv, key, mood); return cv; }
 
@@ -2395,10 +2634,10 @@ const Puzzles = {
     const CS = 60, M = 30, W = M * 2 + CS * N;
     let done = false;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { cls: 'tight', guide: 'loadpath',
         title: '구조 검토 · 하중 경로',
         sub: '고덕 현장 구조도. 위층 하중이 보와 기둥을 타고 기초까지 빠짐없이 내려가야 한다.',
-        body: `<div class="rule">· 칸을 누르면 부재가 90° 돌아간다.<br>· 모든 부재가 서로 맞물리고, <em>위의 하중 두 곳</em>과 <em>아래 기초 세 곳</em>이 하나로 이어지면 끝.<br>· 하중이 전달되는 부재는 호박색으로 바뀐다.</div><canvas id="lc" width="${W}" height="${W}" class="pzc bp"></canvas>`,
+        body: `<canvas id="lc" width="${W}" height="${W}" class="pzc bp"></canvas>`,
         cls: 'bpanel',
       });
       pzHints(o, ['가장자리 칸에서 바깥쪽으로 열린 부재는 하중 입력·기초 자리 말고는 있을 수 없다. 모서리부터 방향을 정하자.', '한쪽만 열린 부재(끝단)는 갈 수 있는 방향이 적다. 끝단부터 맞추면 빠르다.', '호박색 경로가 끊기는 지점을 찾아 그 주변 칸을 돌려 보자.']);
@@ -2462,11 +2701,10 @@ const Puzzles = {
     const g = PZ.map(r => r.split('').map(Number)), fixed = g.map(r => r.map(v => v > 0));
     let sel = null, accuse = false, found = false;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'sudoku',
         title: '검측표 · 고덕 현장 3층',
         sub: '박 반장이 놓고 간 검측표. 커피 자국 사이로 칸 몇 개가 지워졌다.',
-        body: `<div class="rule">이 양식은 내가 만들었다. 가로줄, 세로줄, 굵은 선 묶음(2×3)마다 <em>규격 번호 1~6이 한 번씩</em>만 들어간다. 누가 숫자를 고치면, 반드시 어딘가가 어긋난다.</div>
-          <div class="paper"><div class="ph"><span>철근 검측표 (배근 규격)</span><span>확인 _____</span></div><div class="sdk" id="sg"></div></div>
+        body: `<div class="paper"><div class="ph"><span>철근 검측표 (배근 규격)</span><span>확인 _____</span></div><div class="sdk" id="sg"></div></div>
           <div class="pad" id="pd"></div><div style="display:flex;margin-top:6px"><button class="btn" id="acc">고친 칸 지목</button></div>`,
       });
       pzHints(o, ['풀다가 막힌다면, 처음부터 적혀 있던 숫자 중 하나가 틀린 것이다.', '3층 줄(위에서 세 번째)에 무엇이 올 수 있는지 따져 보자. 세로줄 C와 E도 함께.', '3층 B구역의 3. 다른 칸과 필체가 다르다.']);
@@ -2520,7 +2758,7 @@ const Puzzles = {
     const P = PUZZLE_DATA[cmd.data];
     let sel = null;
     return new Promise(res => {
-      const o = pzPanel(E, { title: P.title, sub: P.sub, body: `<div class="rule">${P.rule}</div><div id="pl"></div>`, foot: '<button class="btn primary" id="pg" disabled>지목한다</button>' });
+      const o = pzPanel(E, { guide: 'liar', title: P.title, sub: P.sub, body: `<div class="rule">${P.rule}</div><div id="pl"></div>`, foot: '<button class="btn primary" id="pg" disabled>지목한다</button>' });
       pzHints(o, P.hints);
       pzMsg(o, P.ask);
       const pl = o.querySelector('#pl'), pg = o.querySelector('#pg');
@@ -2552,7 +2790,7 @@ const Puzzles = {
     if (t.every((v, i) => v === i)) [t[0], t[1], t[3], t[4]] = [t[3], t[0], t[4], t[1]];
     let moves = 0;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'slide',
         title: '서호의 선물',
         sub: '“아빠가 맞춰야 보여줄 거야.” 서호가 사진 한 장을 조각 퍼즐로 만들어 보냈다.',
         body: `<div class="rule">빈칸 옆의 조각을 누르면 빈칸으로 미끄러진다. 움직인 횟수: <b id="mv">0</b></div><div class="slide" id="sl"></div><div style="text-align:center;margin-top:6px"><button class="btn" id="pv" style="flex:none;padding:4px 14px">원본 미리보기</button></div>`,
@@ -2589,10 +2827,10 @@ const Puzzles = {
     let mode = 1;
     const CS = 26, LX = 74, TY = 74, SZW = LX + CS * N + 4, SZH = TY + CS * N + 4;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { cls: 'tight', guide: 'nonogram',
         title: '흐릿한 기억',
         sub: '잠옷 깃에 밴 냄새. 그 냄새를 맡은 순간이 조각조각 떠오른다.',
-        body: `<div class="rule">· 숫자는 그 줄에서 <em>연속으로 칠해진 칸의 길이</em>를 순서대로 나타낸다.<br>· 덩어리 사이에는 최소 한 칸이 빈다.</div><canvas id="nc" width="${SZW}" height="${SZH}" class="pzc"></canvas><div style="display:flex;gap:6px;margin-top:6px"><button class="btn primary" id="mf">칠하기</button><button class="btn" id="mx">✕ 표시</button></div>`,
+        body: `<canvas id="nc" width="${SZW}" height="${SZH}" class="pzc"></canvas><div style="display:flex;gap:6px;margin-top:6px"><button class="btn primary" id="mf">칠하기</button><button class="btn" id="mx">✕ 표시</button></div>`,
         foot: '<button class="btn" id="pr">다시</button>',
       });
       pzHints(o, ['10칸 줄에 8이 있으면, 양 끝 1칸씩을 뺀 가운데 6칸은 무조건 칠해진다.', '맨 위 두 줄은 “2” 하나뿐. 세로줄 숫자와 맞춰 보면 위치가 정해진다.', '위쪽은 병뚜껑과 목, 아래쪽은 둥근 병 몸통이다.']);
@@ -2638,7 +2876,7 @@ const Puzzles = {
     const order = [...cards].sort(() => Math.random() - 0.5);
     const slots = Array(7).fill(null);
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'timeline',
         title: '기억 정리',
         sub: '어젯밤의 기억을 시간 순서대로 놓자. 그런데 기억 하나는 진짜가 아닌 것 같다. 진짜 기억 일곱 개만 놓아야 한다.',
         body: `<div class="slots" id="sl"></div><div class="pool" id="po"></div>`,
@@ -2674,7 +2912,8 @@ const Puzzles = {
         o.querySelector('.foot').innerHTML = '<button class="btn" id="ph">힌트</button><button class="btn" id="psk" hidden>건너뛰기</button>';
         o.querySelector('#psk').addEventListener('click', () => { o._skipped = true; window.__solve && window.__solve(); });
         o.querySelector('.sub').textContent = '진짜 기억만 남았다. 마지막으로 확인할 것.';
-        o.querySelector('.body').innerHTML = `<div class="rule">뉴스: 사망 추정 시각은 <em>새벽 1시 ~ 1시 30분</em>.<br>그 시각, 내 행적이 비어 있는 구간은?</div><div class="claims">${gaps.map((g, i) => `<div class="claim" data-i="${i}">${markup(g.t)}</div>`).join('')}</div><div class="msg" id="pm">하나를 고르자.</div>`;
+        o.querySelector('.body').innerHTML = `<div class="rule">뉴스: 사망 추정 시각은 <em>새벽 1시 ~ 1시 30분</em>.<br>그 시각, 내 행적이 비어 있는 구간은?</div><div class="claims">${gaps.map((g, i) => `<div class="claim" data-i="${i}">${markup(g.t)}</div>`).join('')}</div>`;
+        o.querySelector('.goal').innerHTML = '<b>목표</b><span>아래 네 구간 중 <em>사망 추정 시각이 들어 있는 구간</em>을 고른다.</span>'; pzMsg(o, '');
         pzHints(o, ['시각이 확실한 두 기억 사이를 보자.']);
         const pickGap = (i) => { const g = gaps[i]; if (g.ok) pzDone(E, o, '00:52에 포장마차를 떠나 01:47에 현관이 열리기까지 <em>55분</em>. 그 사이가 통째로 비어 있다.', res); else pzWrong(o, g.why); };
         o.querySelectorAll('.claim').forEach(el => el.addEventListener('click', () => pickGap(+el.dataset.i)));
@@ -2706,11 +2945,10 @@ const Puzzles = {
     const d = [0, 0, 0, 0];
     const plateHTML = (digits, cls = '') => `<div class="plate ${cls}"><span class="pk">38가</span>${digits.split('').map(ch => `<span class="pd">${ch}</span>`).join('')}</div>`;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'plate',
         title: '번호판',
         sub: '빗속의 흰색 SUV. 번호판을 본 순간이 네 번 떠오른다. 순간마다 숫자가 조금씩 엇갈린다. 확실한 감각만 남아 있다.',
-        body: `<div class="rule">· 뒷자리 네 숫자는 <em>모두 다르다</em>.<br>· 각 기억 속 숫자가 진짜 번호와 얼마나 맞는지가 적혀 있다.</div>
-          <div class="pclues">${CLS.map(([g, b, c, t]) => `<div class="pcl"><div class="pct">${t}</div>${plateHTML(g, 'sm blur')}<div class="pcd">${say(b, c)}</div></div>`).join('')}</div>
+        body: `<div class="pclues">${CLS.map(([g, b, c, t]) => `<div class="pcl"><div class="pct">${t}</div>${plateHTML(g, 'sm blur')}<div class="pcd">${say(b, c)}</div></div>`).join('')}</div>
           <div class="pzlab" style="text-align:center;margin-top:10px">진짜 번호판은?</div>
           <div class="pin"><span class="pk">38가</span>${d.map((_, i) => `<div class="wh"><button class="up" data-i="${i}">▲</button><span class="pd" id="d${i}">0</span><button class="dn" data-i="${i}">▼</button></div>`).join('')}</div>`,
         foot: '<button class="btn primary" id="pg">이 번호다</button>',
@@ -2759,7 +2997,7 @@ const Puzzles = {
     ];
     let stage = 0, hearts = 3, sel = null, busy = false;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'contradiction',
         title: '형사의 시나리오',
         sub: STAGES[0].sub,
         body: `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:13px" id="stg">반박 1 / 2</span><span class="hearts" id="hh"></span></div><div class="claims" id="cl"></div>`,
@@ -2822,10 +3060,10 @@ const Puzzles = {
     const H = Array.from({ length: N + 1 }, () => Array(N).fill(0)), V = Array.from({ length: N }, () => Array(N + 1).fill(0));
     const CS = 56, M = 22, SZ = M * 2 + CS * N;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { cls: 'tight', guide: PT ? 'fence_patrol' : 'fence',
         title: PT ? '순찰 고리 · 민 교위의 일지' : '울타리 퍼즐 ― 안전펜스 치기',
         sub: PT ? '야간 순찰은 사동 블록 둘레를 끊김 없이 한 바퀴 돈다. 일지의 숫자는 그 칸 옆을 몇 번 지나갔는지다. 순찰이 닿지 않는 곳이 길이다.' : '굴착 구역 둘레에 끊기지 않는 펜스 하나를 두르자.',
-        body: `<div class="rule">· 점과 점 사이를 누르면 펜스가 생기고, 한 번 더 누르면 ✕, 또 누르면 지워진다.<br>· 칸의 <em>숫자 = 그 칸을 둘러싼 ${PT ? '순찰선' : '펜스'}의 개수</em>.<br>· ${PT ? '순찰선' : '펜스'}은 갈림길 없이 <em>하나의 고리</em>로 이어져야 한다.</div><canvas id="fc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
+        body: `<canvas id="fc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
         foot: '<button class="btn" id="pr">다시</button>',
       });
       pzHints(o, ['숫자 0이 있는 칸 둘레에는 펜스가 하나도 없다. 먼저 ✕로 표시해 두자.', '모서리 칸의 숫자 2, 3은 꽤 많은 걸 알려준다. 꼭짓점에서 펜스는 반드시 0개 또는 2개만 만난다.', '오른쪽 아래(2가 있는 칸 근처)는 펜스 고리가 바깥으로 튀어나온 모양이다.']);
@@ -2863,6 +3101,7 @@ const Puzzles = {
         const gx = (x - M) / CS, gy = (y - M) / CS;
         const fx = gx - Math.floor(gx), fy = gy - Math.floor(gy);
         const dh = Math.min(fy, 1 - fy), dv = Math.min(fx, 1 - fx);
+        if (Math.min(dh, dv) > 0.36) { pzMsg(o, '칸 가운데가 아니라 <em>점과 점 사이</em>를 누르자.'); return; }
         if (dh < dv) { const r = Math.round(gy), c = Math.floor(gx); if (r >= 0 && r <= N && c >= 0 && c < N) H[r][c] = (H[r][c] + 1) % 3; }
         else { const r = Math.floor(gy), c = Math.round(gx); if (r >= 0 && r < N && c >= 0 && c <= N) V[r][c] = (V[r][c] + 1) % 3; }
         Sound.tap(); check();
@@ -2891,10 +3130,10 @@ const Puzzles = {
     const start = st.map(c => c.slice());
     let sel = null, moves = 0;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: TL ? 'bottles_tools' : 'bottles',
         title: TL ? '공구함 정리 · 영선반 첫날' : '술병 정리 ― 이모 일손 돕기',
         sub: TL ? '반장 교도관: “공구함이 엉망이다. 함마다 한 종류씩. 출역 끝나기 전에.”' : '“총각, 할 일 없으면 빈 병 좀 정리해 줘.” 상자마다 한 종류씩 모으자.',
-        body: `<div class="rule">· ${TL ? '함' : '상자'}을 누르면 맨 위 것을 들고, 다른 ${TL ? '함' : '상자'}을 누르면 옮긴다.<br>· ${TL ? '공구' : '병'}은 <em>빈 ${TL ? '함' : '상자'}</em>나 <em>같은 종류 위</em>에만 올릴 수 있다. 하나에 최대 4개.</div><div class="crates" id="cr"></div><div class="pzlab" style="text-align:center">옮긴 횟수 <b id="mv">0</b></div>`,
+        body: `<div class="crates" id="cr"></div><div class="pzlab" style="text-align:center">옮긴 횟수 <b id="mv">0</b></div>`,
         foot: '<button class="btn" id="pr">처음부터</button>',
       });
       pzHints(o, ['빈 상자 두 개를 아껴 쓰자. 빈 상자에 아무 병이나 올리면 금방 막힌다.', '먼저 한 종류를 정해서, 그 종류를 맨 위로 꺼내 모아 보자.']);
@@ -2934,7 +3173,7 @@ const Puzzles = {
     ];
     const place = {}; let sel = null;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'seats',
         title: '신고식 · 잘 자리',
         sub: '“다들 어디서 자는지 맞혀 봐. 남는 자리가 네 자리다. 틀리면 화장실 앞이고.”',
         body: `<div class="rule">곰: “하나 더. 이 방엔 <em>입만 열면 거짓말인 놈</em>이 하나 있다. 그놈 말은 전부 거짓이고, 나머지는 전부 참이다.”</div>
@@ -2974,22 +3213,23 @@ const Puzzles = {
   wallgo(E, cmd) {
     const practice = !!(cmd && cmd.data === 'practice');
     const OP = cmd && cmd.data === 'doksa' ? { n: '독사', s: '독', win: '독사가 판을 발로 쓸어 버렸다. “……라면 가져가. 다음엔 판 말고 네 얼굴을 쓸어 줄 거다.”' } : { n: '곰', s: '곰', win: '곰이 한참 판을 내려다봤다. “……라면 세 개. 가져가.”' };
-    const N = WG.N, CS = 44, M = 16, SZ = M * 2 + CS * N;
+    const N = WG.N, CS = 44, M = 16, SZ = M * 2 + CS * N, K = 2;   // K: 선명하게 그리기 위한 배율
     const ORDER = practice ? [0, 1, 1, 0] : [0, 1, 1, 0, 0, 1, 1, 0];       // 배치 순서 (나=0, 곰=1)
     let coached = {};
-    let s, phase, placeIdx, sel, dest, busy, over;
-    const reset = () => { s = WG.newState(); phase = 'place'; placeIdx = 0; sel = -1; dest = null; busy = false; over = false; };
+    let s, phase, placeIdx, sel, dest, wd, last, busy, over;   // wd: 고른 벽 방향, last: 상대가 마지막에 둔 수
+    const reset = () => { s = WG.newState(); phase = 'place'; placeIdx = 0; sel = -1; dest = null; wd = -1; last = null; busy = false; over = false; };
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { cls: 'tight', guide: practice ? 'wallgo' : OP.n === '독사' ? 'wallgo_doksa' : 'wallgo_real',
         title: practice ? '벽바둑 · 연습 한 판' : `벽바둑 · ${OP.n}과의 한 판`,
         sub: practice ? '곰: “처음이니까 말 둘씩만. 나도 대충 둔다. 규칙만 익혀.”' : (OP.n === '독사' ? '사동 바닥에 분필로 그린 판. 독사: “여기도 이건 다 해. 말 넷씩. 지면 라면 내놔.”' : '감방 바닥에 비누로 그린 7×7 판. 곰이 말했다. “이번엔 진짜다. 말 넷씩.”'),
-        body: `<div class="rule">· <em>배치</em>: 말 ${practice ? 2 : 4}개씩 번갈아 놓는다 (나 → 곰 → 곰 → 나 …)<br>· <em>내 차례</em>: 내 말 하나를 골라 상하좌우로 <em>최대 2칸</em> (꺾기 가능, 제자리 가능) → 그 칸의 <em>네 변 중 하나에 벽</em><br>· 모든 구역이 한 사람의 말만 있게 갈리면 끝. <em>내 말만 있는 구역의 칸 수</em>가 많은 쪽이 승리 (같으면 가장 큰 구역)${practice ? '' : '<br>· <em>지면 벌칙으로 빼앗긴다</em> (라면 → 담배 → 몸)'}</div>
-          ${practice ? '<div class="msg ok" id="coach" style="margin:6px 0"></div>' : ''}<div class="pzlab" id="wt" style="text-align:center"></div><canvas id="wg" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
-        foot: practice ? '<button class="btn" id="pr">새 판</button><button class="btn" id="psk2">연습 건너뛰기</button>' : '<button class="btn" id="pr">새 판</button>',
+        body: `${practice ? '<div class="msg ok" id="coach" style="margin:6px 0"></div>' : ''}<div class="pzlab" id="wt" style="text-align:center"></div><canvas id="wg" width="${SZ * K}" height="${SZ * K}" class="pzc"></canvas>
+          <div class="wgctl" id="wc"><button class="btn" data-b>↩ 이동 다시</button><button class="btn" data-d="3">◀</button><button class="btn" data-d="0">▲</button><button class="btn" data-d="2">▼</button><button class="btn" data-d="1">▶</button><button class="btn primary" data-ok>벽 세우기</button></div>`,
+        foot: practice ? '<button class="btn" id="pr">새 판</button><button class="btn" id="psk2">연습 생략</button>' : '<button class="btn" id="pr">새 판</button>',
       });
       if (practice) o.querySelector('#psk2').addEventListener('click', () => { window.__solve = null; E.closeOverlay(); res('practice'); });
       pzHints(o, ['배치가 절반이다. 말을 너무 붙이지 말고, 판을 넓게 나눠 가질 수 있는 자리에 흩어 놓자.', '벽은 내 구역을 감싸기보다 곰이 들어오는 길목에 친다. 2칸짜리 통로 하나만 막아도 큰 땅이 내 것이 된다.', '확정된 구역(진하게 칠해진 곳)은 더 지킬 필요가 없다. 아직 다투는 곳에 있는 말을 움직이자.']);
-      const cv = o.querySelector('#wg'), x = cv.getContext('2d'), wt = o.querySelector('#wt');
+      const cv = o.querySelector('#wg'), x = cv.getContext('2d'), wt = o.querySelector('#wt'), wc = o.querySelector('#wc');
+      x.scale(K, K);
       const XY = (r, c) => [M + c * CS, M + r * CS];
       const status = () => {
         const { R, id } = WG.regions(s), r = WG.result(s);
@@ -3010,11 +3250,8 @@ const Puzzles = {
         for (let a = 0; a < N - 1; a++) for (let b = 0; b < N; b++) if (s.H[a][b]) { const [px, py] = XY(a + 1, b); x.fillRect(px - 2, py - 3, CS + 4, 6); }
         for (let a = 0; a < N; a++) for (let b = 0; b < N - 1; b++) if (s.V[a][b]) { const [px, py] = XY(a, b + 1); x.fillRect(px - 3, py - 2, 6, CS + 4); }
         x.strokeStyle = '#f4f0fa'; x.lineWidth = 4; x.strokeRect(M, M, CS * N, CS * N);
-        if (phase === 'wall' && dest) for (let d = 0; d < 4; d++) if (!WG.wallAt(s, dest[0], dest[1], d)) {
-          const [px, py] = XY(dest[0], dest[1]); x.fillStyle = 'rgba(255,209,102,.8)';
-          if (d === 0) x.fillRect(px + 4, py - 3, CS - 8, 6); if (d === 2) x.fillRect(px + 4, py + CS - 3, CS - 8, 6);
-          if (d === 3) x.fillRect(px - 3, py + 4, 6, CS - 8); if (d === 1) x.fillRect(px + CS - 3, py + 4, 6, CS - 8);
-        }
+        const edge = (r0, c0, d, col, t) => { const [px, py] = XY(r0, c0); x.fillStyle = col; if (d === 0) x.fillRect(px - 1, py - t / 2, CS + 2, t); if (d === 2) x.fillRect(px - 1, py + CS - t / 2, CS + 2, t); if (d === 3) x.fillRect(px - t / 2, py - 1, t, CS + 2); if (d === 1) x.fillRect(px + CS - t / 2, py - 1, t, CS + 2); };
+        if (last && !over) edge(last[0], last[1], last[2], '#ff4fa3', 6);
         [[0, '#3ee0d0'], [1, '#ff4fa3']].forEach(([w, col]) => s.P[w].forEach((p0, i) => {
           const moving = w === 0 && i === sel && phase === 'wall' && dest;
           if (moving) { const [ox, oy] = XY(p0[0], p0[1]); x.strokeStyle = 'rgba(62,224,208,.5)'; x.setLineDash([3, 3]); x.lineWidth = 2; x.beginPath(); x.arc(ox + CS / 2, oy + CS / 2, CS * 0.3, 0, 7); x.stroke(); x.setLineDash([]); }
@@ -3025,13 +3262,25 @@ const Puzzles = {
           if (w === 0 && i === sel) { x.strokeStyle = '#ffd166'; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, CS * 0.42, 0, 7); x.stroke(); }
           x.fillStyle = '#120a18'; x.font = 'bold 12px Galmuri11'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(w ? OP.s : '도', cx, cy + 1);
         }));
-        const turnTxt = over ? '' : phase === 'place' ? (ORDER[placeIdx] === 0 ? '<em>말을 놓을 칸을 고르자</em>' : `${OP.n}이 말을 놓는 중…`) : busy ? `${OP.n}의 차례…` : phase === 'select' ? '<em>움직일 내 말을 고르자</em>' : phase === 'move' ? '<em>갈 칸을 고르자 (말을 다시 누르면 제자리)</em>' : '<em>벽을 칠 변을 고르자</em>';
+        if (phase === 'wall' && dest) {   // 벽 후보: 화살표 단추, 고른 방향은 굵은 흰 벽으로 미리 보여 준다
+          const [px, py] = XY(dest[0], dest[1]), cx = px + CS / 2, cy = py + CS / 2;
+          for (let d = 0; d < 4; d++) if (!WG.wallAt(s, dest[0], dest[1], d)) {
+            const on = d === wd, [dy, dx] = WG.D[d], ax = cx + dx * (CS / 2 + 17), ay = cy + dy * (CS / 2 + 17);
+            edge(dest[0], dest[1], d, on ? '#ffffff' : 'rgba(255,209,102,.55)', on ? 9 : 5);
+            x.fillStyle = on ? '#ffffff' : '#ffd166'; x.beginPath(); x.arc(ax, ay, 12, 0, 7); x.fill();
+            x.fillStyle = '#120a18'; x.beginPath(); x.moveTo(ax + dx * 7, ay + dy * 7); x.lineTo(ax - dx * 4 + dy * 6, ay - dy * 4 + dx * 6); x.lineTo(ax - dx * 4 - dy * 6, ay - dy * 4 - dx * 6); x.fill();
+          }
+        }
+        const W = phase === 'wall' && !over; wc.classList.toggle('on', W);
+        wc.querySelectorAll('[data-d]').forEach(b => { const d = +b.dataset.d; b.disabled = !W || WG.wallAt(s, dest[0], dest[1], d); b.classList.toggle('sel', W && d === wd); });
+        wc.querySelector('[data-ok]').disabled = !W || wd < 0; wc.querySelector('[data-b]').disabled = !W;
+        const turnTxt = over ? '' : phase === 'place' ? (ORDER[placeIdx] === 0 ? '<em>말을 놓을 칸을 고르자</em>' : `${OP.n}이 말을 놓는 중…`) : busy ? `${OP.n}의 차례…` : phase === 'select' ? '<em>움직일 내 말을 고르자</em>' : phase === 'move' ? '<em>노란 칸 중 갈 곳을 고르자</em>' : wd < 0 ? '<em>벽을 세울 방향을 고르자</em>' : '<em>좋으면 [벽 세우기]</em>';
         if (practice && !over) {
           const owned = R.some(g => g.own.size === 1 && [...g.own][0] === 0);
           let tip = phase === 'place' ? '<b>① 배치</b> · 노란 칸 아무 데나 눌러 내 말(청록)을 놓자. 곰과 번갈아 2개씩 놓는다.'
             : phase === 'select' ? '<b>② 이동</b> · 움직일 내 말을 누르자. 한 번에 말 하나만 움직인다.'
             : phase === 'move' ? '<b>② 이동</b> · 노란 칸이 갈 수 있는 곳이다. 상하좌우로 최대 2칸, 꺾어도 되고, 같은 말을 다시 누르면 제자리.'
-            : '<b>③ 벽</b> · 말이 선 칸의 노란 변 중 하나를 누르자. 곰이 내 쪽으로 들어오는 길을 막는 변이 좋다.';
+            : '<b>③ 벽</b> · 노란 화살표나 아래 방향 버튼으로 벽 자리를 고르고 <b>벽 세우기</b>. 곰이 들어오는 길을 막는 쪽이 좋다.';
           if (owned && phase === 'select') { tip = '<b>④ 확정 영역</b> · 진하게 칠해진 칸은 이제 <em>내 땅</em>이다. 벽으로 막혀 곰이 들어올 수 없다. 이제 다른 말로 땅을 더 넓히자.'; coached.owned = true; }
           else if (coached.owned && phase === 'select') tip = '<b>⑤ 마무리</b> · 모든 구역이 한 사람 말만 있게 갈리면 끝. 확정 영역이 더 넓은 쪽이 이긴다.';
           o.querySelector('#coach').innerHTML = tip;
@@ -3065,36 +3314,49 @@ const Puzzles = {
             busy = false; draw(); return;
           }
           const act = WG.bestAction(s, 1, practice ? 40 : 0.5);
-          if (act) { s = WG.apply(s, 1, act); Sound.tap(); }
+          if (act) { s = WG.apply(s, 1, act); last = [act[1][0], act[1][1], act[2]]; Sound.tap(); }
           busy = false; phase = 'select'; draw();
           if (!finish() && WG.actions(s, 0).length === 0) { pzMsg(o, '둘 곳이 없다. 차례를 넘긴다.'); aiStep(); }
         }, 420);
       };
+      const pickWall = (d) => {
+        if (WG.wallAt(s, dest[0], dest[1], d)) { pzMsg(o, '그쪽은 이미 막혀 있다. 다른 방향을 고르자.'); return; }
+        if (wd === d) return build();
+        wd = d; pzMsg(o, ''); Sound.tap(); draw();
+      };
+      const build = () => {
+        if (busy || over || phase !== 'wall' || wd < 0) return;
+        s = WG.apply(s, 0, [sel, dest, wd]); sel = -1; dest = null; wd = -1; phase = 'select'; Sound.tap(); draw();
+        if (!finish()) aiStep();
+      };
+      const back = () => { if (phase !== 'wall') return; phase = 'move'; dest = null; wd = -1; pzMsg(o, ''); Sound.tap(); draw(); };
+      wc.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { if (!busy && phase === 'wall') pickWall(+b.dataset.d); }));
+      wc.querySelector('[data-ok]').addEventListener('click', build); wc.querySelector('[data-b]').addEventListener('click', back);
       canvasTap(cv, (px, py) => {
         if (busy || over) return;
-        const fc = (px - M) / CS, fr = (py - M) / CS, r = Math.floor(fr), c = Math.floor(fc);
-        if (r < 0 || c < 0 || r >= N || c >= N) return;
+        const fc = (px / K - M) / CS, fr = (py / K - M) / CS;
+        if (phase === 'wall') {   // 말을 중심으로 누른 쪽을 고른다. 변을 살짝 벗어나거나 화살표를 눌러도 된다
+          const dx = fc - dest[1] - 0.5, dy = fr - dest[0] - 0.5, far = Math.max(Math.abs(dx), Math.abs(dy));
+          if (far < 0.18 || far > 1.6) { pzMsg(o, '말 옆의 노란 화살표를 누르자. 자리를 바꾸려면 <em>이동 다시</em>.'); return; }
+          pickWall(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); return;
+        }
+        const r = Math.min(N - 1, Math.max(0, Math.floor(fr))), c = Math.min(N - 1, Math.max(0, Math.floor(fc)));
         if (phase === 'place') {
-          if (ORDER[placeIdx] !== 0 || WG.occ(s, r, c) >= 0) return;
-          s.P[0].push([r, c]); placeIdx++; Sound.tap(); draw();
+          if (ORDER[placeIdx] !== 0) return;
+          if (WG.occ(s, r, c) >= 0) { pzMsg(o, '이미 말이 있는 칸이다.'); return; }
+          s.P[0].push([r, c]); placeIdx++; pzMsg(o, ''); Sound.tap(); draw();
           if (placeIdx >= ORDER.length) { phase = 'select'; draw(); return; }
           if (ORDER[placeIdx] === 1) aiStep();
           return;
         }
         const mine = s.P[0].findIndex(p => p[0] === r && p[1] === c);
-        if (phase === 'select' || (phase === 'move' && mine >= 0 && mine !== sel)) { if (mine >= 0) { sel = mine; phase = 'move'; Sound.tap(); draw(); } return; }
-        if (phase === 'move') {
-          if (!WG.reach(s, s.P[0][sel]).some(([a, b]) => a === r && b === c)) return;
-          if ([0, 1, 2, 3].every(d => WG.wallAt(s, r, c, d))) { pzMsg(o, '그 칸은 사방이 벽이라 벽을 칠 곳이 없다.'); return; }
-          dest = [r, c]; phase = 'wall'; Sound.tap(); draw(); return;
+        if (phase === 'select' || (phase === 'move' && mine >= 0 && mine !== sel)) {
+          if (mine >= 0) { sel = mine; phase = 'move'; pzMsg(o, ''); Sound.tap(); draw(); } else pzMsg(o, '먼저 움직일 <em>내 말(청록색)</em>을 누르자.');
+          return;
         }
-        if (phase === 'wall') {
-          if (r !== dest[0] || c !== dest[1]) { phase = 'move'; dest = null; draw(); return; }
-          const ox = fc - c, oy = fr - r, ds = [oy, 1 - ox, 1 - oy, ox];
-          const d = [0, 1, 2, 3].filter(k => !WG.wallAt(s, r, c, k)).sort((a, b) => ds[a] - ds[b])[0];
-          s = WG.apply(s, 0, [sel, dest, d]); sel = -1; dest = null; phase = 'select'; Sound.tap(); draw();
-          if (!finish()) aiStep();
-        }
+        if (!WG.reach(s, s.P[0][sel]).some(([a, b]) => a === r && b === c)) { pzMsg(o, '거기엔 갈 수 없다. <em>노란 칸</em>만 갈 수 있다. (두 칸까지, 벽과 말은 못 넘는다)'); return; }
+        if ([0, 1, 2, 3].every(d => WG.wallAt(s, r, c, d))) { pzMsg(o, '그 칸은 사방이 막혀 벽을 세울 곳이 없다.'); return; }
+        dest = [r, c]; wd = -1; phase = 'wall'; pzMsg(o, ''); Sound.tap(); draw();
       });
       o.querySelector('#pr').addEventListener('click', () => { if (busy) return; reset(); pzMsg(o, ''); draw(); });
       window.__solve = () => { reset(); s.P[0] = practice ? [[4, 0], [6, 4]] : [[4, 0], [5, 2], [6, 4], [4, 6]]; s.P[1] = practice ? [[0, 0], [1, 6]] : [[0, 0], [1, 2], [0, 4], [1, 6]]; for (let c = 0; c < N; c++) s.H[2][c] = 1; phase = 'select'; finish(); };
@@ -3107,16 +3369,16 @@ const Puzzles = {
     const img = Art.cctvImage();
     let pts = [], val = [1, 7, 0];
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { cls: 'tight', guide: 'cctv',
         title: '증거 1 · CCTV',
         sub: '사건 당일 01:12, 풍납동 오피스텔 출입구. 양복에 모자를 쓴 남자. 검사는 이 남자가 나라고 한다.',
-        body: `<div class="rule">· 화면을 두 번 누르면 두 점 사이의 <em>세로 길이(픽셀)</em>를 잰다.<br>· 기준: 표준 출입문 높이 <em>2,100mm</em>.</div>
+        body: `<div class="rule">기준: 문틀 위부터 바닥까지 <em>210cm</em></div>
           <div class="measure"><canvas id="cc" width="160" height="190" class="pzc pix"></canvas><div class="mread" id="mr">측정: 두 점을 찍어 보자.</div></div>
           <div class="pzlab" style="text-align:center;margin-top:8px">이 남자의 키는?</div>
           <div class="numin">${val.map((v, i) => `<div class="wh"><button class="up" data-i="${i}">▲</button><span class="pd" id="v${i}">${v}</span><button class="dn" data-i="${i}">▼</button></div>`).join('')}<span class="u">cm</span></div>`,
         foot: '<button class="btn primary" id="pg">이 키다</button>',
       });
-      pzHints(o, ['문틀 위쪽부터 바닥까지 재 보자. 그게 2,100mm다.', '남자의 발이 어디에 닿아 있는지 보자. 바닥이 아니다.', '남자는 계단 한 단 위에 서 있다. 남자의 키는 발밑(계단 윗면)부터 머리 꼭대기까지다. 1px ≈ 1.4cm.']);
+      pzHints(o, ['문틀 위쪽부터 바닥까지 재 보자. 그게 210cm다.', '남자의 발이 어디에 닿아 있는지 보자. 바닥이 아니다.', '남자는 계단 한 단 위에 서 있다. 남자의 키는 발밑(계단 윗면)부터 머리 꼭대기까지다.']);
       const cv = o.querySelector('#cc'), x = cv.getContext('2d');
       const draw = () => {
         x.drawImage(img, 0, 0);
@@ -3127,7 +3389,7 @@ const Puzzles = {
         px = Math.round(px); py = Math.round(py);
         if (pts.length >= 2) pts = [];
         pts.push([px, py]); Sound.tap(); draw();
-        if (pts.length === 2) { const d = Math.abs(pts[0][1] - pts[1][1]); o.querySelector('#mr').innerHTML = `측정: <em style="color:#ffd166;font-style:normal">${d}px</em> (≈ ${Math.round(d * 2100 / 150 / 10)}cm 상당, 문틀 기준)`; }
+        if (pts.length === 2) { const d = Math.abs(pts[0][1] - pts[1][1]); o.querySelector('#mr').innerHTML = `측정: <em style="color:#ffd166;font-style:normal">약 ${Math.round(d * 2100 / 150 / 10)}cm</em>`; }
       });
       const upd = () => val.forEach((v, i) => o.querySelector('#v' + i).textContent = v);
       o.querySelectorAll('.wh button').forEach(bt => bt.addEventListener('click', () => { const i = +bt.dataset.i; val[i] = (val[i] + (bt.classList.contains('up') ? 1 : 9)) % 10; Sound.tap(); upd(); }));
@@ -3136,7 +3398,7 @@ const Puzzles = {
         if (cm >= 178 && cm <= 186) { o.querySelectorAll('.wh button').forEach(b => b.disabled = true); cv.style.pointerEvents = 'none'; pzDone(E, o, `약 <em>182cm</em>. 바닥부터 재면 2m가 나오지만, 남자는 계단 한 단(18cm) 위에 서 있다. 나는 <em>174cm</em>다.`, res); return; }
         if (cm >= 195 && cm <= 205) pzWrong(o, '2미터? 그 남자는 바닥에 서 있지 않다.');
         else if (cm >= 170 && cm <= 177) pzWrong(o, '그건 내 키다. 화면 속 남자를 재야 한다.');
-        else pzWrong(o, '계산이 맞지 않는다. 문틀 150px이 2,100mm다.');
+        else pzWrong(o, '잰 길이와 맞지 않는다. 머리 꼭대기와 발끝을 다시 찍어 보자.');
       };
       o.querySelector('#pg').addEventListener('click', tryIt);
       window.__solve = () => { val = [1, 8, 2]; upd(); tryIt(); };
@@ -3166,7 +3428,7 @@ const Puzzles = {
       const lines = LINES.map((l, i) => l === null
         ? `<span class="ln"><span class="cs">████████████████</span></span>`
         : `<span class="ln">${[...l].map((ch, j) => ch === ' ' ? ' ' : `<span class="ch" data-k="${i}-${j}">${ch}</span>`).join('')}</span>`).join('');
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'letter',
         title: '서호의 편지',
         sub: '검열관의 먹칠이 군데군데. 서호는 똑똑한 아이다. 그냥 안부만 썼을 리 없다.',
         body: `<div class="letter">아빠에게<br>${lines}<span class="ln ps">추신. 아빠 생일 기억하지? 내가 맨날 7월 3일이라고 우기는 거. 그 생일 순서대로 읽어 줘.</span></div>
@@ -3197,11 +3459,10 @@ const Puzzles = {
     const newGame = () => { const d = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5); secret = d.slice(0, 3); asks = 10; hist = []; };
     const judge = (a) => { let s = 0, b = 0; a.forEach((v, i) => { if (v === secret[i]) s++; else if (secret.includes(v)) b++; }); return [s, b]; };
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'baseball',
         title: '숫자야구 · 변 교수',
         sub: '변 교수가 종이에 숫자 세 개를 적어 접었다. “1부터 9까지, 서로 다른 세 숫자요. 묻는 대로 아주 정직하게 답해 드리리다.”',
-        body: `<div class="rule">· <em>지면 벌칙으로 빼앗긴다</em> (라면 → 담배 → 몸)<br>· 세 숫자를 불러 보면, 자리까지 맞으면 <em>스트라이크</em>, 숫자만 맞으면 <em>볼</em>.<br>· 질문은 <em>10번</em>. 답을 알면 <em>정답 선언</em> (틀리면 질문 2번이 사라진다)<br>· 선언하면 곰이 접힌 종이를 펼쳐 확인한다.</div>
-          <div class="numin">${g.map((v, i) => `<div class="wh"><button class="up" data-i="${i}">▲</button><span class="pd" id="g${i}">${v}</span><button class="dn" data-i="${i}">▼</button></div>`).join('')}</div>
+        body: `<div class="numin">${g.map((v, i) => `<div class="wh"><button class="up" data-i="${i}">▲</button><span class="pd" id="g${i}">${v}</span><button class="dn" data-i="${i}">▼</button></div>`).join('')}</div>
           <div style="display:flex;gap:6px;margin-top:8px"><button class="btn primary" id="ask">물어본다</button><button class="btn" id="dec">정답 선언</button></div>
           <div class="pzlab" id="left" style="text-align:center"></div><div id="hs"></div>`,
       });
@@ -3242,11 +3503,10 @@ const Puzzles = {
     const nm = k => K.find(x => x[0] === k)[1];
     const fmt = o => Object.entries(o).map(([k, v]) => `${nm(k)} ${v}`).join(' + ');
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'barter',
         title: '감방 경제 · 볼펜과 편지지',
         sub: '영치금이 없으면 구매 신청도 못 한다. 서호에게 답장을 쓰려면 볼펜과 편지지를 방 안에서 구해야 한다.',
-        body: `<div class="rule">· 가진 것: <em>라면 3, 담배 2</em> · 목표: <em>볼펜 1 + 편지지 1</em><br>· 거래는 몇 번이든 할 수 있다. 단, 한 번 넘긴 물건은 돌려받을 수 없다.</div>
-          <div class="chips" id="iv" style="margin:8px 0"></div><div class="claims" id="tr"></div>`,
+        body: `<div class="chips" id="iv" style="margin:8px 0"></div><div class="claims" id="tr"></div>`,
         foot: '<button class="btn" id="un">한 번 무르기</button><button class="btn" id="pr">처음부터</button>',
       });
       pzHints(o, ['편지지에는 커피 2와 담배 1이 든다. 담배를 아무 데나 쓰면 안 된다.', '볼펜에는 초코파이 3이 들고, 초코파이는 커피 3으로 2개씩 나온다. 커피가 꽤 많이 필요하다.', '라면을 전부 커피로 바꾼 뒤 볼펜부터 만들고, 모자란 커피는 담배 1개를 라면으로 바꿔서 채운다.']);
@@ -3305,10 +3565,10 @@ const Puzzles = {
       return best.e;
     };
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { cls: 'tight', guide: 'dots',
         title: '운동장 땅따먹기',
         sub: '운동장 동쪽 바닥에 분필로 찍은 점 25개. 칼치: “선 하나씩. 네 번째 선을 긋는 놈이 그 칸을 먹는다. 칸 많이 먹는 쪽이 한 달 동안 이 자리 주인.”',
-        body: `<div class="rule">· 번갈아 점과 점 사이에 선을 하나 긋는다<br>· 네 변을 완성하면 그 칸을 갖고, <em>한 번 더</em> 긋는다<br>· 16칸 중 <em>9칸 이상</em>을 먹으면 승리<br>· <em>지면 벌칙으로 빼앗긴다</em> (라면 → 담배 → 몸)</div><div class="pzlab" id="dt" style="text-align:center"></div><canvas id="dc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
+        body: `<div class="pzlab" id="dt" style="text-align:center"></div><canvas id="dc" width="${SZ}" height="${SZ}" class="pzc"></canvas>`,
         foot: '<button class="btn" id="pr">새 판</button>',
       });
       pzHints(o, ['세 번째 변을 긋는 순간 상대에게 그 칸을 내준다. 끝까지 버티는 쪽이 유리하다.', '안전한 선이 바닥나면, 줄줄이 이어진 칸(사슬)이 생긴다. 상대에게는 가장 짧은 사슬을 내주자.', '긴 사슬을 먹을 때 마지막 두 칸을 일부러 남겨 주면(희생), 다음 긴 사슬의 주도권을 가져올 수 있다.']);
@@ -3334,7 +3594,8 @@ const Puzzles = {
       canvasTap(cv, (px, py) => {
         if (busy || done || turn !== 0) return;
         const gx = (px - M) / CS, gy = (py - M) / CS, fx = gx - Math.floor(gx), fy = gy - Math.floor(gy);
-        let e;
+        if (Math.min(fy, 1 - fy, fx, 1 - fx) > 0.36) { pzMsg(o, '칸 가운데가 아니라 <em>점과 점 사이</em>를 누르자.'); return; }
+        let e; pzMsg(o, '');
         if (Math.min(fy, 1 - fy) < Math.min(fx, 1 - fx)) { const r = Math.round(gy), c = Math.floor(gx); if (r < 0 || r > B || c < 0 || c >= B) return; e = ['h', r, c]; }
         else { const r = Math.floor(gy), c = Math.round(gx); if (r < 0 || r >= B || c < 0 || c > B) return; e = ['v', r, c]; }
         if ((e[0] === 'h' ? H : V)[e[1]][e[2]]) return;
@@ -3357,12 +3618,12 @@ const Puzzles = {
     const compose = js => { let out = '', i = 0; while (i < js.length) { const c = js[i]; if (!isV(c) && i + 1 < js.length && isV(js[i + 1])) { let jong = 0; if (i + 2 < js.length && !isV(js[i + 2]) && !(i + 3 < js.length && isV(js[i + 3]))) jong = JONG.indexOf(js[i + 2]); out += String.fromCharCode(0xAC00 + (CHO.indexOf(c) * 21 + JUNG.indexOf(js[i + 1])) * 28 + Math.max(jong, 0)); i += jong > 0 ? 3 : 2; } else { out += c; i++; } } return out; };
     let pick = [];
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'tapcode',
         title: '탭 코드 · 철창 너머',
         sub: '청소부 황 씨가 맞은편 철창에 등을 기대고 손가락으로 벽을 두드린다. 두 번 끊어 두드리는 게 한 글자다: 앞은 줄, 뒤는 칸.',
         body: `<div class="rule">곰: “처음엔 늘 내 이름부터 친다.”<br>· 첫 신호 (곰): <em>5-1 &nbsp;2-4 &nbsp;5-5</em><br>· 본 신호: <em>4-1 3-5 5-1 / 4-1 3-5 5-2 / 4-4 3-5 4-3 / 4-2 3-5 / 5-5 3-5 4-3</em></div>
           <div class="pzlab">벽에 새겨진 자모표 (줄 1~5, 칸 1~5)</div><div class="seats" id="tg" style="grid-template-columns:24px repeat(5,1fr)"></div><div class="decode" id="dc"></div>`,
-        foot: '<button class="btn" id="bk">한 글자 지우기</button><button class="btn" id="pr">지우기</button>',
+        foot: '<button class="btn" id="bk">지우기</button><button class="btn" id="pr">전부 지우기</button>',
       });
       pzHints(o, ['첫 신호는 “곰”이다. ㄱ, ㅗ, ㅁ이 표에서 몇 줄 몇 칸인지 보고 신호와 비교하자.', '칸 번호는 맞는데 줄 번호가 안 맞는다. 황 씨는 맞은편에서 표를 보고 있다.', '줄은 아래에서부터 센다. 신호의 줄 번호 n은 표의 (6 − n)번째 줄이다.']);
       const tg = o.querySelector('#tg'), dc = o.querySelector('#dc');
@@ -3391,10 +3652,10 @@ const Puzzles = {
     ];
     let hi = 0;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'poker',
         title: '칼치의 허풍',
         sub: '똘이가 귓속말했다. “형님은 거짓말할 때 코를 만져요. 근데… 두 번 연속 거짓말하면, 다음엔 들킬까 봐 반대로 해요.”',
-        body: `<div class="rule">· 칼치의 말을 듣고 <em>참</em> 또는 <em>거짓</em>을 고른다<br>· 세 마디를 모두 맞혀야 칼치가 입을 연다<br>· <em>틀리면 처음부터</em>, 칼치 패거리에게 하나씩 빼앗긴다 (라면 → 담배 → 몸)</div><div id="tb"></div>`,
+        body: `<div id="tb"></div>`,
         foot: '<button class="btn primary" id="call">참</button><button class="btn" id="fold">거짓</button>',
       });
       pzHints(o, ['첫 마디: 똘이 말대로 읽으면 된다.', '둘째 마디: 버릇보다 내 기억을 믿자. 그날 밤 날씨는 어땠지? (수첩: 그날 밤의 비)', '셋째 마디: 앞의 두 마디에서 칼치는 몇 번 연속으로 거짓말했지? 그렇다면 지금 코를 만진 건…']);
@@ -3431,11 +3692,10 @@ const Puzzles = {
     const ANS = '윤실장차세탁두벌';
     const sel = new Set();
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'ledger',
         title: '라면 장부',
         sub: '칼치가 매트리스 밑에서 꺼낸 낡은 장부. “형님들 거야. 물건 들고 난 날짜만 적혀 있지. 그날 밤 일도 여기 어딘가 있을걸.”',
-        body: `<div class="rule">· 그날 밤(11월 28일)에 해당하는 줄을 골라 <em>품목의 첫 글자</em>를 순서대로 읽는다</div>
-          <div class="claims" id="lg"></div><div class="decode" id="dc"></div>`,
+        body: `<div class="claims" id="lg"></div><div class="decode" id="dc"></div>`,
         foot: '<button class="btn primary" id="rd">읽는다</button>',
       });
       pzHints(o, ['장부의 날짜 적는 방식을 먼저 알아내자. 맨 위 “성탄 떡”은 언제 일이지?', '25/12가 성탄절이면, 날짜는 “일/월” 순서다.', '11월 28일은 “28/11”이다. “11/28”은 28월이 되어 버린다.']);
@@ -3464,11 +3724,10 @@ const Puzzles = {
     let v = null, h = null, done = false;
     const fold = () => ST.map(([x, y]) => [v != null && x >= v ? 2 * v - 1 - x : x, h != null && y >= h ? 2 * h - 1 - y : y]);
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { cls: 'tight', guide: 'suitfold',
         title: '증거 2 · 피 묻은 양복',
         sub: '안감에 내 이름이 수놓인 양복. 앞판에 핏자국이 흩어져 있다. 그런데 좌우 얼룩 모양이… 너무 닮았다.',
-        body: `<div class="rule">· 양복 위의 선을 눌러 <em>세로 접는 선 하나</em>와 <em>가로 접는 선 하나</em>를 고른다 (다시 누르면 해제)<br>· 접었을 때 얼룩이 전부 겹친다면, 피는 <em>접혀 있을 때</em> 묻은 것이다</div>
-          <canvas id="sf" width="${M * 2 + CS * W}" height="${M * 2 + CS * H}" class="pzc" style="max-width:280px;margin:0 auto"></canvas>
+        body: `<canvas id="sf" width="${M * 2 + CS * W}" height="${M * 2 + CS * H}" class="pzc" style="max-width:280px;margin:0 auto"></canvas>
           <div class="pzlab" id="fr" style="text-align:center"></div>`,
       });
       pzHints(o, ['양복을 보관함에 넣을 때처럼 접어 보자. 세로로 반, 그리고 가로로 한 번.', '세로는 단추가 있는 앞섶 가운데다.', '가로는 정가운데가 아니다. 단추 아래, 허리선에서 접힌다. 위에서 여섯 번째 선.']);
@@ -3523,7 +3782,7 @@ const Puzzles = {
     ];
     const sel = new Set(); let stage = 1;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'testimony',
         title: '증언 대질',
         sub: '죽은 박 반장의 녹취, 그리고 증인석의 세 사람. 하나씩 들으면 다 그럴듯하다.',
         body: `<div class="rule" id="rr">녹취와 <em>함께 참일 수 없는</em> 증언을 <em>모두</em> 골라 제시하자.</div>
@@ -3538,7 +3797,7 @@ const Puzzles = {
         WIT.forEach(w => { const d = document.createElement('div'); d.className = 'claim says' + (sel.has(w.id) ? ' sel' : ''); d.append(portraitCanvas(CHARS[w.who].p)); d.insertAdjacentHTML('beforeend', `<div><b>${CHARS[w.who].name}</b>“${w.t}”</div>`); d.addEventListener('click', () => { if (stage !== 1) return; sel.has(w.id) ? sel.delete(w.id) : sel.add(w.id); Sound.tap(); draw(); }); wl.append(d); });
       };
       const stage2 = () => {
-        stage = 2; Sound.clue();
+        stage = 2; Sound.clue(); o.querySelector('.goal').innerHTML = '<b>목표</b><span>수첩에서 <em>검사의 질문에 답이 되는 증거</em>를 고른다.</span>';
         o.querySelector('#rr').innerHTML = '도 검사: “녹취가 몇 군데 틀렸다고 칩시다. 그런데 <em>박 반장이 왜 거짓말을 하겠습니까?</em> 죽은 사람이.”<br>반론할 증거를 수첩에서 고르자.';
         pzMsg(o, '녹취의 세 군데가 무너졌다. 하지만 검사가 다시 묻는다.', 'ok');
         const f = o.querySelector('.foot'); f.innerHTML = '<button class="btn primary" id="ev">증거 제시</button><button class="btn" id="ph">힌트</button><button class="btn" id="psk" hidden>건너뛰기</button>';
@@ -3574,7 +3833,7 @@ const Puzzles = {
     ];
     const used = new Set(); let ri = 0, hearts = 3;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'finalcross',
         title: '결심 공판 · 최종 대질',
         sub: '도 검사가 마지막으로 일어섰다. 하나씩 무너뜨려야 한다. 같은 증거는 두 번 쓸 수 없다.',
         body: `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:13px" id="rn"></span><span class="hearts" id="hh"></span></div><div class="says" id="cl" style="background:rgba(255,79,163,.08)"></div><div class="pzlab" id="us"></div>`,
@@ -3632,7 +3891,7 @@ const Puzzles = {
     const sel = new Set();
     const score = () => { let s = 0; sel.forEach(id => s += V[id] || 0); if (gom && sel.has('park_dead') && sel.has('record')) s -= 2; return s; };
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'deal',
         title: `거래 · ${CHARS[who].name}`,
         sub: `${CHARS[who].name}에게 넘길 정보를 고른다. 모자라면 거래가 깨지고, 넘겨선 안 될 걸 넘기면 돌이킬 수 없다.`,
         body: `<div id="sy"></div><div class="pzlab">넘길 정보 (여러 개 선택)</div><div class="claims" id="cs"></div>`,
@@ -3662,11 +3921,10 @@ const Puzzles = {
     let loc, cand, left, log, pickMode;
     const reset = () => { loc = Array(9).fill(0); cand = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]); left = 2; log = []; pickMode = false; };
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'scale',
         title: '안 할배의 저울',
         sub: '할배가 담배 아홉 개비를 늘어놓았다. “이 중 하나엔 쪽지가 말려 있어. 조금 더 무겁지. 저울은 두 번만 써라.”',
-        body: `<div class="rule">· 담배를 누르면 <em>대기 → 왼쪽 접시 → 오른쪽 접시</em> 순으로 옮겨진다<br>· 양쪽 개수가 같아야 단다. 기회는 <em>두 번</em><br>· 다 달았으면 <em>“이거다”</em>를 누르고 담배를 고른다</div>
-          <div class="pans"><div class="pan" id="pl"></div><div class="beam" id="bm">⚖</div><div class="pan" id="pr2"></div></div>
+        body: `<div class="pans"><div class="pan" id="pl"></div><div class="beam" id="bm">⚖</div><div class="pan" id="pr2"></div></div>
           <div class="chips" id="wait" style="justify-content:center;margin:8px 0"></div><div id="lg"></div>`,
         foot: '<button class="btn primary" id="wg">단다</button><button class="btn" id="pk">이거다</button><button class="btn" id="rs">처음부터</button>',
       });
@@ -3712,11 +3970,10 @@ const Puzzles = {
     const CS = 40, SZ_W = RIOT.COLS * CS, SZ_H = RIOT.ROWS * CS;
     let g, sel = 'mate', raf = 0, last = 0;
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { cls: 'tight', guide: 'riot',
         title: '폭동 · 영선반을 지켜라',
         sub: '독사 패거리가 작업장으로 몰려온다. 안쪽엔 다친 민 교위와 동료들. 문이 뚫리면 끝이다.',
-        body: `<div class="rule">· 길 옆 빈칸을 눌러 배치: <em>동료</em>(자재 3, 가까이 온 폭도를 때린다) · <em>소화기</em>(자재 2, 주변을 느리게 만든다)<br>· 쓰러뜨리면 자재 +1, 웨이브를 막으면 +3. 세 번째 웨이브엔 <em>독사</em>가 직접 온다</div>
-          <div style="display:flex;gap:6px;margin:6px 0"><button class="btn primary" id="tm">동료 (3)</button><button class="btn" id="te">소화기 (2)</button><button class="btn" id="go">웨이브 시작</button></div>
+        body: `<div style="display:flex;gap:6px;margin:6px 0"><button class="btn primary" id="tm">동료 (3)</button><button class="btn" id="te">소화기 (2)</button><button class="btn" id="go">웨이브 시작</button></div>
           <div class="pzlab" id="st" style="text-align:center"></div><canvas id="rc" width="${SZ_W}" height="${SZ_H}" class="pzc" style="max-width:300px;margin:0 auto"></canvas>`,
       });
       pzHints(o, ['길이 꺾이는 모서리 안쪽은 여러 칸의 길을 동시에 덮는다. 거기에 먼저 둔다.', '자재를 아끼지 말자. 웨이브가 끝날 때마다 받은 자재로 바로 보강한다.', '독사는 맷집이 세다. 마지막 구간(아래쪽 문 근처)에 동료를 몰고, 소화기로 발을 묶자.']);
@@ -3743,7 +4000,7 @@ const Puzzles = {
       o.querySelector('#tm').addEventListener('click', () => setSel('mate'));
       o.querySelector('#te').addEventListener('click', () => setSel('ext'));
       o.querySelector('#go').addEventListener('click', () => { if (g.running) return; RIOT.startWave(g); last = performance.now(); pzMsg(o, ''); raf = requestAnimationFrame(loop); });
-      canvasTap(cv, (px, py) => { if (g.running) return; const c = Math.floor(px / CS), r = Math.floor(py / CS); if (RIOT.place(g, r, c, sel)) { Sound.tap(); draw(); } else pzMsg(o, RIOT.canPlace(g, r, c) ? '자재가 모자란다.' : '거기엔 둘 수 없다.'); });
+      canvasTap(cv, (px, py) => { if (g.running) { pzMsg(o, '웨이브 도중에는 배치할 수 없다.'); return; } const c = Math.floor(px / CS), r = Math.floor(py / CS); if (RIOT.place(g, r, c, sel)) { Sound.tap(); draw(); } else pzMsg(o, RIOT.canPlace(g, r, c) ? '자재가 모자란다.' : '거기엔 둘 수 없다.'); });
       window.__solve = () => { cancelAnimationFrame(raf); g.won = true; g.running = false; loop(performance.now()); };
       g = RIOT.newGame(); setSel('mate'); draw();
     });
@@ -3762,11 +4019,10 @@ const Puzzles = {
     let pick = null;
     const ok = n => [n === 'A' || n === 'B', n !== 'C', n === 'D', n !== 'E', n !== 'B', n !== 'D'];
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { guide: 'walls',
         title: '뚫을 벽 · 터널로 가는 길',
         sub: '영선반 창고 지하. 1971년에 막아 버린 옛 하수 터널 입구 앞에 벽이 다섯 개. 하중을 받지 않는 벽은 딱 하나다.',
-        body: `<div class="rule">· 아래 여섯 개의 기록 가운데 <em>정확히 하나가 틀렸다</em><br>· 뚫어도 무너지지 않는 벽(비내력벽)은 <em>하나뿐</em>이다</div>
-          <canvas id="wc" width="300" height="150" class="pzc"></canvas><div id="nt"></div>`,
+        body: `<canvas id="wc" width="300" height="150" class="pzc"></canvas><div id="nt"></div>`,
         foot: '<button class="btn primary" id="go" disabled>이 벽을 뚫는다</button>',
       });
       pzHints(o, ['벽 하나씩 “이게 비내력벽이다”라고 가정하고, 그때 틀린 기록이 몇 개가 되는지 세자.', 'D라고 가정하면 원도면 기록과 할배의 말, 두 개가 틀린 셈이 된다.', '틀린 기록이 딱 하나가 되는 벽은 A다. 틀린 건 1971년 개축 메모.']);
@@ -3774,7 +4030,7 @@ const Puzzles = {
       const WL = { A: [20, 40, 14, 90], B: [80, 20, 14, 110], C: [140, 40, 14, 90], D: [200, 20, 14, 110], E: [260, 40, 14, 90] };
       const draw = () => {
         x.fillStyle = '#1a1612'; x.fillRect(0, 0, 300, 150); x.fillStyle = '#2a241c'; x.fillRect(0, 130, 300, 20);
-        Object.entries(WL).forEach(([k, [a, b, w, h]]) => { x.fillStyle = pick === k ? '#ff8a3a' : '#7a6a58'; x.fillRect(a, b, w + 16, h); for (let y = b; y < b + h; y += 8) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(a, y, w + 16, 1); } x.fillStyle = '#fff'; x.font = 'bold 14px Galmuri11'; x.textAlign = 'center'; x.fillText(k, a + (w + 16) / 2, b - 6); });
+        Object.entries(WL).forEach(([k, [a, b, w, h]]) => { x.fillStyle = pick === k ? '#ff8a3a' : '#7a6a58'; x.fillRect(a, b, w + 16, h); for (let y = b; y < b + h; y += 8) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(a, y, w + 16, 1); } x.fillStyle = '#fff'; x.font = 'bold 14px Galmuri11'; x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.65)'; x.fillRect(a + 4, b + h / 2 - 10, w + 8, 20); x.fillStyle = '#fff'; x.fillText(k, a + (w + 16) / 2, b + h / 2 + 5); });
         x.fillStyle = '#5a4a3a'; x.fillRect(0, 10, 300, 8);
       };
       o.querySelector('#nt').innerHTML = NOTES.map(([s, t]) => `<div class="says"><div><b>${s}</b>“${t}”</div></div>`).join('');
@@ -3808,11 +4064,10 @@ const Puzzles = {
     let pos, t, done;
     const start = () => { pos = [8, 1]; t = 0; done = false; };
     return new Promise(res => {
-      const o = pzPanel(E, {
+      const o = pzPanel(E, { cls: 'tight', guide: 'stealth',
         title: '탈옥 · 배수구까지',
         sub: '새벽 3시. 영선반 창고에서 담장 배수구(E)까지. 간수 셋이 정해진 대로 움직인다. 한 걸음 움직일 때마다 간수도 한 걸음.',
-        body: `<div class="rule">· 붉은 칸은 지금 간수가 보고 있는 곳(앞으로 두 칸, 벽 뒤는 못 본다)<br>· 간수가 움직인 뒤에 그 시야 안에 있거나, 간수와 자리가 엇갈리면 <em>발각</em><br>· <em>기다리기</em>로 타이밍을 맞추자</div>
-          <canvas id="sc" width="${Wd * CS}" height="${H * CS}" class="pzc" style="max-width:280px;margin:0 auto"></canvas>
+        body: `<canvas id="sc" width="${Wd * CS}" height="${H * CS}" class="pzc" style="max-width:280px;margin:0 auto"></canvas>
           <div class="pzlab" id="tt" style="text-align:center"></div>
           <div class="dpad"><span></span><button class="btn" data-m="U">▲</button><span></span><button class="btn" data-m="L">◀</button><button class="btn" data-m="W">기다리기</button><button class="btn" data-m="R">▶</button><span></span><button class="btn" data-m="D">▼</button><span></span></div>`,
       });
@@ -4744,7 +4999,7 @@ Object.assign(STORY.scenes, {
       S('doksa', '회장님이 안부 전하래. 법정에서 말이 많았다며.', 'smile'),
       S('doksa', '여긴 법정이 아니야. 말 대신 뭘로 하는지 곧 알게 될 거다.', 'angry'),
     ] },
-    S('doksa', '심심하면 한 판 하자. 벽바둑. 라면 걸고.', 'smile'),
+    S('doksa', '심심하면 한 판 하자. 벽바둑. 지면 라면 내놓고.', 'smile'),
     T('피할 수 없다. 여기서 물러서면 끝까지 밀린다.'),
     PZ('wallgo', 'doksa'),
     RES('ramen', 3, '독사의 라면. 사동에 소문이 돌았다.'),
