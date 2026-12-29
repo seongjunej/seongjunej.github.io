@@ -105,17 +105,18 @@ function play(i, ease) {
     }); return;
   }
   screen(''); const my = token;
-  const g = { m, i, ease, run: true, over: false, t: 0, hair: !save.hair[m.id] };
+  const g = { m, i, ease, run: true, over: false, t: 0, held: new Set(), hair: !save.hair[m.id] };
   const end = f => { if (g.over) return; g.over = true; Snd.bgm(false); setTimeout(() => { if (token === my) f(); }, 850); };
   const A = { ease, say: toast, shake(v) { if (!calm) shake = v; },
     win(s) { if (g.over) return; Snd.play('win'); g.end = '통과!'; end(() => win(i, s, ease)); },
-    lose(k) { if (g.over) return; g.end = '들켰다!'; if (k === 'sleep') g.end = '쿨…'; if (k === 'late') g.end = '꿀꺽.'; end(() => fail(i, ease, k)); } };
+    lose(k) { if (g.over) return; g.end = '들켰다!'; if (k === 'sleep') g.end = '쿨…'; if (k === 'drop') g.end = '툭.'; if (k === 'late') g.end = '꿀꺽.'; end(() => fail(i, ease, k)); } };
   g.o = m.make(A); game = g; setHud({ back: pause, pause: true, mid: m.title });
   view = { tick(dt) { if (g.run && !g.over) { g.t += dt; g.o.update(dt); } }, draw() { g.o.draw(); if (hairOn(g)) strand(m.hair[0], m.hair[1], T); if (g.over) txt(g.end, 200, 350, 78, { big: 1, out: HL, outw: 22, rot: -.06 }); } };
 }
+const letGo = g => { for (const h of g.held) g.o.up && g.o.up(h); g.held.clear(); g.o.arrow && g.o.arrow(0); };
 const hairOn = g => g.hair && !g.over && g.t > g.m.hair[2];
 function pause() {
-  const g = game; if (!g || g.over || !g.run) return; g.run = false; g.o.up && g.held && g.o.up(g.held); Snd.bgm(false);
+  const g = game; if (!g || g.over || !g.run) return; g.run = false; letGo(g); Snd.bgm(false);
   ui.innerHTML = '<div class="veil"></div><div class="card"><h2>잠깐 화장실</h2><p>아무도 안 봤습니다.</p><button class="b go" id="re">자리로 돌아가기</button><div class="row"><button class="b" id="ag">처음부터</button><button class="b" id="mp">업무 일지</button></div></div>';
   on('#re', () => { ui.innerHTML = ''; g.run = true; Snd.bgm(true, .175); }); on('#ag', () => play(g.i, g.ease)); on('#mp', map);
 }
@@ -173,17 +174,18 @@ addEventListener('pointerdown', () => Snd.init(), true); addEventListener('point
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); const g = game; if (!g || !g.run || g.over) return; const [x, y] = at(e);
   if (hairOn(g) && Math.hypot(x - g.m.hair[0], y - g.m.hair[1]) < 32) { g.hair = false; gotHair(g.m.id); return; }
-  try { cv.setPointerCapture(e.pointerId); } catch { } g.held = e.pointerId; g.o.down(x, y, e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch { } g.held.add(e.pointerId); g.o.down(x, y, e.pointerId);
 });
-const up = e => { const g = game; if (g && g.held === e.pointerId) { g.held = null; g.o.up && g.o.up(e.pointerId); } };
+const up = e => { const g = game; if (g && g.held.delete(e.pointerId)) g.o.up && g.o.up(e.pointerId); };
+cv.addEventListener('pointermove', e => { const g = game; if (g && g.run && !g.over && g.o.move && g.held.has(e.pointerId)) { const [x, y] = at(e); g.o.move(x, y, e.pointerId); } });
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   const g = game; if (e.key === 'Escape' && g) return pause(); if (!g || !g.run || g.over || e.repeat) { if (g && g.run && e.code === 'Space') e.preventDefault(); return; }
-  if (g.o.key && '123'.includes(e.key)) return g.o.key(+e.key - 1, true);
-  if (e.code === 'Space') { e.preventDefault(); document.activeElement?.blur?.(); g.held = 'kb'; g.o.down(200, 520, 'kb'); }
+  if (g.o.arrow && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); return g.o.arrow(e.key === 'ArrowLeft' ? -1 : 1); }
+  if (e.code === 'Space') { e.preventDefault(); document.activeElement?.blur?.(); if (g.o.move) return; g.held.add('kb'); g.o.down(200, 520, 'kb'); }
 });
-addEventListener('keyup', e => { const g = game; if (!g) return; if (g.o.key && '123'.includes(e.key)) g.o.key(+e.key - 1, false); if (e.code === 'Space' && g.held === 'kb') { e.preventDefault(); g.held = null; g.o.up && g.o.up('kb'); } });
+addEventListener('keyup', e => { const g = game; if (!g) return; if (g.o.arrow && /^Arrow(Left|Right)$/.test(e.key)) g.o.arrow(0); if (e.code === 'Space' && g.held.delete('kb')) { e.preventDefault(); g.o.up && g.o.up('kb'); } });
 document.addEventListener('visibilitychange', () => { Snd.pause(document.hidden); if (document.hidden) pause(); });
 
 /* ───────── 그리기 루프 ───────── */

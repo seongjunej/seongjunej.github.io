@@ -89,6 +89,7 @@ function bar(x, y, w, v, label, col) {
 /* ───────── 얼굴 ───────── */
 function face(m, look = 0) {
   const e = (x, r = 3.6) => circ(x + look * 5, -2, r, r, { fill: INK, w: 1, j: .3 });
+  if (m === 'none') return;
   if (m === 'panic' || m === 'shock') {
     for (const x of [-14, 14]) { circ(x, -4, 9.5, 11, { fill: '#fff', w: 2.4 }); circ(x + look * 4, -3, 2.2, 2.2, { fill: INK, w: 1, j: .3 }); }
     if (m === 'shock') circ(0, 20, 7, 10, { fill: INK });
@@ -157,7 +158,7 @@ function person(type, x, y, s = 1, m = 'flat', o = {}) {
     poly([[-36, -10], [-33, -28], [-39, -36], [-22, -36], [-20, -50], [-6, -41], [5, -54], [12, -41], [29, -45], [28, -32], [39, -26], [36, -9], [24, -22], [10, -17], [-2, -24], [-15, -16], [-26, -21]], { fill: '#8e9ad8', close: true });
   }
   face(m, o.look || 0);
-  if (type === 'park' || type === 'sec') { rect(-26, -13, 22, 18, { w: 2.6 }); rect(4, -13, 22, 18, { w: 2.6 }); line(-4, -5, 4, -5); }
+  if (m !== 'none' && (type === 'park' || type === 'sec')) { rect(-26, -13, 22, 18, { w: 2.6 }); rect(4, -13, 22, 18, { w: 2.6 }); line(-4, -5, 4, -5); }
   if (type === 'chair') {
     curve([[-22, 12], [-10, 5], [0, 10], [10, 5], [22, 12]], { w: 6 });
     line(-23, -17, -8, -15, { w: 5 }); line(23, -17, 8, -15, { w: 5 });
@@ -193,16 +194,6 @@ function strand(x, y, t) {
   curve([[-5, 15], [8, 6], [-9, -1], [7, -8], [1, -17], [9, -20]], { c: BLACK, w: 3 });
   ctx.restore();
 }
-function cat(x, y, s = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  curve([[-44, 40], [-46, 0], [-42, -44], [-20, -30], [20, -30], [42, -44], [46, 0], [44, 40]], { fill: BLACK, c: BLACK, close: true, j: 1.4 });
-  for (const d of [-1, 1]) {
-    circ(d * 17, -4, 8, 9, { fill: HL, w: 0 }); line(d * 17, -10, d * 17, 3, { c: BLACK });
-    line(d * 26, 13, d * 50, 9, { w: 2, c: INK }); line(d * 26, 17, d * 50, 19, { w: 2, c: INK });
-  }
-  poly([[-4, 8], [4, 8], [0, 13]], { fill: PINK, close: true, w: 1 });
-  ctx.restore();
-}
 function pigeon(x, y, t, d = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(d, 1);
   circ(0, 0, 25, 16, { fill: GRAY }); circ(25, -16, 11, 11, { fill: '#aeb9d8' });
@@ -211,37 +202,6 @@ function pigeon(x, y, t, d = 1) {
   poly([[-22, 0], [-42, -4], [-40, 8]], { fill: GRAY, close: true });
   ctx.restore();
 }
-/* 변장 도구 */
-function disguise(k, x, y, s = 1, me = true) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  const f = (fy, fs, mood = 'flat') => { if (me) person('me', 0, fy, fs, mood, { len: 0 }); };
-  if (k === 'pot') {
-    for (const [a, b] of [[-62, -40], [-48, -78], [0, -96], [48, -78], [62, -40]]) curve([[0, 20], [a * .4, b * .8], [a, b], [a * .7, b * .4], [0, 24]], { fill: GREEN });
-    f(-26, .72); poly([[-36, 18], [36, 18], [26, 70], [-26, 70]], { fill: '#f0906a', close: true });
-  } else if (k === 'hanger') {
-    line(0, -88, 0, 66, { w: 6 }); poly([[-28, 72], [0, 60], [28, 72]], { w: 5 });
-    for (const d of [-1, 1]) curve([[0, -62], [d * 34, -66], [d * 46, -90]], { w: 5 });
-    poly([[-46, -58], [-30, -68], [-24, 18], [-52, 18]], { fill: '#d8cfb4', close: true }); f(-26, .68);
-    if (me) poly([[-28, -52], [0, -66], [28, -52]], { fill: RED, close: true });
-  } else if (k === 'water') {
-    rect(-34, -20, 68, 92, { fill: '#fff' }); curve([[-26, -20], [-34, -60], [-20, -92], [20, -92], [34, -60], [26, -20]], { fill: SKY });
-    f(-46, .6, 'hold'); rect(-20, 4, 12, 12, { fill: RED }); rect(8, 4, 12, 12, { fill: '#5b8ff5' }); line(-24, 34, 24, 34);
-  } else if (k === 'photo') {
-    rect(-54, -88, 108, 140, { fill: WOOD }); rect(-42, -76, 84, 116, { fill: SKY }); f(-20, .8, 'smug');
-    if (!me) circ(0, -20, 26, 28, { fill: SKIN }); txt('초대 회장', 0, 66, 21);
-  } else if (k === 'deer') {
-    circ(0, -14, 52, 60, { fill: WOOD });
-    for (const d of [-1, 1]) { curve([[d * 16, -40], [d * 34, -66], [d * 32, -98]], { w: 6 }); line(d * 31, -70, d * 56, -90, { w: 5 }); }
-    f(-10, .82, 'shock'); if (!me) curve([[-20, -30], [20, -30], [13, 26], [0, 36], [-13, 26]], { fill: '#c98f58', close: true });
-  } else if (k === 'catp') {
-    if (!me) { cat(0, -10, .9); } else {
-      f(-24, .85, 'smile'); for (const d of [-1, 1]) poly([[d * 10, -66], [d * 28, -90], [d * 34, -54]], { fill: BLACK, c: BLACK, close: true });
-    }
-    circ(0, 42, 40, 28, { fill: '#fff' }); circ(-46, 14, 14, 16, { fill: '#fff' }); txt('福', 0, 42, 26, { c: RED });
-  }
-  ctx.restore();
-}
-
 /* ───────── 배경 ───────── */
 function fillAll(c) { ctx.fillStyle = c; ctx.fillRect(-5, Y0 - 5, W + 10, Y1 - Y0 + 10); }
 function floor(y, c) { ctx.fillStyle = c; ctx.fillRect(-5, y, W + 10, Y1 - y + 5); line(-10, y, W + 10, y); }
