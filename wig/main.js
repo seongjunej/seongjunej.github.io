@@ -2,12 +2,13 @@
 const $ = s => document.querySelector(s), stage = $('#stage'), cv = $('#c'), ui = $('#ui'), hud = $('#hud');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY = 'wig_v1';
-const save = Object.assign({ stars: {}, best: {}, hair: {}, fails: 0, open: 0, mute: false, done: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const save = Object.assign({ stars: {}, best: {}, hair: {}, fails: 0, mute: false, done: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 const hairs = () => Object.keys(save.hair).length;
+const nextUp = () => { const i = MISSIONS.findIndex(m => !(m.id in save.stars)); return i < 0 ? 9 : i; };
 const total = () => Object.values(save.stars).reduce((a, b) => a + b, 0);
 const starTxt = n => `<span class="st" aria-label="별 ${n}개"><b>${'★'.repeat(n)}</b>${'★'.repeat(3 - n)}</span>`;
-let scale = 1, H = 700, view = { draw() { fillAll(PAPER); } }, game = null, T = 0, shake = 0, token = 0, losses = {};
+let scale = 1, H = 700, view = { draw() { fillAll(PAPER); } }, game = null, T = 0, shake = 0, token = 0;
 Snd.mute(save.mute);
 
 function resize() {
@@ -46,14 +47,14 @@ function title() {
       txt('내 머리…', 96, 372, 25, { rot: -.08 });
     },
   };
-  const cont = save.open > 0 || save.done;
-  screen(`<div class="bottom"><button class="b go" id="go">${save.done ? '다시 출근하기' : cont ? `이어서 하기 (${MISSIONS[Math.min(save.open, 9)].time})` : '출근하기'}</button>${cont ? `<button class="b" id="map">업무 일지 (별 ${total()}/30, 머리카락 ${hairs()}/10)</button>` : ''}</div>`);
-  setHud(); on('#go', () => save.done ? map() : mission(save.open)); if (cont) on('#map', map);
+  const cont = total() > 0 || save.done;
+  screen(`<div class="bottom"><button class="b go" id="go">${save.done ? '다시 출근하기' : cont ? `이어서 하기 (${MISSIONS[nextUp()].time})` : '출근하기'}</button><button class="b" id="map">미션 골라서 하기 (별 ${total()}/30)</button></div>`);
+  setHud(); on('#go', () => save.done ? map() : mission(nextUp())); on('#map', map);
 }
 function map() {
   Snd.bgm(true, .19); view = { draw() { fillAll(PAPER); } };
   screen(`<div class="full"><h1>오늘의 업무 일지</h1><div class="dim">별 ${total()}/30 · 흘린 머리카락 ${hairs()}/10</div><ol class="list scroll">${MISSIONS.map((m, i) => {
-    const open = i <= save.open; return `<li><button class="b it ${open ? '' : 'lock'} ${i === save.open && !save.done ? 'cur' : ''}" data-i="${i}" ${open ? '' : 'disabled'}><span>${m.time}</span><span>${open ? m.title : '???'}<small>${m.kind}${save.hair[m.id] ? ' · 머리카락 획득' : ''}</small></span>${m.id in save.stars ? starTxt(save.stars[m.id]) : ''}</button></li>`;
+    return `<li><button class="b it ${i === nextUp() && !save.done ? 'cur' : ''}" data-i="${i}"><span>${m.time}</span><span>${m.title}<small>${m.kind}${save.hair[m.id] ? ' · 머리카락 획득' : ''}</small></span>${m.id in save.stars ? starTxt(save.stars[m.id]) : ''}</button></li>`;
   }).join('')}</ol>${save.done ? '<button class="b go" id="fin">결과 카드 보기</button>' : ''}</div>`);
   setHud({ back: title }); ui.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { Snd.play('tap'); mission(+b.dataset.i); });
   if (save.done) on('#fin', result); ui.querySelector('.cur')?.scrollIntoView({ block: 'nearest' });
@@ -87,7 +88,7 @@ function story(lines, done) {
 /* ───────── 미션 진행 ───────── */
 function mission(i) { Snd.bgm(true, .21); story(MISSIONS[i].story, () => intro(i)); }
 function intro(i) {
-  const m = MISSIONS[i], keep = view, easy = !m.puzzle && (losses[m.id] || 0) >= 3;
+  const m = MISSIONS[i], keep = view, easy = !m.puzzle;
   screen(`<div class="veil"></div><div class="card"><div class="dim">${m.time} · 미션 ${i + 1}/10 · ${m.kind}</div><h2>${m.title}</h2><p>${m.how}</p><p class="tag">${m.tag}</p><button class="b go" id="go">시작!</button>${easy ? '<button class="b" id="ez">살살 하기 (별 2개까지)</button>' : ''}</div>`);
   view = { draw: keep.draw, tick() { } }; setHud({ back: map });
   on('#go', () => play(i, 1)); if (easy) on('#ez', () => play(i, .72));
@@ -122,7 +123,7 @@ function pause() {
 }
 function win(i, score, ease, why) {
   const m = MISSIONS[i], keep = view, n = Math.min(ease < 1 ? 2 : 3, score >= 90 ? 3 : score >= 60 ? 2 : 1), best = score > (save.best[m.id] || 0);
-  losses[m.id] = 0; save.stars[m.id] = Math.max(save.stars[m.id] || 0, n); if (best) save.best[m.id] = score; save.open = Math.max(save.open, Math.min(9, i + 1)); store();
+  save.stars[m.id] = Math.max(save.stars[m.id] || 0, n); if (best) save.best[m.id] = score; store();
   const msg = why || (n === 3 ? '완벽하게 태연했다.' : n === 2 ? '살짝 이상했지만 넘어갔다.' : '다들 봤지만 모른 척해 줬다.');
   screen(`<div class="veil"></div><div class="card"><h2>${m.title} 해결</h2><div class="stars" aria-label="별 ${n}개">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}">★</i>`).join('')}</div><p>${msg}</p><p class="dim">태연함 ${score}% · 최고 ${save.best[m.id]}%${save.hair[m.id] ? '' : '<br>어딘가 머리카락이 남아 있다'}</p><button class="b go" id="nx">${i === 9 ? '결말 보기' : '다음 업무'}</button><button class="b" id="ag">다시 하기</button></div>`);
   view = { draw: keep.draw }; setHud({ back: map }); for (let k = 0; k < n; k++) setTimeout(() => Snd.play('star'), 120 + k * 220);
@@ -130,11 +131,11 @@ function win(i, score, ease, why) {
   on('#nx', () => { const go = () => i === 9 ? final() : mission(i + 1); m.after ? story(m.after, go) : go(); });
 }
 function fail(i, ease, k) {
-  const m = MISSIONS[i]; save.fails++; losses[m.id] = (losses[m.id] || 0) + 1; store(); Snd.play('lose');
+  const m = MISSIONS[i]; save.fails++; store(); Snd.play('lose');
   const f = Array.isArray(m.fails) ? m.fails : m.fails[k] || m.fails.x, a = f[save.fails % f.length], keep = view;
-  screen(`<div class="veil"></div><div class="news"><div class="mast"><b>가발일보</b><span>제${save.fails}호 · ${m.time}</span></div><h2>${a[0]}</h2><div>${a[1]}</div></div><div class="bottom"><button class="b go" id="ag">없던 일로 하기 (다시)</button><div class="row">${losses[m.id] >= 3 ? '<button class="b" id="ez">살살 하기</button>' : ''}<button class="b" id="mp">업무 일지</button></div></div>`);
+  screen(`<div class="veil"></div><div class="news"><div class="mast"><b>가발일보</b><span>제${save.fails}호 · ${m.time}</span></div><h2>${a[0]}</h2><div>${a[1]}</div></div><div class="bottom"><button class="b go" id="ag">없던 일로 하기 (다시)</button><div class="row"><button class="b" id="ez">살살 하기</button><button class="b" id="nx">${i < 9 ? '다음 미션으로' : '업무 일지'}</button></div></div>`);
   ui.querySelector('.news').append(mini(328, 130, () => { rect(2, 2, 324, 126, { fill: '#c4cde8' }); person('me', 164, 74, 1.05, 'cry'); person('park', 60, 88, .8, 'angry', { look: 1 }); person('choi', 268, 88, .8, 'shock', { look: -1 }); rect(132, 60, 64, 18, { fill: INK }); }));
-  view = { draw: keep.draw }; setHud({ back: map }); on('#ag', () => play(i, ease)); on('#mp', map); if (losses[m.id] >= 3) on('#ez', () => play(i, .72));
+  view = { draw: keep.draw }; setHud({ back: map }); on('#ag', () => play(i, ease)); on('#nx', () => i < 9 ? mission(i + 1) : map()); on('#ez', () => play(i, .72));
 }
 
 /* ───────── 결말 ───────── */
@@ -165,7 +166,7 @@ function result() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('결과 카드를 저장했습니다');
   });
   on('#mp', map);
-  let sure = false; on('#rs', () => { if (!sure) { sure = true; $('#rs').textContent = '정말 다 지울까요?'; return; } Object.assign(save, { stars: {}, best: {}, hair: {}, fails: 0, open: 0, done: false, end: null, last: null }); losses = {}; store(); title(); });
+  let sure = false; on('#rs', () => { if (!sure) { sure = true; $('#rs').textContent = '정말 다 지울까요?'; return; } Object.assign(save, { stars: {}, best: {}, hair: {}, fails: 0, done: false, end: null, last: null }); store(); title(); });
 }
 
 /* ───────── 입력 ───────── */

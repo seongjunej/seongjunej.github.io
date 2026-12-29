@@ -6,9 +6,9 @@ const shoe = (x, y) => curve([[x - 13, y - 8], [x + 8, y - 9], [x + 19, y + 3], 
 
 /* 1. 머리 위에 가발을 얹고 균형 잡기 */
 function mBalance(A) {
-  const T = 26; let t = 0, x = 200, tx = 200, v = 0, th = .05, om = 0, L = 208, grab = null, kd = 0, jk = 0, jt = 0, next = 4, warn = 0, dir = 1, fall = 0, max = 0, say = '', st = 0;
-  const items = ['wig'], add = (k, s) => { items.push(k); om += pick([-1, 1]) * 45; say = s; st = 2; Snd.play('pop'); };
-  const at = [[8, 'bag', '총각, 이것 좀 이고 있어 봐'], [16, 'pigeon', '구구. (앉았다)']];
+  const T = 20; let t = 0, x = 200, tx = 200, v = 0, th = .05, om = 0, L = 208, grab = null, kd = 0, jk = 0, jt = 0, next = 4, warn = 0, dir = 1, fall = 0, max = 0, say = '', st = 0;
+  const items = ['wig'], add = (k, s) => { items.push(k); om += pick([-1, 1]) * 22; say = s; st = 2; Snd.play('pop'); };
+  const at = [[7, 'bag', '총각, 이것 좀 이고 있어 봐'], [14, 'pigeon', '구구. (앉았다)']];
   return {
     update(dt) {
       t += dt; st -= dt;
@@ -19,9 +19,9 @@ function mBalance(A) {
       if (next <= 0) { jt = .45; warn = 0; next = rand(3.4, 4.8); A.shake(7); Snd.play('whoosh'); }
       jt -= dt; jk = jt > 0 ? dir * 2 : 0;
       // 짐의 무게중심(L)은 발에서 벗어난 만큼 더 빨리 넘어간다. 발을 짐 밑으로 옮기면 선다.
-      om += ((3 + items.length * .9) * A.ease * (L - x) + jk * 95 * A.ease) * dt; om *= Math.exp(-.8 * dt); L += om * dt; th = clamp((L - x) / 150, -1.2, 1.2);
+      om += ((.6 + items.length * .42) * A.ease * (L - x) + jk * 45 * A.ease) * dt; om *= Math.exp(-1.5 * dt); L += om * dt; th = clamp((L - x) / 150, -1.2, 1.2);
       max = Math.max(max, Math.abs(th));
-      if (Math.abs(th) > .95) { Snd.play('bad'); fall = .001; A.lose('drop'); } else if (t >= T) A.win(Math.round(100 - Math.max(0, max - .45) * 85));
+      if (Math.abs(th) > 1.1) { Snd.play('bad'); fall = .001; A.lose('drop'); } else if (t >= T) A.win(Math.round(100 - Math.max(0, max - .45) * 85));
     },
     draw() {
       BG.subway(t); if (fall) fall += .03;
@@ -39,7 +39,7 @@ function mBalance(A) {
         if (k === 'pigeon') pigeon(0, 0, Math.abs(th) > .5 ? t : 0);
         ctx.restore(); px += Math.sin(an) * h * 1.25; py -= Math.cos(an) * h * 1.25;
       });
-      clockBar(1 - t / T); txt(`회사까지 ${Math.max(1, Math.ceil((T - t) / 5.2))}정거장`, 322, 84, 18);
+      clockBar(1 - t / T); txt(`회사까지 ${Math.max(1, Math.ceil((T - t) / 4))}정거장`, 322, 84, 18);
       if (warn) bubble(dir > 0 ? '덜컹! 오른쪽으로 쏠림 →' : '← 왼쪽으로 쏠림! 덜컹', 200, 142, 300, 200, 168, { fill: HL, size: 24 });
       else if (st > 0) bubble(say, items.length === 2 ? 180 : 200, 142, 320, items.length === 2 ? 60 : px, items.length === 2 ? 400 : 190, { size: 24 });
       if (t < 3.6 && !warn) { txt('쓰러지는 쪽으로 몸을 끌어가기', 200, 226, 26, { out: HL }); }

@@ -48,7 +48,8 @@ h1,h2{font:400 34px/1.1 BHS,sans-serif}
 .skip{position:absolute;right:14px;top:calc(8px + var(--sat));z-index:6}
 /* 목록 */
 .list{display:grid;gap:8px;list-style:none;padding:3px}
-.it{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:6px;width:100%;text-align:left;padding:6px 14px;font-size:23px;min-height:54px}
+.it{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px;width:100%;text-align:left;padding:6px 14px;font-size:23px;min-height:54px}
+.it>span:first-child{white-space:nowrap;min-width:60px}
 .it small{font-size:18px;display:block;line-height:1.1}.it.lock{background:#e6eaf3;color:#5d679e}
 .st{letter-spacing:1px;color:#b9c1dd;white-space:nowrap;font-size:22px}.st b{color:#e6a500}
 .it.cur{background:var(--hl)}
