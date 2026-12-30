@@ -107,13 +107,13 @@ function play(i, ease) {
     }); return;
   }
   screen(''); const my = token;
-  const g = { m, i, ease, run: true, over: false, t: 0, held: new Set(), slip: !save.slip[m.id] };
+  const g = { m, i, ease, run: true, over: false, t: 0, wait: true, held: new Set(), slip: !save.slip[m.id] };
   const end = f => { if (g.over) return; g.over = true; Snd.bgm(false); setTimeout(() => { if (token === my) f(); }, 850); };
   const A = { ease, say: toast, shake(v) { if (!calm) shake = v; },
     win(s) { if (g.over) return; Snd.play('win'); g.end = '통과!'; end(() => win(i, s, ease)); },
-    lose(k) { if (g.over) return; g.end = '들켰다!'; if (k === 'late') g.end = '늦었다!'; if (k === 'fall') g.end = '철퍼덕'; end(() => fail(i, ease, k)); } };
+    lose(k) { if (g.over) return; g.end = '들켰다!'; if (k === 'late') g.end = '늦었다!'; if (k === 'fall') g.end = '철퍼덕'; if (k === 'poke') g.end = '에취!'; end(() => fail(i, ease, k)); } };
   g.o = m.make(A); game = g; setHud({ back: pause, pause: true, mid: m.title });
-  view = { tick(dt) { if (g.run && !g.over) { g.t += dt; g.o.update(dt); } }, draw() { g.o.draw(); if (slipOn(g)) slip(m.slip[0], m.slip[1], T); if (g.over) txt(g.end, 200, 350, 78, { big: 1, out: HL, outw: 22, rot: -.06 }); } };
+  view = { tick(dt) { if (g.run && !g.over && !g.wait) { g.t += dt; g.o.update(dt); } }, draw() { g.o.draw(); if (g.wait) demoFinger(m.demo, T); if (slipOn(g)) slip(m.slip[0], m.slip[1], T); if (g.over) txt(g.end, 200, 350, 78, { big: 1, out: HL, outw: 22, rot: -.06 }); } };
 }
 const letGo = g => { for (const h of g.held) g.o.up && g.o.up(h); g.held.clear(); g.o.arrow && g.o.arrow(0); };
 const slipOn = g => g.slip && !g.over && g.t > g.m.slip[2];
@@ -173,7 +173,7 @@ function result() {
 const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 400, (e.clientY - r.top) / r.height * H + Y0]; };
 addEventListener('pointerdown', () => Snd.init(), true); addEventListener('pointerup', () => Snd.init(), true); addEventListener('keydown', () => Snd.init(), true);
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); const g = game; if (!g || !g.run || g.over) return; const [x, y] = at(e);
+  e.preventDefault(); const g = game; if (!g || !g.run || g.over) return; g.wait = false; const [x, y] = at(e);
   if (slipOn(g) && Math.hypot(x - g.m.slip[0], y - g.m.slip[1]) < 32) { g.slip = false; gotSlip(g.m.id); return; }
   try { cv.setPointerCapture(e.pointerId); } catch { } g.held.add(e.pointerId); g.o.down(x, y, e.pointerId);
 });
@@ -184,7 +184,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   const g = game; if (e.key === 'Escape' && g) return pause(); if (!g || !g.run || g.over || e.repeat) { if (g && g.run && e.code === 'Space') e.preventDefault(); return; }
   if (g.o.arrow && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); return g.o.arrow(e.key === 'ArrowLeft' ? -1 : 1); }
-  if (e.code === 'Space') { e.preventDefault(); document.activeElement?.blur?.(); if (g.o.move) return; g.held.add('kb'); g.o.down(200, 520, 'kb'); }
+  if (e.code === 'Space') { e.preventDefault(); document.activeElement?.blur?.(); if (g.o.move) return; g.wait = false; g.held.add('kb'); g.o.down(200, 520, 'kb'); }
 });
 addEventListener('keyup', e => { const g = game; if (!g) return; if (g.o.arrow && /^Arrow(Left|Right)$/.test(e.key)) g.o.arrow(0); if (e.code === 'Space' && g.held.delete('kb')) { e.preventDefault(); g.o.up && g.o.up('kb'); } });
 document.addEventListener('visibilitychange', () => { Snd.pause(document.hidden); if (document.hidden) pause(); });

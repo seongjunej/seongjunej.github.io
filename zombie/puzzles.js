@@ -24,7 +24,7 @@ const PUZZLES = {
     let n = 0, bad = 0, miss = 0; const el = EL('<div class="sheet"></div>'); root.append(el);
     const show = () => {
       const d = D[n]; miss = 0;
-      el.replaceChildren(EL(`<h2>의심 ${n + 1}/5. ${d[0]}</h2>`), EL(`<div class="memo"><b>검색 결과</b>\n${d[1]}</div>`), EL('<div class="ask">이 병과 모순되는 내 증상은?</div>'), EL(`<div class="opts scroll">${F.map((f, i) => `<button class="b" data-i="${i}">${f}</button>`).join('')}</div>`), EL('<div class="hint" role="status"></div>'));
+      el.replaceChildren(EL(`<h2>의심 ${n + 1}/5. ${d[0]}</h2>`), EL(`<div class="memo"><b>검색 결과</b>\n${d[1]}</div>`), EL('<div class="ask">“나는 이 병이 아니야!” 증거는?</div>'), EL(`<div class="opts scroll">${F.map((f, i) => `<button class="b" data-i="${i}">${f}</button>`).join('')}</div>`), EL('<div class="hint" role="status"></div>'));
       if (n === 1) A.slip(el, 'top:-6px;right:-8px');
       el.querySelector('.opts').onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
@@ -58,14 +58,14 @@ const PUZZLES = {
   },
   human(root, A) {
     const W = ['park', 'choi', 'lee', 'guard', 'wang', 'chair'], z = {}; let bad = 0;
-    const el = EL(`<div class="sheet"><h2>체온 감지기 기록</h2><div class="memo" style="padding:8px 12px;font-size:19px"><b>09시</b> 구 부장·한 주임·사장님: 사람 <b>1명</b>\n<b>11시</b> 구 부장·마 과장·한 주임: 사람 <b>0명</b>\n<b>13시</b> 마 과장·왕 사장·사장님: 사람 <b>1명</b>\n<b>15시</b> 구 부장·왕 사장·경비: 사람 <b>0명</b></div><div class="grid6 scroll">${W.map(k => `<button data-k="${k}" aria-pressed="false"><span class="pic"></span>${NAME[k]}<em>사람</em></button>`).join('')}</div><div class="hint" role="status"></div><button class="b go">이걸로 확정</button></div>`);
+    const el = EL(`<div class="sheet"><h2>좀비를 모두 눌러라</h2><div class="memo" style="padding:8px 12px;font-size:19px"><b>09시</b> 구 부장·한 주임·사장님: 사람 <b>1명</b>\n<b>13시</b> 마 과장·왕 사장·사장님: 사람 <b>1명</b>\n<b>15시</b> 구 부장·왕 사장·경비: 사람 <b>0명</b>\n<b>오늘 전체</b> 여섯 명 중 사람은 <b>딱 1명</b></div><div class="grid6 scroll">${W.map(k => `<button data-k="${k}" aria-pressed="false"><span class="pic"></span>${NAME[k]}<em>사람</em></button>`).join('')}</div><div class="hint" role="status"></div><button class="b go">이걸로 확정</button></div>`);
     root.append(el); A.slip(el, 'top:-6px;right:-8px');
     const paint = k => { const b = el.querySelector(`[data-k=${k}]`); b.querySelector('.pic').replaceChildren(face1(k, z[k] ? 'panic' : 'flat', z[k] ? .85 : 0, 84)); b.querySelector('em').textContent = z[k] ? '좀비' : '사람'; b.classList.toggle('z', !!z[k]); b.setAttribute('aria-pressed', !!z[k]); };
     W.forEach(paint);
     el.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { z[b.dataset.k] = !z[b.dataset.k]; Snd.play(z[b.dataset.k] ? 'moan' : 'tap'); paint(b.dataset.k); } });
     el.querySelector('.go').onclick = () => {
       if (W.every(k => !!z[k] === (k !== 'chair'))) return A.solve(bad, '사람은 사장님 단 한 명. 전 직원이 좀비였고, 서로 자기만 그런 줄 알고 숨기고 있었다!');
-      Snd.play('bad'); el.querySelector('.hint').textContent = ['사람이 0명인 시간부터 보자. 그 방에 있던 사람은 전부 좀비다.', '11시와 15시에 나온 다섯 명은 모두 좀비. 그럼 09시의 사람 1명은?'][Math.min(bad++, 1)];
+      Snd.play('bad'); el.querySelector('.hint').textContent = ['15시 방부터 보자. 0명이니 그 방에 있던 세 명은 전부 좀비다.', '사람은 딱 1명인데 09시에도, 13시에도 1명씩 있었다. 두 방에 다 들어간 사람은?'][Math.min(bad++, 1)];
     };
   },
 };
