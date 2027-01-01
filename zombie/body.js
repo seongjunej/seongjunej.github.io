@@ -1,6 +1,6 @@
 'use strict';
 /* 말을 안 듣는 몸을 끌어서 조종하는 미션들. down/move/up은 (x, y, 포인터id)
-   A.ease: 보통 1, 살살 모드 .72 / A.win(점수 0~100) / A.lose(이유) */
+   A.ease: 살살 1, 보통은 미션마다 1보다 크다 (1보다 크면 방해 요소도 나온다) / A.win(점수 0~100) / A.lose(이유) */
 const noodle = (p, w = 15, c = '#fff') => { curve(p, { w: w + 5, j: .5 }); curve(p, { w, c, j: .5 }); };
 const skin = () => mix(SKIN, ZOM, zom);
 const hand = (x, y, r = 12, o = {}) => circ(x, y, r, r, { fill: o.fill || skin() });
@@ -29,53 +29,56 @@ function demoFinger(path, t) {
 
 /* 1. 한 박자 늦는 손으로 양치하기 */
 function mBrush(A) {
-  const T = 24, teeth = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) teeth.push({ x: 143 + c * 38, y: 486 + r * 46, g: 1 });
-  let t = 0, tx = 330, ty = 600, x = tx, y = ty, vx = 0, vy = 0, off = null, poke = 0, pt = 0, where = '', q = [], done = 0, sd = 0, jerk = 5;
+  const T = A.ease > 1 ? 18 : 24, teeth = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) teeth.push({ x: 143 + c * 38, y: 486 + r * 46, g: 1 });
+  let t = 0, tx = 330, ty = 600, x = tx, y = ty, vx = 0, vy = 0, off = null, poke = 0, pt = 0, where = '', q = [], done = 0, sd = 0, jerk = 5, fx = 0, fy = 0; const hard = A.ease > 1;
   return {
     update(dt) {
       t += dt; pt -= dt; if (done) { done += dt; if (done > 1.3) A.win(PASS[3 - poke]); return; }
-      q.push([tx, ty]); const [gx, gy] = q.length > 15 * A.ease ? q.shift() : q[0]; const px = x, py = y;
+      if (hard) { const k = clamp((t - 2) / 3, 0, 1); fx = Math.sin(t * 1.5) * 42 * k; fy = Math.sin(t * 2.3) * 20 * k; } q.push([tx, ty]); const [gx, gy] = q.length > 15 * A.ease ? q.shift() : q[0]; const px = x, py = y;
       vx += ((gx - x) * 62 - vx * 9) * dt; vy += ((gy - y) * 62 - vy * 9) * dt; x += vx * dt; y += vy * dt;
       const mv = Math.hypot(x - px, y - py); sd -= dt;
       jerk -= dt; if (jerk < 0) { jerk = rand(2.6, 4.2); const a = rand(0, TAU); vx += Math.cos(a) * 520 * A.ease; vy += Math.sin(a) * 520 * A.ease; Snd.play('creak'); if (pt <= 0) { pt = -.05; where = ''; } A.shake(4); }
-      for (const k of teeth) if (k.g > 0 && Math.hypot(x - k.x, y - k.y) < 29) { k.g -= mv / 115; if (sd < 0 && mv > 1) { Snd.play('brush'); sd = .09; } if (k.g <= 0) Snd.play('star'); }
-      if (pt < -.3) for (const [ex, ey, r, s] of [[200, 428, 24, '거긴 코야!'], [146, 366, 30, '눈! 눈!'], [254, 366, 30, '눈! 눈!']]) if (Math.hypot(x - ex, y - ey) < r) { poke++; pt = .8; if (poke >= 3) { Snd.play('choo'); return A.lose('poke'); } where = s; vx = rand(-1, 1) * 260; vy = 330; Snd.play('choo'); A.shake(7); break; }
+      for (const k of teeth) if (k.g > 0 && Math.hypot(x - fx - k.x, y - fy - k.y) < 29) { k.g -= mv / 115; if (sd < 0 && mv > 1) { Snd.play('brush'); sd = .09; } if (k.g <= 0) Snd.play('star'); }
+      if (pt < -.3) for (const [ex, ey, r, s] of [[200, 428, 24, '거긴 코야!'], [146, 366, 30, '눈! 눈!'], [254, 366, 30, '눈! 눈!']]) if (Math.hypot(x - fx - ex, y - fy - ey) < r) { poke++; pt = .8; if (poke >= 3) { Snd.play('choo'); return A.lose('poke'); } where = s; vx = rand(-1, 1) * 260; vy = 330; Snd.play('choo'); A.shake(7); break; }
       if (teeth.every(k => k.g <= 0)) { done = .01; Snd.play('plop'); } else if (t > T) A.lose('late');
     },
     draw() {
-      BG.bath(t); rect(26, 126, 348, 500, { fill: '#eef9fb', w: 5 }); person('me', 200, 396, 3.35, 'none', { len: 100 });
+      BG.bath(t); rect(26, 126, 348, 500, { fill: '#eef9fb', w: 5 }); ctx.save(); ctx.translate(fx, fy); person('me', 200, 396, 3.35, 'none', { len: 100 });
       for (const d of [-1, 1]) { if (pt > 0) curve([[200 + d * 54 - 24, 368], [200 + d * 54, 352], [200 + d * 54 + 24, 368]], { w: 6 }); else { circ(200 + d * 54, 366, 25, 21, { fill: '#fff', w: 4 }); circ(200 + d * 54 + clamp((x - 200) / 40, -6, 6), 368, 7, 7, { fill: INK }); } curve([[200 + d * 54 - 24, 332], [200 + d * 54, 324], [200 + d * 54 + 24, 332]], { w: 6 }); }
       curve([[186, 414], [178, 434], [200, 442], [222, 434], [214, 414]], { w: 4 });
       curve([[106, 506], [126, 460], [200, 456], [274, 460], [294, 506], [270, 556], [200, 566], [130, 556]], { fill: '#8e3a52', close: true, w: 6 });
       teeth.forEach((k, i) => { const fall = done && i === 2 ? done * done * 260 : 0; rect(k.x - 16, k.y - 18 + fall, 32, 36, { fill: k.g > 0 ? mix('#ffffff', '#e2b23a', k.g) : '#fff' }); if (k.g <= 0 && !done) { line(k.x - 6, k.y - 8, k.x + 1, k.y - 11, { w: 2, c: '#9fd4e6' }); } });
+      ctx.restore();
       if (!done) { noodle([[392, 710], [lerp(392, x + 104, .5) + 14, lerp(710, y + 40, .5)], [x + 104, y + 36]], 26); poly([[x + 118, y + 22], [x - 6, y + 2]], { w: 12, c: '#5ba9d6' }); rect(x - 20, y - 14, 38, 15, { fill: '#fff' }); circ(x, y - 15, 10, 5, { fill: '#9fe0ea', w: 2 }); bigHand(x + 100, y + 28, -.9, .85); if (off) { ctx.globalAlpha = .5; circ(tx, ty, 13, 13, { c: RED, w: 3 }); ctx.globalAlpha = 1; } }
       if (pt > 0) txt(where, 200, 290, 40, { big: 1, c: RED, out: '#fff' });
       clockBar(1 - t / T); lives(3 - poke);
       note(done ? '톡. ……방금 이 하나 빠졌나?' : t < 6 ? '화면을 끌어서 누런 이 닦기' : jerk > 0 && jerk < .7 ? '으… 경련이…!' : '코랑 눈은 피해서!');
     },
     down(a, b) { off = [tx - a, ty - b]; }, move(a, b) { if (off) { tx = clamp(a + off[0], 40, 370); ty = clamp(b + off[1], 300, 640); } }, up() { off = null; },
-    get dbg() { return { x, y, teeth, aim(a, b) { tx = a; ty = b; } }; },
+    get dbg() { return { x, y, fx, fy, teeth, aim(a, b) { tx = a; ty = b; } }; },
   };
 }
 
 /* 2. 안 굽혀지는 다리로 횡단보도 건너기 */
 function mWalk(A) {
-  const T = 24, GOAL = 1200, G = 590, f = [{ x: -18, y: 0, t: 0 }, { x: 18, y: 0, t: 0 }]; let t = 0, cam = 0, id = null, act = -1, off = 0, tilt = 0, down = 0, life = 3, d0 = 1;
+  const T = 24, GOAL = 1200, G = 590, f = [{ x: -18, y: 0, t: 0 }, { x: 18, y: 0, t: 0 }]; let t = 0, cam = 0, id = null, act = -1, off = 0, tilt = 0, down = 0, life = 3, d0 = 1, slipT = 0; const peel = []; if (A.ease > 1) for (let X = 190; X < GOAL - 60; X += rand(120, 200)) peel.push(X);
+  const fallDown = () => { down = 1.1; act = -1; id = null; life--; Snd.play('bad'); A.shake(12); if (life <= 0) A.lose('fall'); };
   const cx = () => (f[0].x + f[1].x) / 2, sx = X => X - cam + 170;
   return {
     update(dt) {
       t += dt; cam += (cx() - cam) * Math.min(1, dt * 5);
       if (down > 0) { down -= dt; if (down <= 0) { tilt = 0; f.forEach(q => { q.x = cx() + (q === f[0] ? -18 : 18); q.y = 0; }); } return; }
-      f.forEach((q, i) => { if (i === act) { const o = f[1 - i]; q.x += (clamp(q.t, o.x - 90, o.x + 118) - q.x) * Math.min(1, dt * 11); q.y = Math.min(30, q.y + 160 * dt); } else if (q.y > 0) { q.y = Math.max(0, q.y - 330 * dt); if (!q.y) { Snd.play('bonk'); A.shake(3); } } });
+      f.forEach((q, i) => { if (i === act) { const o = f[1 - i]; q.x += (clamp(q.t, o.x - 90, o.x + 118) - q.x) * Math.min(1, dt * 11); q.y = Math.min(30, q.y + 160 * dt); } else if (q.y > 0) { q.y = Math.max(0, q.y - 330 * dt); if (!q.y) { Snd.play('bonk'); A.shake(3); const b = peel.findIndex(X => Math.abs(X - q.x) < 23); if (b >= 0) { peel.splice(b, 1); slipT = 1.2; fallDown(); } } } });
       if (act >= 0) tilt += dt * .8 * A.ease; else tilt = Math.max(0, tilt - dt * 2.6);
       d0 = act >= 0 ? (act ? 1 : -1) : d0;
-      if (tilt > 1) { down = 1.3; act = -1; id = null; life--; Snd.play('bad'); A.shake(12); if (life <= 0) return A.lose('fall'); }
+      slipT -= dt; if (tilt > 1 && down <= 0) fallDown(); if (life <= 0) return;
       if (cx() > GOAL) A.win(PASS[life]); else if (t > T) { Snd.play('ring'); A.lose('late'); }
     },
     draw() {
       BG.street(t); const o = ((cam % 96) + 96) % 96; for (let i = -1; i < 6; i++) { const x = i * 96 - o; poly([[x, 560], [x + 52, 560], [x + 26, Y1 + 10], [x - 40, Y1 + 10]], { fill: '#fff', close: true, w: 2 }); }
       const e = sx(GOAL + 40); if (e < 480) { rect(e, 552, 400, 200, { fill: '#e5cfc0' }); txt('회사 쪽', e + 60, 584, 24); }
       rect(322, 214, 50, 90, { fill: INK }); circ(347, 236, 15, 15, { fill: t > T * .75 ? RED : '#6b4a77' }); circ(347, 276, 15, 15, { fill: t > T * .75 ? '#6b4a77' : '#4fb8e0' }); line(347, 304, 347, 550, { w: 6 }); txt(Math.ceil(T - t), 347, 190, 32, { big: 1, c: t > T * .75 ? RED : INK });
+      for (const X of peel) { const u = sx(X); if (u > -40 && u < 440) { for (const k of [-1, 0, 1]) curve([[u, G - 13], [u + k * 13, G - 6], [u + k * 21, G + 6]], { c: INK, w: 11 }); for (const k of [-1, 0, 1]) curve([[u, G - 13], [u + k * 13, G - 6], [u + k * 21, G + 6]], { c: '#ffd94a', w: 7 }); } }
       const gx = sx(t * 82 - 260); if (gx > -60 && gx < 460) { person('gran', gx, 432 + Math.sin(t * 9) * 4, .8, 'smile', { len: 150 }); bubble('총각, 먼저 가~', clamp(gx, 90, 310), 352, 180, gx, 388, { size: 21 }); }
       const bx = sx(cx()), rot = (down > 0 ? 1.45 : tilt * .5) * d0, hy = G - 128;
       ctx.save(); ctx.translate(bx, G); ctx.rotate(rot); ctx.translate(-bx, -G);
@@ -84,11 +87,11 @@ function mWalk(A) {
       ctx.restore();
       if (down <= 0 && act < 0) { const i = f[0].x <= f[1].x ? 0 : 1; ctx.globalAlpha = .6 + Math.sin(t * 7) * .35; circ(bx + f[i].x - cx() + 2, G - 6, 30, 26, { c: RED, w: 4 }); ctx.globalAlpha = 1; }
       clockBar(1 - t / T); lives(life); rect(20, 116, 270, 14, { fill: '#fff' }); ctx.fillStyle = PINK; ctx.fillRect(23, 119, 264 * clamp(cx() / GOAL, 0, 1), 8);
-      note(t < 6 ? '뒷발을 잡고 앞으로 끌기, 번갈아서!' : tilt > .5 ? '내려놔! 넘어진다!' : '무릎이… 안 굽혀진다', 672, tilt > .5 ? RED : INK);
+      note(t < 6 ? '뒷발을 잡고 앞으로 끌기, 번갈아서!' : slipT > 0 ? '미끄덩! 바나나!' : tilt > .5 ? '내려놔! 넘어진다!' : '무릎이… 안 굽혀진다', 672, tilt > .5 ? RED : INK);
     },
     down(x, y, i) { if (id != null || down > 0) return; const X = k => sx(cx()) + f[k].x - cx(), k = Math.abs(x - X(0)) < Math.abs(x - X(1)) ? 0 : 1; if (Math.abs(x - X(k)) < 75 && y > 440) { const same = Math.abs(f[0].x - f[1].x) < 30; act = same ? (f[0].x <= f[1].x ? 0 : 1) : k; id = i; off = f[act].x - x - cam; f[act].t = f[act].x; Snd.play('creak'); } },
     move(x, y, i) { if (i === id && act >= 0) f[act].t = x + off + cam; }, up(i) { if (i === id) { id = null; act = -1; } },
-    get dbg() { return { f, act, tilt, down, step(k, X) { act = k; f[k].t = X; }, drop() { act = -1; } }; },
+    get dbg() { return { f, act, tilt, down, peel, step(k, X) { act = k; f[k].t = X; }, drop() { act = -1; } }; },
   };
 }
 
@@ -103,20 +106,20 @@ function turnHead(x, y, s, a, m) {
 }
 function mNeck(A) {
   const WHO = [['park', '반 대리, 좋은 아침.'], ['lee', '대리님 안녕하세요~'], ['choi', '어, 왔어? 얼굴이 왜 그래?'], ['guard', '수고하십니다!'], ['chair', '자네가 반 대리인가?']];
-  let n = 0, a = 2.6, w = 0, st = 'bow', s = 0, d = 4.6 / A.ease, life = 3, id = null, lx = 0, t = 0, ck = 0; const err = () => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  let n = 0, a = 2.6, w = 0, st = 'bow', s = 0, d = 4.6 / A.ease, life = 3, id = null, lx = 0, t = 0, ck = 0; const err = () => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), TOL = A.ease > 1 ? .4 : .5;
   return {
     update(dt) {
       t += dt; s += dt; const pa = a; a += w * dt; w *= Math.exp(-3 * dt); if (id == null && st === 'bow') w += Math.sin(t * 2.3) * n * .35 * dt * A.ease;
       if (Math.floor(a / .5) !== Math.floor(pa / .5)) Snd.play('creak');
-      if (st === 'bow' && s > d) { st = 'look'; s = 0; id = null; w = 0; ck = err() < .5 ? 1 : 0; if (!ck) { life--; A.shake(10); Snd.play('alert'); if (life <= 0) return A.lose(); } else Snd.play('star'); }
-      else if (st === 'look' && s > 1.35) { if (n === 4) return A.win(PASS[life]); n++; st = 'bow'; s = 0; d = (4.1 - n * .42) / A.ease; w = pick([-1, 1]) * rand(6, 10); a += Math.PI * .8; Snd.play('whoosh'); }
+      if (st === 'bow' && s > d) { st = 'look'; s = 0; id = null; w = 0; ck = err() < TOL ? 1 : 0; if (!ck) { life--; A.shake(10); Snd.play('alert'); if (life <= 0) return A.lose(); } else Snd.play('star'); }
+      else if (st === 'look' && s > 1.35) { if (n === 4) return A.win(PASS[life]); n++; st = 'bow'; s = 0; d = (4.1 - n * .42) / A.ease * (A.ease > 1 ? rand(.78, 1.08) : 1); w = pick([-1, 1]) * rand(6, 10); a += Math.PI * .8; Snd.play('whoosh'); }
     },
     draw() {
       BG.office(t); const [k, say] = WHO[n], bow = st === 'bow', up = bow ? clamp((d - s) / .5, 0, 1) * clamp(s / .3, 0, 1) : 0;
       person(k, 296, 270 + up * 66, 1.15, bow ? 'none' : ck ? 'smile' : 'shock', { len: 330 - up * 60, look: -1, headRot: 0 }); if (bow && up > .3) { ctx.save(); circ(296, 256 + up * 66, 52, 42, { fill: k === 'chair' ? SKIN : HAIR }); ctx.restore(); }
       ctx.fillStyle = '#e2d6c8'; ctx.fillRect(-5, 560, 410, 400); line(-5, 560, 405, 560);
       person('me', 126, 392, 1.35, 'none', { len: 220 }); ctx.save(); ctx.translate(126, 392); ctx.scale(1.35, 1.35); rect(-13, 24, 26, 20, { fill: skin(), w: 2 }); ctx.restore(); turnHead(126, 388, 1.42, a, bow ? 'panic' : ck ? 'smile' : 'shock');
-      if (bow) { const ok = err() < .5; curve([[60, 470], [126, 496], [192, 470]], { c: ok ? '#3d9ac0' : RED, w: 6 }); const di = Math.sin(a) > 0 ? -1 : 1; if (!ok) poly([[126 + di * 58, 458], [126 + di * 74, 470], [126 + di * 58, 484]], { c: RED, w: 6 }); txt(ok ? '앞!' : '돌아갔다', 126, 526, 27, { out: '#fff', c: ok ? '#22789c' : RED }); }
+      if (bow) { const ok = err() < TOL; curve([[60, 470], [126, 496], [192, 470]], { c: ok ? '#3d9ac0' : RED, w: 6 }); const di = Math.sin(a) > 0 ? -1 : 1; if (!ok) poly([[126 + di * 58, 458], [126 + di * 74, 470], [126 + di * 58, 484]], { c: RED, w: 6 }); txt(ok ? '앞!' : '돌아갔다', 126, 526, 27, { out: '#fff', c: ok ? '#22789c' : RED }); }
       bubble(bow ? (n && s < 1 ? '(꾸벅)' : `(꾸벅) ${n ? '' : '인사 중…'}`) : ck ? say : '목이… 뒤에?!', 258, 146, 260, 300, 206, { size: 25, fill: bow ? '#fff' : ck ? HL : PINK });
       clockBar(bow ? 1 - s / d : 1); lives(life); note(n === 0 && bow ? '좌우로 쓸어서 얼굴을 앞으로!' : `인사 ${n + 1}/5`);
     },
@@ -127,12 +130,12 @@ function mNeck(A) {
 
 /* 5. 초록 얼굴에 파운데이션 문지르기 */
 function mMakeup(A) {
-  const T = 20, C = [200, 372], R = [118, 126], cell = []; let t = 0, id = null, x = 320, y = 600, drops = [], nx = 3.5, open = 0, cov = 0, sd = 0;
+  const T = 20, C = [200, 372], R = [118, 126], cell = []; let t = 0, id = null, x = 320, y = 600, drops = [], nx = 3.5, open = 0, cov = 0, sd = 0; const NEED = A.ease > 1 ? .92 : .88;
   for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) { const u = i * 13, v = j * 14; if ((u / (R[0] - 5)) ** 2 + (v / (R[1] - 5)) ** 2 > 1 || v < -74 + Math.abs(u) * .12) continue; cell.push({ x: C[0] + u, y: C[1] + v, p: 0 }); }
   return {
     update(dt) {
-      if (open) { open += dt; if (open > 1.5) cov >= .88 ? A.win(cov >= .96 ? 100 : cov >= .92 ? 75 : 55) : A.lose(); return; }
-      t += dt; sd -= dt; nx -= dt; if (nx <= 0) { nx = 2.5; drops.push({ x: C[0] + rand(-70, 70), y: C[1] - 70, v: 92 * A.ease }); }
+      if (open) { open += dt; if (open > 1.5) cov >= NEED ? A.win(cov >= NEED + .05 ? 100 : cov >= NEED + .03 ? 75 : 55) : A.lose(); return; }
+      t += dt; sd -= dt; nx -= dt; if (nx <= 0) { nx = 2.5 / A.ease ** 2; drops.push({ x: C[0] + rand(-70, 70), y: C[1] - 70, v: 92 * A.ease }); }
       for (const q of drops) { q.y += q.v * dt; q.x += Math.sin(q.y * .06) * .5; for (const c of cell) if (Math.abs(c.x - q.x) < 11 && Math.abs(c.y - q.y) < 9) c.p = 0; } drops = drops.filter(q => q.y < C[1] + 130);
       cov = cell.filter(c => c.p > .5).length / cell.length; if (t > T || (cov >= .985 && t > 15)) { open = .01; id = null; Snd.play('ding'); }
     },
@@ -140,12 +143,12 @@ function mMakeup(A) {
       BG.bath(t); rect(40, 118, 320, 440, { fill: '#eef9fb', w: 5 }); const o = made, z = zom; made = false; person('me', ...C, 3.35, 'none', { len: 100, z: .92 }); made = o;
       ctx.save(); ctx.beginPath(); ctx.ellipse(C[0], C[1], R[0] + 3, R[1], 0, 0, TAU); ctx.clip(); ctx.fillStyle = BASE; for (const c of cell) if (c.p > .1) { ctx.beginPath(); ctx.arc(c.x, c.y, 13 * c.p, 0, TAU); ctx.fill(); } ctx.restore();
       poly([[-36, -10], [-33, -28], [-39, -36], [-22, -36], [-20, -50], [-6, -41], [5, -54], [12, -41], [29, -45], [28, -32], [39, -26], [36, -9], [24, -22], [10, -17], [-2, -24], [-15, -16], [-26, -21]].map(q => [C[0] + q[0] * 3.35, C[1] + q[1] * 3.35]), { fill: HAIR, close: true, w: 9 });
-      ctx.save(); ctx.translate(...C); ctx.scale(3.35, 3.35); face(open ? (cov >= .88 ? 'smile' : 'shock') : 'panic'); ctx.restore();
+      ctx.save(); ctx.translate(...C); ctx.scale(3.35, 3.35); face(open ? (cov >= NEED ? 'smile' : 'shock') : 'panic'); ctx.restore();
       for (const q of drops) curve([[q.x - 7, q.y], [q.x, q.y - 16], [q.x + 7, q.y], [q.x, q.y + 8]], { fill: '#8fd0ee', close: true });
       const k = t / T; rect(312, 440, 100, 230, { fill: WOOD }); circ(328, 560, 6, 6, { fill: HL });
-      if (open) { rect(312, 440, 100, 230, { fill: '#5e4a6b' }); person('choi', 352, 500, .8, cov >= .88 ? 'smile' : 'shock', { len: 130, look: -1 }); bubble(cov >= .88 ? (cov > .94 ? '오늘 피부 좋네!' : '화장품 바꿨어? 두껍다…') : '브, 브로콜리?!', 190, 590, 260, 330, 520, { size: 27, fill: HL }); }
+      if (open) { rect(312, 440, 100, 230, { fill: '#5e4a6b' }); person('choi', 352, 500, .8, cov >= NEED ? 'smile' : 'shock', { len: 130, look: -1 }); bubble(cov >= NEED ? (cov > .94 ? '오늘 피부 좋네!' : '화장품 바꿨어? 두껍다…') : '브, 브로콜리?!', 190, 590, 260, 330, 520, { size: 27, fill: HL }); }
       else { for (let i = 0; i < Math.floor(k * 9); i++) txt('뚜벅', 60 + (i % 5) * 62, 590 + (i > 4 ? 26 : 0), 21, { rot: i % 2 ? .1 : -.1 }); circ(x, y, 33, 27, { fill: '#ffeeda', w: 4 }); circ(x, y - 4, 20, 14, { fill: BASE, w: 2 }); hand(x + 23, y + 20, 13); }
-      clockBar(1 - k); rect(20, 114, 270, 16, { fill: '#fff' }); ctx.fillStyle = cov >= .88 ? '#3d9ac0' : ZOM; ctx.fillRect(23, 117, 264 * cov, 10); line(23 + 264 * .88, 108, 23 + 264 * .88, 136, { c: RED, w: 5 }); txt('여기까지', 23 + 264 * .88, 148, 17, { c: RED, out: '#fff' }); txt(`가림 ${Math.round(cov * 100)}%`, 318, 84, 23, { c: cov >= .88 ? '#22789c' : RED }); if (!open) note(t < 6 ? '퍼프를 문질러 초록색 덮기' : drops.length ? '땀이 지운다! 다시 발라!' : '구석까지 꼼꼼하게!');
+      clockBar(1 - k); rect(20, 114, 270, 16, { fill: '#fff' }); ctx.fillStyle = cov >= NEED ? '#3d9ac0' : ZOM; ctx.fillRect(23, 117, 264 * cov, 10); line(23 + 264 * NEED, 108, 23 + 264 * NEED, 136, { c: RED, w: 5 }); txt('여기까지', 23 + 264 * NEED, 148, 17, { c: RED, out: '#fff' }); txt(`가림 ${Math.round(cov * 100)}%`, 318, 84, 23, { c: cov >= NEED ? '#22789c' : RED }); if (!open) note(t < 6 ? '퍼프를 문질러 초록색 덮기' : drops.length ? '땀이 지운다! 다시 발라!' : '구석까지 꼼꼼하게!');
     },
     down(a, b, i) { id = i; this.move(a, b, i); }, up(i) { if (i === id) id = null; },
     move(a, b, i) { if (i !== id || open) return; const n = Math.ceil(Math.hypot(a - x, b - y) / 12) || 1, ox = x, oy = y; if (Math.hypot(a - x, b - y) > 160) { x = a; y = b; } for (let k = 1; k <= n; k++) { const u = lerp(ox, a, k / n), v = lerp(oy, b, k / n); if (Math.hypot(a - ox, b - oy) > 160 && k < n) continue; for (const c of cell) if (Math.hypot(c.x - u, c.y - v) < 22) c.p = Math.min(1, c.p + .17); } x = a; y = b; if (sd < 0) { Snd.play('brush'); sd = .1; } },
@@ -189,9 +192,9 @@ function mShake(A) {
 const VOW = { 아: [.55, .95, 'va'], 이: [.98, .1, 'vi'], 오: [.12, .62, 'vo'], 우: [.02, .12, 'vu'] };
 const LINES = [['우리가 다 모이자', '우이아아오이아'], ['자 주가 보시지', '아우아오이이'], ['이 자리 지키자', '이아이이이아']];
 function mSpeech(A) {
-  let t = 0, li = 0, k = 0, s = 0, w = .5, o = .35, id = null, lx = 0, ly = 0, hit = 0, miss = 0, rest = 1.2, out = [], pop = 0; const lim = () => (1.45 - li * .17) / A.ease;
-  const cur = () => VOW[LINES[li][1][k]], near = () => Math.hypot(w - cur()[0], (o - cur()[1]) * 1.1) < .2;
-  const next = ok => { out.push(ok); hit = 0; s = 0; pop = .3; if (ok) Snd.play(cur()[2]); else { miss++; Snd.play('moan'); A.shake(5); if (miss >= 5) return A.lose(); } if (++k >= LINES[li][1].length) { if (li === 2) return A.win(miss === 0 ? 100 : miss < 2 ? 92 : miss < 4 ? 75 : 50); li++; k = 0; out = []; rest = 1.5; Snd.play('giggle'); } };
+  let t = 0, li = 0, k = 0, s = 0, w = .5, o = .35, id = null, lx = 0, ly = 0, hit = 0, miss = 0, rest = 1.2, out = [], pop = 0; const MAX = A.ease > 1 ? 4 : 5; const lim = () => (1.45 - li * .17) / A.ease;
+  const cur = () => VOW[LINES[li][1][k]], near = () => Math.hypot(w - cur()[0], (o - cur()[1]) * 1.1) < (A.ease > 1 ? .17 : .2);
+  const next = ok => { out.push(ok); hit = 0; s = 0; pop = .3; if (ok) Snd.play(cur()[2]); else { miss++; Snd.play('moan'); A.shake(5); if (miss >= MAX) return A.lose(); } if (++k >= LINES[li][1].length) { if (li === 2) return A.win(miss === 0 ? 100 : miss < 2 ? 92 : miss < 4 ? 75 : 50); li++; k = 0; out = []; rest = 1.5; Snd.play('giggle'); } };
   return {
     update(dt) { t += dt; pop -= dt; if (id == null) { w = lerp(w, .5, 1 - Math.exp(-3 * dt)); o = lerp(o, .35, 1 - Math.exp(-3 * dt)); } if (rest > 0) { rest -= dt; return; } s += dt; if (near()) { hit += dt; if (hit > .13) next(true); } else { hit = 0; if (s > lim()) next(false); } },
     draw() {
@@ -203,7 +206,7 @@ function mSpeech(A) {
       circ(200, top + ry + 8, rx, ry, { fill: '#8e3a52', w: 6 }); if (ry > 22) curve([[200 - rx * .5, top + ry * 1.7], [200, top + ry * 1.35], [200 + rx * .5, top + ry * 1.7]], { fill: PINK, close: true, w: 2 });
       if (rest <= 0) { const c = cur(), [a, b] = m(c[0], c[1]); ctx.setLineDash([9, 8]); circ(200, top + b + 8, a, b, { c: near() ? '#3d9ac0' : RED, w: 5, j: 0 }); ctx.setLineDash([]); txt(`"${LINES[li][1][k]}"`, 338, 470, 56, { big: 1, out: '#fff', c: RED }); rect(290, 512, 96, 12, { fill: '#fff' }); ctx.fillStyle = RED; ctx.fillRect(292, 514, 92 * (1 - s / lim()), 8); }
       const jy = top + ry * 2 + 40; hand(200 + (w - .5) * 60 - 12, jy, 15); hand(200 + (w - .5) * 60 + 14, jy + 2, 15); if (pop > 0 && out[out.length - 1] === false) txt('으어어…', 78, 470, 40, { big: 1, out: '#fff', c: '#5b8a38', rot: -.1 });
-      strip(); txt(`발표 ${li + 1}/3`, 58, 84, 23); txt(`으어어 ${miss}/5`, 324, 84, 23, { c: miss > 3 ? RED : INK }); if (rest <= 0 && !near()) { const c = cur(), dw = c[0] - w, dO = c[1] - o, jx = 200 + (w - .5) * 60; if (Math.abs(dO) > .15) { const y0 = jy + (dO > 0 ? 30 : -6), y1 = y0 + (dO > 0 ? 40 : -44); line(jx, y0, jx, y1, { c: RED, w: 7 }); poly([[jx - 13, y1 - Math.sign(dO) * 14], [jx, y1], [jx + 13, y1 - Math.sign(dO) * 14]], { c: RED, w: 7 }); } if (Math.abs(dw) > .15) { const g = Math.sign(dw), x0 = jx + g * 34, x1 = x0 + g * 42; line(x0, jy, x1, jy, { c: RED, w: 7 }); poly([[x1 - g * 14, jy - 13], [x1, jy], [x1 - g * 14, jy + 13]], { c: RED, w: 7 }); } }
+      strip(); txt(`발표 ${li + 1}/3`, 58, 84, 23); txt(`으어어 ${miss}/${MAX}`, 324, 84, 23, { c: miss > 3 ? RED : INK }); if (rest <= 0 && !near()) { const c = cur(), dw = c[0] - w, dO = c[1] - o, jx = 200 + (w - .5) * 60; if (Math.abs(dO) > .15) { const y0 = jy + (dO > 0 ? 30 : -6), y1 = y0 + (dO > 0 ? 40 : -44); line(jx, y0, jx, y1, { c: RED, w: 7 }); poly([[jx - 13, y1 - Math.sign(dO) * 14], [jx, y1], [jx + 13, y1 - Math.sign(dO) * 14]], { c: RED, w: 7 }); } if (Math.abs(dw) > .15) { const g = Math.sign(dw), x0 = jx + g * 34, x1 = x0 + g * 42; line(x0, jy, x1, jy, { c: RED, w: 7 }); poly([[x1 - g * 14, jy - 13], [x1, jy], [x1 - g * 14, jy + 13]], { c: RED, w: 7 }); } }
       note(rest > 0 && li ? '(짝짝… 짝…?)' : t < 9 ? '턱을 화살표 쪽으로 끌기' : '점선에 입을 맞추기');
     },
     down(x, y, i) { if (id == null) { id = i; lx = x; ly = y; } }, move(x, y, i) { if (i === id) { w = clamp(w + (x - lx) / 105, 0, 1); o = clamp(o + (y - ly) / 115, 0, 1); lx = x; ly = y; } }, up(i) { if (i === id) id = null; },

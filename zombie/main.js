@@ -92,7 +92,7 @@ function intro(i) {
   const m = MISSIONS[i], keep = view, easy = !m.puzzle;
   screen(`<div class="veil"></div><div class="card"><div class="dim">${m.time} · 미션 ${i + 1}/10 · ${m.kind}</div><h2>${m.title}</h2><p>${m.how}</p><p class="tag">${m.tag}</p><button class="b go" id="go">시작!</button>${easy ? '<button class="b" id="ez">살살 하기 (별 2개까지)</button>' : ''}</div>`);
   view = { draw: keep.draw, tick() { } }; setHud({ back: map });
-  on('#go', () => play(i, 1)); if (easy) on('#ez', () => play(i, .72));
+  on('#go', () => play(i, m.hard || 1)); if (easy) on('#ez', () => play(i, 1));
 }
 function gotSlip(id) { if (save.slip[id]) return; save.slip[id] = 1; store(); Snd.play('hair'); toast(slips() === 10 ? '연차 신청서 10/10 완성! 언제 내지?' : slips() === 1 ? '찢어진 종이 조각 1/10. …연차 신청서?' : `연차 신청서 조각 ${slips()}/10`); }
 
@@ -123,7 +123,7 @@ function pause() {
   on('#re', () => { ui.innerHTML = ''; g.run = true; Snd.bgm(true, .175); }); on('#ag', () => play(g.i, g.ease)); on('#mp', map);
 }
 function win(i, score, ease, why) {
-  const m = MISSIONS[i], keep = view, n = Math.min(ease < 1 ? 2 : 3, score >= 90 ? 3 : score >= 60 ? 2 : 1), best = score > (save.best[m.id] || 0);
+  const m = MISSIONS[i], keep = view, n = Math.min(ease === 1 && m.hard ? 2 : 3, score >= 90 ? 3 : score >= 60 ? 2 : 1), best = score > (save.best[m.id] || 0);
   save.stars[m.id] = Math.max(save.stars[m.id] || 0, n); if (best) save.best[m.id] = score; store();
   const msg = why || (n === 3 ? '완벽하게 멀쩡해 보였다.' : n === 2 ? '살짝 이상했지만 넘어갔다.' : '다들 봤지만 모른 척해 줬다.');
   screen(`<div class="veil"></div><div class="card"><h2>${m.title} 해결</h2><div class="stars" aria-label="별 ${n}개">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}">★</i>`).join('')}</div><p>${msg}</p><p class="dim">사람인 척 ${score}% · 최고 ${save.best[m.id]}%${save.slip[m.id] ? '' : '<br>어딘가 종이 조각이 남아 있다'}</p><button class="b go" id="nx">${i === 9 ? '결말 보기' : '다음 업무'}</button><button class="b" id="ag">다시 하기</button></div>`);
@@ -136,7 +136,7 @@ function fail(i, ease, k) {
   const f = Array.isArray(m.fails) ? m.fails : m.fails[k] || m.fails.x, a = f[save.fails % f.length], keep = view, box = FAILBOX[i < 3 ? 0 : i < 5 ? 1 : 2];
   screen(`<div class="veil"></div><div class="news" style="background:${box[1]}"><div class="mast"><b>${box[0]}</b><span>${m.time}</span></div><h2>${a[0]}</h2><div>${a[1]}</div><div class="dim">${box[2]}</div></div><div class="bottom"><button class="b go" id="ag">아닌 척 다시 하기</button><div class="row"><button class="b" id="ez">살살 하기</button><button class="b" id="nx">${i < 9 ? '다음 미션으로' : '업무 일지'}</button></div></div>`);
   ui.querySelector('.news').append(mini(328, 130, () => { rect(2, 2, 324, 126, { fill: '#f6dfd3' }); person('me', 164, 74, 1.05, 'cry'); person('park', 60, 88, .8, 'angry', { look: 1 }); person('choi', 268, 88, .8, 'shock', { look: -1 }); }));
-  view = { draw: keep.draw }; setHud({ back: map }); on('#ag', () => play(i, ease)); on('#nx', () => i < 9 ? mission(i + 1) : map()); on('#ez', () => play(i, .72));
+  view = { draw: keep.draw }; setHud({ back: map }); on('#ag', () => play(i, ease)); on('#nx', () => i < 9 ? mission(i + 1) : map()); on('#ez', () => play(i, 1));
 }
 
 /* ───────── 결말 ───────── */
